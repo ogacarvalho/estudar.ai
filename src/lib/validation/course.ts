@@ -73,11 +73,11 @@ export function validateLesson(lesson: LessonContent): LessonContent {
   if (!Array.isArray(lesson.blocks)) {
     throw new Error("Aula invalida: blocks deve ser um array.");
   }
-  if (lesson.blocks.length < 2) {
-    throw new Error("Aula invalida: minimo de 2 blocos.");
+  if (lesson.blocks.length < 3) {
+    throw new Error("Aula invalida: minimo de 3 blocos.");
   }
-  if (lesson.blocks.length > 5) {
-    throw new Error("Aula invalida: maximo de 5 blocos.");
+  if (lesson.blocks.length > 10) {
+    throw new Error("Aula invalida: maximo de 7 blocos.");
   }
 
   const allowedTypes = new Set(["text", "list", "example", "practice", "tip", "warning"]);

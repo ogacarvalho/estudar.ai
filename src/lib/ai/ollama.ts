@@ -183,8 +183,8 @@ Gere conteudo de aprendizagem para uma unica subetapa e retorne apenas JSON vali
 
 Tipos permitidos: text, list, example, practice, tip, warning
 Regras:
-- minimo 2 blocos
-- maximo 5 blocos
+- minimo 3 blocos
+- maximo 10 blocos
 - pelo menos um text
 - pelo menos um bloco aplicavel (example/practice/tip/warning)
 - clareza + profundidade

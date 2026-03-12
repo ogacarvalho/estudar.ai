@@ -250,8 +250,8 @@ Tipos permitidos:
 - warning
 
 Regras:
-- minimo 2 blocos
-- maximo 5 blocos
+- minimo 3 blocos
+- maximo 10 blocos
 - pelo menos um bloco text
 - pelo menos um bloco aplicavel (example/practice/tip/warning)
 - explique conceitos com clareza e profundidade
