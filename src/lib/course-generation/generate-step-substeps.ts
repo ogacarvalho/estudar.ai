@@ -49,6 +49,8 @@ function normalizeSubsteps(input: {
 }
 
 export async function generateStepSubsteps(stepId: string) {
+  console.log(`[SUBSTEPS][REQUEST][STEP_ID] ${stepId}`);
+
   const step = await prisma.step.findUnique({
     where: { id: stepId },
     include: {
@@ -74,10 +76,17 @@ export async function generateStepSubsteps(stepId: string) {
   }
 
   if (step.lessonNodes.length > 0) {
+    console.log(
+      `[SUBSTEPS][CACHE_HIT] stepId=${step.id} existingLessonNodes=${step.lessonNodes.length}`
+    );
     return step.lessonNodes;
   }
 
   const provider = await getAIProvider(SUBSTEPS_AI);
+
+  console.log(
+    `[SUBSTEPS][INPUT_CONTEXT] stepId=${step.id} course="${step.phase.course.title}" phase="${step.phase.title}" step="${step.title}"`
+  );
 
   const generated = await provider.generateStepSubsteps({
     courseTitle: step.phase.course.title,
@@ -98,6 +107,10 @@ export async function generateStepSubsteps(stepId: string) {
     fallbackDepth: step.phase.estimatedDepth,
     raw: generated
   });
+
+  console.log(
+    `[SUBSTEPS][OUTPUT_GENERATED] stepId=${step.id} generatedCount=${generated.length} normalizedCount=${nodes.length}`
+  );
 
   await prisma.$transaction(
     nodes.map((node, index) =>
@@ -135,6 +148,10 @@ export async function generateStepSubsteps(stepId: string) {
       }
     }
   });
+
+  console.log(
+    `[SUBSTEPS][PERSISTED] stepId=${step.id} persistedLessonNodes=${refreshed?.lessonNodes.length ?? 0}`
+  );
 
   return refreshed?.lessonNodes ?? [];
 }

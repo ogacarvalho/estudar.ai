@@ -191,17 +191,13 @@ Descricao da etapa: ${input.stepDescription}
 Objetivo da etapa: ${input.stepObjective}
 `;
 
-    if (this.model.startsWith("gpt-5")) {
-      console.log(`[${this.model}][ROADMAP_SUBSTEPS][INPUT_PROMPT]`);
-      console.log(prompt);
-    }
+    console.log(`[${this.model}][STEP_SUBSTEPS][INPUT_PROMPT]`);
+    console.log(prompt);
 
     const raw = await callOpenAI(prompt, this.model);
 
-    if (this.model.startsWith("gpt-5")) {
-      console.log(`[${this.model}][ROADMAP_SUBSTEPS][OUTPUT_RAW]`);
-      console.log(raw);
-    }
+    console.log(`[${this.model}][STEP_SUBSTEPS][OUTPUT_RAW]`);
+    console.log(raw);
 
     const parsed = extractJson<{
       substeps: Array<{ title: string; objective: string; depth?: LessonDepth; expectedConcepts?: string[] }>;
@@ -259,6 +255,7 @@ Regras:
 - pelo menos um bloco text
 - pelo menos um bloco aplicavel (example/practice/tip/warning)
 - explique conceitos com clareza e profundidade
+- sempre entregar conteudo rico em detalhes e completo
 - use exemplos quando fizer sentido
 - evite definicoes genericas de livro
 - prefira aplicacoes praticas

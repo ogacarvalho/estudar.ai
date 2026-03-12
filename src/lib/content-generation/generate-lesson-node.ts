@@ -6,6 +6,8 @@ import { validateLesson } from "@/lib/content-generation/validate-lesson";
 import { prisma } from "@/lib/db/prisma";
 import type { AISelection } from "@/lib/types/course";
 
+const CONTENT_DETAIL_LEVEL = "deep" as const;
+
 function parseExpectedConcepts(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.map((item) => String(item).trim()).filter(Boolean);
@@ -25,11 +27,12 @@ export async function generateLessonNode(nodeId: string, selection?: AISelection
 
   const phase = node.step.phase;
   const course = phase.course;
+  const expectedConcepts = parseExpectedConcepts(node.expectedConcepts);
 
   const ai = resolveAISelection(selection);
   const generated = await generateStructuredLesson({
     ai,
-    depth: node.depth,
+    depth: CONTENT_DETAIL_LEVEL,
     course: {
       title: course.title
     },
@@ -42,7 +45,7 @@ export async function generateLessonNode(nodeId: string, selection?: AISelection
     lessonNode: {
       title: node.title,
       objective: node.objective,
-      expectedConcepts: parseExpectedConcepts(node.expectedConcepts)
+      expectedConcepts
     }
   });
 

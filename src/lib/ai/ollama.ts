@@ -135,7 +135,14 @@ Descricao da etapa=${input.stepDescription}
 Objetivo da etapa=${input.stepObjective}
 `;
 
+    console.log(`[${this.model}][STEP_SUBSTEPS][INPUT_PROMPT]`);
+    console.log(prompt);
+
     const raw = await callOllama(prompt, this.model);
+
+    console.log(`[${this.model}][STEP_SUBSTEPS][OUTPUT_RAW]`);
+    console.log(raw);
+
     const parsed = extractJson<{
       substeps: Array<{ title: string; objective: string; depth?: LessonDepth; expectedConcepts?: string[] }>;
     }>(raw);
@@ -181,6 +188,7 @@ Regras:
 - pelo menos um text
 - pelo menos um bloco aplicavel (example/practice/tip/warning)
 - clareza + profundidade
+- sempre entregar conteudo rico em detalhes e completo
 - exemplos praticos quando fizer sentido
 
 Contexto:
