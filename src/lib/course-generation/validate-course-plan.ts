@@ -45,26 +45,24 @@ export function validateCoursePlan(plan: CoursePlan): CoursePlan {
       }
       stepTitles.add(stepKey);
 
-      if (!Array.isArray(step.substeps) || step.substeps.length < 3) {
-        throw new Error(`Plano invalido: etapa ${stepIndex + 1} da fase ${phaseIndex + 1} sem subetapas suficientes.`);
+      if (Array.isArray(step.substeps) && step.substeps.length > 0) {
+        const substepTitles = new Set<string>();
+        step.substeps.forEach((substep, subIndex) => {
+          if (!substep.title?.trim() || !substep.objective?.trim()) {
+            throw new Error(
+              `Plano invalido: subetapa ${subIndex + 1} da etapa ${stepIndex + 1} da fase ${phaseIndex + 1} incompleta.`
+            );
+          }
+
+          const substepKey = normalize(substep.title);
+          if (substepTitles.has(substepKey)) {
+            throw new Error(
+              `Plano invalido: subetapa duplicada na etapa ${stepIndex + 1} da fase ${phaseIndex + 1}.`
+            );
+          }
+          substepTitles.add(substepKey);
+        });
       }
-
-      const substepTitles = new Set<string>();
-      step.substeps.forEach((substep, subIndex) => {
-        if (!substep.title?.trim() || !substep.objective?.trim()) {
-          throw new Error(
-            `Plano invalido: subetapa ${subIndex + 1} da etapa ${stepIndex + 1} da fase ${phaseIndex + 1} incompleta.`
-          );
-        }
-
-        const substepKey = normalize(substep.title);
-        if (substepTitles.has(substepKey)) {
-          throw new Error(
-            `Plano invalido: subetapa duplicada na etapa ${stepIndex + 1} da fase ${phaseIndex + 1}.`
-          );
-        }
-        substepTitles.add(substepKey);
-      });
     });
   });
 
@@ -88,7 +86,7 @@ export function validateCoursePlan(plan: CoursePlan): CoursePlan {
             description: step.description.trim(),
             objective: step.objective.trim(),
             order: stepIndex + 1,
-            substeps: step.substeps.slice(0, 6).map((substep) => ({
+            substeps: (Array.isArray(step.substeps) ? step.substeps : []).slice(0, 6).map((substep) => ({
               title: substep.title.trim(),
               objective: substep.objective.trim(),
               depth: normalizeDepth(substep.depth),

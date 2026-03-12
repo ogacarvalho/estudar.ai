@@ -1,11 +1,9 @@
 import { prisma } from "@/lib/db/prisma";
 import {
-  buildCoursePlan,
-  enrichCoursePlanWithSubsteps
+  buildCoursePlan
 } from "@/lib/course-generation/build-course-plan";
 import { expandPhases } from "@/lib/course-generation/expand-phases";
 import { expandSteps } from "@/lib/course-generation/expand-steps";
-import { expandSubSteps } from "@/lib/course-generation/expand-substeps";
 import { inferIntent } from "@/lib/course-generation/infer-intent";
 import { inferOrderingMode } from "@/lib/course-generation/infer-ordering-mode";
 import { validateCoursePlan } from "@/lib/course-generation/validate-course-plan";
@@ -14,11 +12,6 @@ import type { GenerateCourseInput } from "@/lib/types/course";
 const COURSE_STRUCTURE_AI = {
   provider: "openai" as const,
   model: "gpt-5"
-};
-
-const COURSE_SUBSTEPS_AI = {
-  provider: "openai" as const,
-  model: "gpt-4.1-mini"
 };
 
 export async function createCourse(input: GenerateCourseInput) {
@@ -35,9 +28,7 @@ export async function createCourse(input: GenerateCourseInput) {
 
   const expandedPhases = expandPhases(rawPlan);
   const expandedSteps = expandSteps(expandedPhases);
-  const iteratedSubSteps = await enrichCoursePlanWithSubsteps(expandedSteps, COURSE_SUBSTEPS_AI);
-  const expandedSubSteps = expandSubSteps(iteratedSubSteps);
-  const plan = validateCoursePlan(expandedSubSteps);
+  const plan = validateCoursePlan(expandedSteps);
 
   return prisma.course.create({
     data: {

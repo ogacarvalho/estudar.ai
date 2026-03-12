@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LessonRenderer } from "@/components/lesson/lesson-renderer";
 import type { LessonContent } from "@/lib/types/lesson";
@@ -42,6 +42,7 @@ export function StepViewer({
 }: Props) {
   const router = useRouter();
   const [nodes, setNodes] = useState<LessonNodeItem[]>(initialNodes);
+  const [loadingNodes, setLoadingNodes] = useState(false);
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +51,58 @@ export function StepViewer({
     () => nodes.length > 0 && nodes.every((node) => Boolean(node.content)),
     [nodes]
   );
+
+  useEffect(() => {
+    async function ensureLessonNodes() {
+      if (!isUnlocked || nodes.length > 0) return;
+
+      setLoadingNodes(true);
+      setError(null);
+
+      try {
+        const response = await fetch(`/api/steps/${stepId}/generate-substeps`, {
+          method: "POST"
+        });
+
+        const data = (await response.json()) as {
+          lessonNodes?: Array<{
+            id: string;
+            title: string;
+            objective: string;
+            order: number;
+            depth: "light" | "normal" | "deep";
+            expectedConcepts?: unknown;
+            content?: { contentJson?: LessonContent | null } | null;
+          }>;
+          error?: string;
+        };
+
+        if (!response.ok) {
+          throw new Error(data.error || "Falha ao gerar subetapas.");
+        }
+
+        setNodes(
+          (data.lessonNodes || []).map((node) => ({
+            id: node.id,
+            title: node.title,
+            objective: node.objective,
+            order: node.order,
+            depth: node.depth,
+            expectedConcepts: Array.isArray(node.expectedConcepts)
+              ? node.expectedConcepts.map((item) => String(item))
+              : [],
+            content: (node.content?.contentJson as LessonContent | null) ?? null
+          }))
+        );
+      } catch (generationError) {
+        setError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
+      } finally {
+        setLoadingNodes(false);
+      }
+    }
+
+    void ensureLessonNodes();
+  }, [isUnlocked, nodes.length, stepId]);
 
   async function handleGenerateNodeContent(nodeId: string) {
     setGeneratingNodeId(nodeId);
@@ -119,6 +172,12 @@ export function StepViewer({
         </div>
       ) : (
         <section className="space-y-4">
+          {loadingNodes ? (
+            <div className="rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-muted">
+              Gerando subetapas desta etapa...
+            </div>
+          ) : null}
+
           {nodes.map((node) => (
             <article key={node.id} className="rounded-2xl border border-zinc-200 bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -137,7 +196,7 @@ export function StepViewer({
                 <button
                   type="button"
                   onClick={() => handleGenerateNodeContent(node.id)}
-                  disabled={Boolean(node.content) || generatingNodeId === node.id}
+                  disabled={loadingNodes || Boolean(node.content) || generatingNodeId === node.id}
                   className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {node.content
@@ -160,7 +219,7 @@ export function StepViewer({
             <button
               type="button"
               onClick={handleComplete}
-              disabled={completing || isCompleted || !allNodesHaveContent}
+              disabled={loadingNodes || completing || isCompleted || !allNodesHaveContent}
               className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isCompleted ? "Etapa concluida" : completing ? "Concluindo..." : "Marcar como concluida"}
