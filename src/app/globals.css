@@ -7,8 +7,8 @@
 }
 
 body {
-  @apply bg-canvas text-ink;
-  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  @apply bg-white text-ink;
+  font-family: "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
 }
 
 a {

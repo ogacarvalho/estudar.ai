@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { OrderingModeSelector, type OrderingModeChoice } from "@/components/ordering-mode-selector";
 import { ScopeSelector } from "@/components/scope-selector";
 import { DEFAULT_AI_PROVIDER } from "@/lib/ai/config";
 import type { CourseScope } from "@/lib/types/course";
@@ -12,7 +11,6 @@ const COURSE_PLAN_MODEL = "gpt-5";
 export function NewCourseInput() {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
-  const [orderingMode, setOrderingMode] = useState<OrderingModeChoice>("auto");
   const [scope, setScope] = useState<CourseScope>("medium");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +27,6 @@ export function NewCourseInput() {
         body: JSON.stringify({
           prompt,
           scope,
-          orderingMode: orderingMode === "auto" ? undefined : orderingMode,
           ai: {
             provider: DEFAULT_AI_PROVIDER,
             model: COURSE_PLAN_MODEL
@@ -53,23 +50,22 @@ export function NewCourseInput() {
 
   return (
     <form className="space-y-5" onSubmit={handleSubmit}>
-      <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <div>
         <label htmlFor="prompt" className="mb-2 block text-sm font-medium text-zinc-700">
-          O que voce quer estudar?
+          Objetivo
         </label>
         <textarea
           id="prompt"
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          rows={5}
-          placeholder="Ex: Sou desenvolvedor pleno e quero um roadmap para ser senior"
-          className="w-full rounded-xl border border-zinc-200 bg-white p-3 text-sm outline-none ring-accent placeholder:text-zinc-400 focus:ring-2"
+          rows={6}
+          placeholder="Ex: Quero evoluir de pleno para senior em .NET"
+          className="w-full rounded-2xl border border-zinc-200 bg-white p-4 text-sm outline-none ring-accent placeholder:text-zinc-400 focus:ring-2"
           required
           minLength={4}
         />
       </div>
 
-      <OrderingModeSelector value={orderingMode} onChange={setOrderingMode} />
       <ScopeSelector value={scope} onChange={setScope} />
 
       <div className="space-y-2">
