@@ -152,47 +152,41 @@ Objetivo da etapa=${input.stepObjective}
 
   async generateStructuredLesson(input: {
     courseTitle: string;
-    courseSummary: string;
-    orderingMode: string;
-    scope: string;
     phaseTitle: string;
-    phaseDescription: string;
-    phaseObjective: string;
-    previousPhaseTitle: string | null;
-    nextPhaseTitle: string | null;
     stepTitle: string;
-    stepDescription: string;
-    stepObjective: string;
     lessonNodeTitle: string;
     lessonNodeObjective: string;
     expectedConcepts: string[];
     lessonDepth: LessonDepth;
   }): Promise<{ lesson: LessonContent; raw?: string }> {
     const prompt = `
-Gere aula em JSON valido com formato:
+Gere conteudo de aprendizagem para uma unica subetapa e retorne apenas JSON valido:
 {
   "title":"string",
   "objective":"string",
-  "introduction":"string",
-  "sections":[{"id":"string","title":"string","explanation":"string","bullets":["string"],"example":{"title":"string","code":"string opcional","text":"string opcional"},"exercise":{"question":"string","expectedOutcome":"string opcional"}}],
-  "summary":"string",
-  "checklist":["string"]
+  "blocks":[
+    {"type":"text","title":"string opcional","content":"string"},
+    {"type":"list","title":"string opcional","items":["string"]},
+    {"type":"example","title":"string opcional","content":"string","code":"string opcional"},
+    {"type":"practice","title":"string opcional","instruction":"string"},
+    {"type":"tip","title":"string opcional","content":"string"},
+    {"type":"warning","title":"string opcional","content":"string"}
+  ]
 }
 
-Exigencias:
-- nao ser superficial
-- no minimo 3 secoes (4 se deep)
-- checklist com 4+ itens
+Tipos permitidos: text, list, example, practice, tip, warning
+Regras:
+- minimo 2 blocos
+- maximo 5 blocos
+- pelo menos um text
+- pelo menos um bloco aplicavel (example/practice/tip/warning)
+- clareza + profundidade
+- exemplos praticos quando fizer sentido
 
 Contexto:
 Curso=${input.courseTitle}
-Resumo=${input.courseSummary}
-Modo=${input.orderingMode}
-Scope=${input.scope}
 Fase=${input.phaseTitle}
-Objetivo da fase=${input.phaseObjective}
 Etapa=${input.stepTitle}
-Objetivo da etapa=${input.stepObjective}
 Subetapa=${input.lessonNodeTitle}
 Objetivo da subetapa=${input.lessonNodeObjective}
 Conceitos esperados=${input.expectedConcepts.join(", ") || "nao informado"}

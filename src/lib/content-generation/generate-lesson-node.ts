@@ -25,31 +25,19 @@ export async function generateLessonNode(nodeId: string, selection?: AISelection
 
   const phase = node.step.phase;
   const course = phase.course;
-  const previousPhase = course.phases.find((item) => item.order === phase.order - 1) || null;
-  const nextPhase = course.phases.find((item) => item.order === phase.order + 1) || null;
 
   const ai = resolveAISelection(selection);
   const generated = await generateStructuredLesson({
     ai,
     depth: node.depth,
     course: {
-      title: course.title,
-      summary: course.summary,
-      orderingMode: course.orderingMode,
-      scope: course.scope
+      title: course.title
     },
     phase: {
-      title: phase.title,
-      description: phase.description,
-      objective: phase.objective,
-      previousPhaseTitle: previousPhase?.title || null,
-      nextPhaseTitle: nextPhase?.title || null
+      title: phase.title
     },
     step: {
-      title: node.step.title,
-      description: node.step.description,
-      objective: node.step.objective,
-      order: node.step.order
+      title: node.step.title
     },
     lessonNode: {
       title: node.title,

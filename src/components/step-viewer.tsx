@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LessonRenderer } from "@/components/lesson/lesson-renderer";
+import { LessonNodeViewer } from "@/components/lesson/lesson-node-viewer";
 import type { LessonContent } from "@/lib/types/lesson";
 
 type LessonNodeItem = {
@@ -209,7 +209,7 @@ export function StepViewer({
 
               {node.content ? (
                 <div className="mt-4">
-                  <LessonRenderer lesson={node.content} />
+                  <LessonNodeViewer lesson={node.content} />
                 </div>
               ) : null}
             </article>

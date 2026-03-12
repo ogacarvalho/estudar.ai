@@ -6,7 +6,6 @@ export function LessonHeader({ lesson }: { lesson: LessonContent }) {
       <p className="text-xs uppercase tracking-wide text-muted">Aula</p>
       <h2 className="text-2xl font-semibold">{lesson.title}</h2>
       <p className="mt-3 text-sm text-zinc-700">{lesson.objective}</p>
-      <p className="mt-3 text-sm leading-relaxed text-muted">{lesson.introduction}</p>
     </header>
   );
 }

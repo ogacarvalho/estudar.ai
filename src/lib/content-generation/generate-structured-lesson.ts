@@ -7,22 +7,12 @@ export async function generateStructuredLesson(input: {
   depth: LessonDepth;
   course: {
     title: string;
-    summary: string;
-    orderingMode: string;
-    scope: string;
   };
   phase: {
     title: string;
-    description: string;
-    objective: string;
-    previousPhaseTitle: string | null;
-    nextPhaseTitle: string | null;
   };
   step: {
     title: string;
-    description: string;
-    objective: string;
-    order: number;
   };
   lessonNode: {
     title: string;
@@ -34,17 +24,8 @@ export async function generateStructuredLesson(input: {
 
   const result = await provider.generateStructuredLesson({
     courseTitle: input.course.title,
-    courseSummary: input.course.summary,
-    orderingMode: input.course.orderingMode,
-    scope: input.course.scope,
     phaseTitle: input.phase.title,
-    phaseDescription: input.phase.description,
-    phaseObjective: input.phase.objective,
-    previousPhaseTitle: input.phase.previousPhaseTitle,
-    nextPhaseTitle: input.phase.nextPhaseTitle,
     stepTitle: input.step.title,
-    stepDescription: input.step.description,
-    stepObjective: input.step.objective,
     lessonNodeTitle: input.lessonNode.title,
     lessonNodeObjective: input.lessonNode.objective,
     expectedConcepts: input.lessonNode.expectedConcepts,

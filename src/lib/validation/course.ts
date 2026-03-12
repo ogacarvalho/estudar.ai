@@ -70,20 +70,74 @@ export function parseGenerateCourseInput(body: unknown): GenerateCourseInput {
 export function validateLesson(lesson: LessonContent): LessonContent {
   if (!lesson.title?.trim()) throw new Error("Aula invalida: title ausente.");
   if (!lesson.objective?.trim()) throw new Error("Aula invalida: objective ausente.");
-  if (!lesson.introduction?.trim()) throw new Error("Aula invalida: introduction ausente.");
-  if (!Array.isArray(lesson.sections) || lesson.sections.length < 2) {
-    throw new Error("Aula invalida: minimo de 2 secoes.");
+  if (!Array.isArray(lesson.blocks)) {
+    throw new Error("Aula invalida: blocks deve ser um array.");
+  }
+  if (lesson.blocks.length < 2) {
+    throw new Error("Aula invalida: minimo de 2 blocos.");
+  }
+  if (lesson.blocks.length > 5) {
+    throw new Error("Aula invalida: maximo de 5 blocos.");
   }
 
-  lesson.sections.forEach((section, index) => {
-    if (!section.id?.trim() || !section.title?.trim() || !section.explanation?.trim()) {
-      throw new Error(`Aula invalida: secao ${index + 1} incompleta.`);
+  const allowedTypes = new Set(["text", "list", "example", "practice", "tip", "warning"]);
+  let hasText = false;
+  let hasApplicable = false;
+
+  lesson.blocks.forEach((block, index) => {
+    if (!block || typeof block !== "object") {
+      throw new Error(`Aula invalida: bloco ${index + 1} invalido.`);
+    }
+
+    if (!allowedTypes.has(block.type)) {
+      throw new Error(`Aula invalida: bloco ${index + 1} com type invalido.`);
+    }
+
+    if (block.type === "text") {
+      if (!(block as { content?: string }).content?.trim()) {
+        throw new Error(`Aula invalida: bloco text ${index + 1} sem content.`);
+      }
+      hasText = true;
+      return;
+    }
+
+    if (block.type === "list") {
+      const items = (block as { items?: string[] }).items;
+      if (!Array.isArray(items) || items.length === 0 || items.some((item) => !String(item).trim())) {
+        throw new Error(`Aula invalida: bloco list ${index + 1} sem items validos.`);
+      }
+      return;
+    }
+
+    if (block.type === "example") {
+      if (!(block as { content?: string }).content?.trim()) {
+        throw new Error(`Aula invalida: bloco example ${index + 1} sem content.`);
+      }
+      hasApplicable = true;
+      return;
+    }
+
+    if (block.type === "practice") {
+      if (!(block as { instruction?: string }).instruction?.trim()) {
+        throw new Error(`Aula invalida: bloco practice ${index + 1} sem instruction.`);
+      }
+      hasApplicable = true;
+      return;
+    }
+
+    if (block.type === "tip" || block.type === "warning") {
+      if (!(block as { content?: string }).content?.trim()) {
+        throw new Error(`Aula invalida: bloco ${block.type} ${index + 1} sem content.`);
+      }
+      hasApplicable = true;
     }
   });
 
-  if (!lesson.summary?.trim()) throw new Error("Aula invalida: summary ausente.");
-  if (!Array.isArray(lesson.checklist) || lesson.checklist.length < 3) {
-    throw new Error("Aula invalida: checklist insuficiente.");
+  if (!hasText) {
+    throw new Error("Aula invalida: precisa de ao menos um bloco text.");
+  }
+  if (!hasApplicable) {
+    throw new Error("Aula invalida: precisa de ao menos um bloco aplicavel.");
   }
 
   return lesson;

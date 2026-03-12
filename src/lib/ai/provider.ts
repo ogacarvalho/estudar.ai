@@ -38,17 +38,8 @@ export interface AIProvider {
 
   generateStructuredLesson(input: {
     courseTitle: string;
-    courseSummary: string;
-    orderingMode: string;
-    scope: string;
     phaseTitle: string;
-    phaseDescription: string;
-    phaseObjective: string;
-    previousPhaseTitle: string | null;
-    nextPhaseTitle: string | null;
     stepTitle: string;
-    stepDescription: string;
-    stepObjective: string;
     lessonNodeTitle: string;
     lessonNodeObjective: string;
     expectedConcepts: string[];
@@ -156,39 +147,28 @@ function mockLesson(input: {
   expectedConcepts: string[];
   lessonDepth: LessonDepth;
 }): LessonContent {
-  const sectionsCount = input.lessonDepth === "deep" ? 4 : input.lessonDepth === "normal" ? 3 : 2;
   const concepts = input.expectedConcepts.length ? input.expectedConcepts.join(", ") : "conceito central";
 
   return {
     title: input.lessonNodeTitle,
     objective: input.lessonNodeObjective,
-    introduction:
-      "Nesta aula voce vai conectar conceito, aplicacao pratica e verificacao objetiva para consolidar o aprendizado.",
-    sections: Array.from({ length: sectionsCount }).map((_, i) => ({
-      id: `section-${i + 1}`,
-      title: `Secao ${i + 1}`,
-      explanation:
-        "Explicacao orientada a entendimento real do tema, com foco em decisao tecnica e aplicacao pratica.",
-      bullets: [
-        `Identifique o conceito central da secao (${concepts}).`,
-        "Relacione com o objetivo da etapa.",
-        "Aplique em um mini-cenario concreto."
-      ],
-      example: {
-        title: "Exemplo aplicado",
-        text: "Exemplo contextual para transformar teoria em decisao pratica."
+    blocks: [
+      {
+        type: "text",
+        title: "Visao geral",
+        content:
+          "Vamos entender o conceito central desta subetapa e como ele se conecta com uma aplicacao pratica."
       },
-      exercise: {
-        question: "Qual decisao voce tomaria neste cenario e por que?",
-        expectedOutcome: "Resposta objetiva justificando escolhas tecnicas."
+      {
+        type: "example",
+        title: "Exemplo aplicado",
+        content: `Exemplo objetivo de aplicacao focado em ${concepts}.`
+      },
+      {
+        type: "practice",
+        title: "Pratica",
+        instruction: "Execute um mini-exercicio aplicando o conceito em um cenario realista."
       }
-    })),
-    summary:
-      "Voce revisou os fundamentos da etapa, viu aplicacao pratica e tem um caminho claro para consolidar o tema.",
-    checklist: [
-      "Consigo explicar o conceito com minhas palavras.",
-      "Consigo aplicar em um caso simples.",
-      "Sei quais pontos revisar para aprofundar."
     ]
   };
 }
@@ -205,17 +185,8 @@ class MockAIProvider implements AIProvider {
 
   async generateStructuredLesson(input: {
     courseTitle: string;
-    courseSummary: string;
-    orderingMode: string;
-    scope: string;
     phaseTitle: string;
-    phaseDescription: string;
-    phaseObjective: string;
-    previousPhaseTitle: string | null;
-    nextPhaseTitle: string | null;
     stepTitle: string;
-    stepDescription: string;
-    stepObjective: string;
     lessonNodeTitle: string;
     lessonNodeObjective: string;
     expectedConcepts: string[];

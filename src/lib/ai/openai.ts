@@ -219,64 +219,58 @@ Objetivo da etapa: ${input.stepObjective}
 
   async generateStructuredLesson(input: {
     courseTitle: string;
-    courseSummary: string;
-    orderingMode: string;
-    scope: string;
     phaseTitle: string;
-    phaseDescription: string;
-    phaseObjective: string;
-    previousPhaseTitle: string | null;
-    nextPhaseTitle: string | null;
     stepTitle: string;
-    stepDescription: string;
-    stepObjective: string;
     lessonNodeTitle: string;
     lessonNodeObjective: string;
     expectedConcepts: string[];
     lessonDepth: LessonDepth;
   }): Promise<{ lesson: LessonContent; raw?: string }> {
     const prompt = `
-Gere uma aula completa em JSON valido. Retorne apenas JSON no formato:
+Gere conteudo de aprendizagem para uma unica subetapa de um curso.
+Retorne apenas JSON valido.
+Formato obrigatorio:
 {
-  "title":"string",
-  "objective":"string",
-  "introduction":"string",
-  "sections":[{
-    "id":"string",
-    "title":"string",
-    "explanation":"string",
-    "bullets":["string"],
-    "example":{"title":"string","code":"string opcional","text":"string opcional"},
-    "exercise":{"question":"string","expectedOutcome":"string opcional"}
-  }],
-  "summary":"string",
-  "checklist":["string"]
+  "title": "string",
+  "objective": "string",
+  "blocks": [
+    {
+      "type": "text|list|example|practice|tip|warning",
+      "title": "string opcional",
+      "content": "string (text/example/tip/warning)",
+      "items": ["string"] (list),
+      "instruction": "string" (practice),
+      "code": "string opcional" (example)
+    }
+  ]
 }
 
-Contrato de qualidade:
-- Nao seja superficial.
-- Explique conceitos e aplicacao com densidade.
-- Minimo de 3 secoes (4 se lessonDepth=deep).
-- Inclua exemplos e exercicios praticos.
-- Checklist final com no minimo 4 itens.
+Tipos permitidos:
+- text
+- list
+- example
+- practice
+- tip
+- warning
 
-Contexto acumulado:
+Regras:
+- minimo 2 blocos
+- maximo 5 blocos
+- pelo menos um bloco text
+- pelo menos um bloco aplicavel (example/practice/tip/warning)
+- explique conceitos com clareza e profundidade
+- use exemplos quando fizer sentido
+- evite definicoes genericas de livro
+- prefira aplicacoes praticas
+
+Contexto:
 Curso: ${input.courseTitle}
-Resumo: ${input.courseSummary}
-Modo: ${input.orderingMode}
-Scope: ${input.scope}
-Fase atual: ${input.phaseTitle}
-Descricao da fase: ${input.phaseDescription}
-Objetivo da fase: ${input.phaseObjective}
-Fase anterior: ${input.previousPhaseTitle || "nenhuma"}
-Proxima fase: ${input.nextPhaseTitle || "nenhuma"}
+Fase: ${input.phaseTitle}
 Etapa: ${input.stepTitle}
-Descricao da etapa: ${input.stepDescription}
-Objetivo da etapa: ${input.stepObjective}
-Subetapa atual: ${input.lessonNodeTitle}
-Objetivo da subetapa: ${input.lessonNodeObjective}
+Subetapa: ${input.lessonNodeTitle}
+Objetivo: ${input.lessonNodeObjective}
 Conceitos esperados: ${input.expectedConcepts.join(", ") || "nao informado"}
-Profundidade esperada: ${input.lessonDepth}
+Profundidade: ${input.lessonDepth}
 `;
 
     console.log(`[${this.model}][STEP_CONTENT][INPUT_PROMPT]`);
