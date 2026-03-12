@@ -38,6 +38,12 @@ export type CoursePlan = {
       description: string;
       objective: string;
       order: number;
+      substeps: Array<{
+        title: string;
+        objective: string;
+        depth: LessonDepth;
+        expectedConcepts?: string[];
+      }>;
     }>;
   }>;
 };

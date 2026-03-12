@@ -22,7 +22,12 @@ export default async function CoursePage({ params }: Props) {
         include: {
           steps: {
             orderBy: { order: "asc" },
-            include: { content: true }
+            include: {
+              lessonNodes: {
+                orderBy: { order: "asc" },
+                include: { content: true }
+              }
+            }
           }
         }
       }

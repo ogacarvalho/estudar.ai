@@ -1,15 +1,24 @@
 import { prisma } from "@/lib/db/prisma";
-import { buildCoursePlan } from "@/lib/course-generation/build-course-plan";
+import {
+  buildCoursePlan,
+  enrichCoursePlanWithSubsteps
+} from "@/lib/course-generation/build-course-plan";
 import { expandPhases } from "@/lib/course-generation/expand-phases";
 import { expandSteps } from "@/lib/course-generation/expand-steps";
+import { expandSubSteps } from "@/lib/course-generation/expand-substeps";
 import { inferIntent } from "@/lib/course-generation/infer-intent";
 import { inferOrderingMode } from "@/lib/course-generation/infer-ordering-mode";
 import { validateCoursePlan } from "@/lib/course-generation/validate-course-plan";
 import type { GenerateCourseInput } from "@/lib/types/course";
 
-const COURSE_PLAN_AI = {
+const COURSE_STRUCTURE_AI = {
   provider: "openai" as const,
   model: "gpt-5"
+};
+
+const COURSE_SUBSTEPS_AI = {
+  provider: "openai" as const,
+  model: "gpt-4.1-mini"
 };
 
 export async function createCourse(input: GenerateCourseInput) {
@@ -21,12 +30,14 @@ export async function createCourse(input: GenerateCourseInput) {
     prompt: intent.normalizedPrompt,
     orderingMode: orderingInference.mode,
     scope,
-    ai: COURSE_PLAN_AI
+    ai: COURSE_STRUCTURE_AI
   });
 
   const expandedPhases = expandPhases(rawPlan);
   const expandedSteps = expandSteps(expandedPhases);
-  const plan = validateCoursePlan(expandedSteps);
+  const iteratedSubSteps = await enrichCoursePlanWithSubsteps(expandedSteps, COURSE_SUBSTEPS_AI);
+  const expandedSubSteps = expandSubSteps(iteratedSubSteps);
+  const plan = validateCoursePlan(expandedSubSteps);
 
   return prisma.course.create({
     data: {
@@ -49,7 +60,16 @@ export async function createCourse(input: GenerateCourseInput) {
               title: step.title,
               description: step.description,
               objective: step.objective,
-              order: step.order
+              order: step.order,
+              lessonNodes: {
+                create: step.substeps.map((node, nodeIndex) => ({
+                  title: node.title,
+                  objective: node.objective,
+                  depth: node.depth,
+                  expectedConcepts: node.expectedConcepts ?? [],
+                  order: nodeIndex + 1
+                }))
+              }
             }))
           }
         }))
@@ -58,7 +78,16 @@ export async function createCourse(input: GenerateCourseInput) {
     include: {
       phases: {
         orderBy: { order: "asc" },
-        include: { steps: { orderBy: { order: "asc" } } }
+        include: {
+          steps: {
+            orderBy: { order: "asc" },
+            include: {
+              lessonNodes: {
+                orderBy: { order: "asc" }
+              }
+            }
+          }
+        }
       }
     }
   });

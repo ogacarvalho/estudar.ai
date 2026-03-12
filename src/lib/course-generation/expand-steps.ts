@@ -14,6 +14,7 @@ export function expandSteps(plan: CoursePlan): CoursePlan {
     phases: plan.phases.map((phase) => {
       const steps = [...phase.steps].sort((a, b) => a.order - b.order).map((step, index) => ({
         ...step,
+        substeps: Array.isArray(step.substeps) ? step.substeps : [],
         order: index + 1
       }));
 
@@ -23,7 +24,8 @@ export function expandSteps(plan: CoursePlan): CoursePlan {
           title: `Etapa ${phase.order}.${order}`,
           description: "Etapa complementar para fixacao do conteudo da fase.",
           objective: "Reforcar a aprendizagem com pratica guiada.",
-          order
+          order,
+          substeps: []
         });
       }
 

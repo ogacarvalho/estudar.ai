@@ -30,12 +30,6 @@ enum LessonDepth {
   deep
 }
 
-enum StepContentStatus {
-  ready
-  stale
-  failed
-}
-
 model Course {
   id                   String       @id @default(cuid())
   title                String
@@ -78,21 +72,37 @@ model Step {
   order       Int
   isCompleted Boolean @default(false)
 
-  phase   Phase         @relation(fields: [phaseId], references: [id], onDelete: Cascade)
-  content StepContent?
+  phase       Phase       @relation(fields: [phaseId], references: [id], onDelete: Cascade)
+  lessonNodes LessonNode[]
 
   @@unique([phaseId, order])
   @@index([phaseId])
 }
 
-model StepContent {
-  id          String            @id @default(cuid())
-  stepId      String            @unique
-  status      StepContentStatus @default(ready)
-  contentJson Json?
-  contentRaw  String?
-  version     Int               @default(1)
-  generatedAt DateTime          @default(now())
+model LessonNode {
+  id               String      @id @default(cuid())
+  stepId           String
+  title            String
+  objective        String
+  order            Int
+  depth            LessonDepth @default(normal)
+  expectedConcepts Json?
+  createdAt        DateTime    @default(now())
 
-  step Step @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  step    Step           @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  content LessonContent?
+
+  @@unique([stepId, order])
+  @@index([stepId, order])
+}
+
+model LessonContent {
+  id           String   @id @default(cuid())
+  lessonNodeId String   @unique
+  contentJson  Json?
+  contentRaw   String?
+  version      Int      @default(1)
+  generatedAt  DateTime @default(now())
+
+  lessonNode LessonNode @relation(fields: [lessonNodeId], references: [id], onDelete: Cascade)
 }

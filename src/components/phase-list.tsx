@@ -5,7 +5,10 @@ type StepItem = {
   title: string;
   order: number;
   isCompleted: boolean;
-  content: { id: string; contentJson: unknown | null } | null;
+  lessonNodes: Array<{
+    id: string;
+    content: { id: string; contentJson: unknown | null } | null;
+  }>;
 };
 
 type PhaseItem = {
@@ -61,9 +64,12 @@ export function PhaseList({ courseId, phases }: Props) {
                     <p className="text-xs text-muted">
                       {step.isCompleted
                         ? "Concluida"
-                        : step.content
-                          ? "Conteudo gerado"
-                          : "Conteudo pendente"}
+                        : step.lessonNodes.length > 0 &&
+                            step.lessonNodes.every((node) => Boolean(node.content?.contentJson))
+                          ? "Subetapas com conteudo completo"
+                          : step.lessonNodes.some((node) => Boolean(node.content?.contentJson))
+                            ? "Conteudo parcial por subetapas"
+                            : "Conteudo pendente"}
                     </p>
                   </div>
                   {disabled ? (

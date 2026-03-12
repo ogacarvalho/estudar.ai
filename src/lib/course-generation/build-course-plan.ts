@@ -23,3 +23,54 @@ export async function buildCoursePlan(input: {
     target: range
   });
 }
+
+export async function enrichCoursePlanWithSubsteps(
+  plan: CoursePlan,
+  ai?: AISelection
+): Promise<CoursePlan> {
+  const provider = await getAIProvider(ai);
+  const phases = [...plan.phases].sort((a, b) => a.order - b.order);
+
+  const enrichedPhases: CoursePlan["phases"] = [];
+
+  for (const phase of phases) {
+    const steps = [...phase.steps].sort((a, b) => a.order - b.order);
+    const enrichedSteps: typeof phase.steps = [];
+
+    for (const step of steps) {
+      console.log(
+        `[ROADMAP_SUBSTEPS][STEP_START] Fase ${phase.order} Etapa ${step.order}: ${step.title}`
+      );
+      const substeps = await provider.generateStepSubsteps({
+        courseTitle: plan.title,
+        courseSummary: plan.summary,
+        orderingMode: plan.orderingMode,
+        scope: plan.scope,
+        phaseTitle: phase.title,
+        phaseDescription: phase.description,
+        phaseObjective: phase.objective,
+        stepTitle: step.title,
+        stepDescription: step.description,
+        stepObjective: step.objective
+      });
+
+      enrichedSteps.push({
+        ...step,
+        substeps
+      });
+      console.log(
+        `[ROADMAP_SUBSTEPS][STEP_DONE] Fase ${phase.order} Etapa ${step.order}: ${substeps.length} substeps`
+      );
+    }
+
+    enrichedPhases.push({
+      ...phase,
+      steps: enrichedSteps
+    });
+  }
+
+  return {
+    ...plan,
+    phases: enrichedPhases
+  };
+}

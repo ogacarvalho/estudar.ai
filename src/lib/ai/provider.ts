@@ -16,6 +16,26 @@ export interface AIProvider {
     target: { minPhases: number; maxPhases: number; minSteps: number; maxSteps: number };
   }): Promise<CoursePlan>;
 
+  generateStepSubsteps(input: {
+    courseTitle: string;
+    courseSummary: string;
+    orderingMode: OrderingMode;
+    scope: CourseScope;
+    phaseTitle: string;
+    phaseDescription: string;
+    phaseObjective: string;
+    stepTitle: string;
+    stepDescription: string;
+    stepObjective: string;
+  }): Promise<
+    Array<{
+      title: string;
+      objective: string;
+      depth: LessonDepth;
+      expectedConcepts?: string[];
+    }>
+  >;
+
   generateStructuredLesson(input: {
     courseTitle: string;
     courseSummary: string;
@@ -29,6 +49,9 @@ export interface AIProvider {
     stepTitle: string;
     stepDescription: string;
     stepObjective: string;
+    lessonNodeTitle: string;
+    lessonNodeObjective: string;
+    expectedConcepts: string[];
     lessonDepth: LessonDepth;
   }): Promise<{ lesson: LessonContent; raw?: string }>;
 }
@@ -86,23 +109,59 @@ function mockPlan(prompt: string, orderingMode: OrderingMode, scope: CourseScope
           orderingMode === "market"
             ? "Produzir uma entrega aplicavel ao contexto profissional."
             : "Compreender e aplicar o conceito central da etapa.",
-        order: stepIndex + 1
+        order: stepIndex + 1,
+        substeps: []
       }))
     }))
   };
 }
 
+function mockSubsteps(stepTitle: string): Array<{
+  title: string;
+  objective: string;
+  depth: LessonDepth;
+  expectedConcepts: string[];
+}> {
+  return [
+    {
+      title: `${stepTitle} - Fundamentos`,
+      objective: "Compreender o conceito base da etapa.",
+      depth: "light",
+      expectedConcepts: ["fundamentos"]
+    },
+    {
+      title: `${stepTitle} - Componentes`,
+      objective: "Entender os componentes centrais da etapa.",
+      depth: "normal",
+      expectedConcepts: ["componentes centrais"]
+    },
+    {
+      title: `${stepTitle} - Aplicacao guiada`,
+      objective: "Aplicar o conceito em um caso controlado.",
+      depth: "normal",
+      expectedConcepts: ["aplicacao pratica"]
+    },
+    {
+      title: `${stepTitle} - Consolidacao`,
+      objective: "Consolidar o aprendizado com validacao final.",
+      depth: "deep",
+      expectedConcepts: ["consolidacao"]
+    }
+  ];
+}
+
 function mockLesson(input: {
-  stepTitle: string;
-  stepDescription: string;
-  stepObjective: string;
+  lessonNodeTitle: string;
+  lessonNodeObjective: string;
+  expectedConcepts: string[];
   lessonDepth: LessonDepth;
 }): LessonContent {
   const sectionsCount = input.lessonDepth === "deep" ? 4 : input.lessonDepth === "normal" ? 3 : 2;
+  const concepts = input.expectedConcepts.length ? input.expectedConcepts.join(", ") : "conceito central";
 
   return {
-    title: input.stepTitle,
-    objective: input.stepObjective || input.stepDescription,
+    title: input.lessonNodeTitle,
+    objective: input.lessonNodeObjective,
     introduction:
       "Nesta aula voce vai conectar conceito, aplicacao pratica e verificacao objetiva para consolidar o aprendizado.",
     sections: Array.from({ length: sectionsCount }).map((_, i) => ({
@@ -111,7 +170,7 @@ function mockLesson(input: {
       explanation:
         "Explicacao orientada a entendimento real do tema, com foco em decisao tecnica e aplicacao pratica.",
       bullets: [
-        "Identifique o conceito central da secao.",
+        `Identifique o conceito central da secao (${concepts}).`,
         "Relacione com o objetivo da etapa.",
         "Aplique em um mini-cenario concreto."
       ],
@@ -157,10 +216,35 @@ class MockAIProvider implements AIProvider {
     stepTitle: string;
     stepDescription: string;
     stepObjective: string;
+    lessonNodeTitle: string;
+    lessonNodeObjective: string;
+    expectedConcepts: string[];
     lessonDepth: LessonDepth;
   }): Promise<{ lesson: LessonContent; raw?: string }> {
     const lesson = mockLesson(input);
     return { lesson, raw: JSON.stringify(lesson, null, 2) };
+  }
+
+  async generateStepSubsteps(input: {
+    courseTitle: string;
+    courseSummary: string;
+    orderingMode: OrderingMode;
+    scope: CourseScope;
+    phaseTitle: string;
+    phaseDescription: string;
+    phaseObjective: string;
+    stepTitle: string;
+    stepDescription: string;
+    stepObjective: string;
+  }): Promise<
+    Array<{
+      title: string;
+      objective: string;
+      depth: LessonDepth;
+      expectedConcepts?: string[];
+    }>
+  > {
+    return mockSubsteps(input.stepTitle);
   }
 }
 

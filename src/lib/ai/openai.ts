@@ -107,6 +107,7 @@ Regras:
 - Scope: ${input.scope}
 - Fases entre ${input.target.minPhases} e ${input.target.maxPhases}
 - Etapas por fase entre ${input.target.minSteps} e ${input.target.maxSteps}
+- Nao gerar substeps nesta etapa
 - Nao repetir fase ou etapa
 - orderingMode=foundational => progressao pedagogica clara
 - orderingMode=market => aplicacao profissional cedo
@@ -127,7 +128,93 @@ orderingMode: ${input.orderingMode}
       console.log(raw);
     }
 
-    return extractJson<CoursePlan>(raw);
+    const parsed = extractJson<CoursePlan>(raw);
+    return {
+      ...parsed,
+      phases: parsed.phases.map((phase) => ({
+        ...phase,
+        steps: phase.steps.map((step) => ({
+          ...step,
+          substeps: []
+        }))
+      }))
+    };
+  }
+
+  async generateStepSubsteps(input: {
+    courseTitle: string;
+    courseSummary: string;
+    orderingMode: OrderingMode;
+    scope: CourseScope;
+    phaseTitle: string;
+    phaseDescription: string;
+    phaseObjective: string;
+    stepTitle: string;
+    stepDescription: string;
+    stepObjective: string;
+  }): Promise<
+    Array<{
+      title: string;
+      objective: string;
+      depth: LessonDepth;
+      expectedConcepts?: string[];
+    }>
+  > {
+    const prompt = `
+Gere subetapas para uma unica etapa de curso. Retorne apenas JSON valido no formato:
+{
+  "substeps": [{
+    "title": "string",
+    "objective": "string",
+    "depth": "light|normal|deep",
+    "expectedConcepts": ["string"]
+  }]
+}
+
+Regras:
+- Gerar entre 3 e 6 substeps
+- Substeps progressivos
+- Cada substep deve focar em um conceito central
+- Nao repetir substeps
+- Preencher expectedConcepts sempre que possivel
+
+Contexto:
+Curso: ${input.courseTitle}
+Resumo: ${input.courseSummary}
+Modo: ${input.orderingMode}
+Scope: ${input.scope}
+Fase: ${input.phaseTitle}
+Descricao da fase: ${input.phaseDescription}
+Objetivo da fase: ${input.phaseObjective}
+Etapa: ${input.stepTitle}
+Descricao da etapa: ${input.stepDescription}
+Objetivo da etapa: ${input.stepObjective}
+`;
+
+    if (this.model.startsWith("gpt-5")) {
+      console.log(`[${this.model}][ROADMAP_SUBSTEPS][INPUT_PROMPT]`);
+      console.log(prompt);
+    }
+
+    const raw = await callOpenAI(prompt, this.model);
+
+    if (this.model.startsWith("gpt-5")) {
+      console.log(`[${this.model}][ROADMAP_SUBSTEPS][OUTPUT_RAW]`);
+      console.log(raw);
+    }
+
+    const parsed = extractJson<{
+      substeps: Array<{ title: string; objective: string; depth?: LessonDepth; expectedConcepts?: string[] }>;
+    }>(raw);
+
+    if (!Array.isArray(parsed.substeps)) return [];
+
+    return parsed.substeps.map((item) => ({
+      title: item.title,
+      objective: item.objective,
+      depth: item.depth === "light" || item.depth === "deep" || item.depth === "normal" ? item.depth : "normal",
+      expectedConcepts: item.expectedConcepts
+    }));
   }
 
   async generateStructuredLesson(input: {
@@ -143,10 +230,12 @@ orderingMode: ${input.orderingMode}
     stepTitle: string;
     stepDescription: string;
     stepObjective: string;
+    lessonNodeTitle: string;
+    lessonNodeObjective: string;
+    expectedConcepts: string[];
     lessonDepth: LessonDepth;
   }): Promise<{ lesson: LessonContent; raw?: string }> {
-    const raw = await callOpenAI(
-      `
+    const prompt = `
 Gere uma aula completa em JSON valido. Retorne apenas JSON no formato:
 {
   "title":"string",
@@ -184,10 +273,19 @@ Proxima fase: ${input.nextPhaseTitle || "nenhuma"}
 Etapa: ${input.stepTitle}
 Descricao da etapa: ${input.stepDescription}
 Objetivo da etapa: ${input.stepObjective}
+Subetapa atual: ${input.lessonNodeTitle}
+Objetivo da subetapa: ${input.lessonNodeObjective}
+Conceitos esperados: ${input.expectedConcepts.join(", ") || "nao informado"}
 Profundidade esperada: ${input.lessonDepth}
-`,
-      this.model
-    );
+`;
+
+    console.log(`[${this.model}][STEP_CONTENT][INPUT_PROMPT]`);
+    console.log(prompt);
+
+    const raw = await callOpenAI(prompt, this.model);
+
+    console.log(`[${this.model}][STEP_CONTENT][OUTPUT_RAW]`);
+    console.log(raw);
 
     const lesson = extractJson<LessonContent>(raw);
     return { lesson, raw };

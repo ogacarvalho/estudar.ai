@@ -1,9 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LessonRenderer } from "@/components/lesson/lesson-renderer";
 import type { LessonContent } from "@/lib/types/lesson";
+
+type LessonNodeItem = {
+  id: string;
+  title: string;
+  objective: string;
+  order: number;
+  depth: "light" | "normal" | "deep";
+  expectedConcepts: string[];
+  content: LessonContent | null;
+};
 
 type Props = {
   stepId: string;
@@ -13,7 +23,7 @@ type Props = {
   title: string;
   description: string;
   objective: string;
-  content: LessonContent | null;
+  lessonNodes: LessonNodeItem[];
   isCompleted: boolean;
   isUnlocked: boolean;
 };
@@ -26,41 +36,51 @@ export function StepViewer({
   title,
   description,
   objective,
-  content: initialContent,
+  lessonNodes: initialNodes,
   isCompleted,
   isUnlocked
 }: Props) {
   const router = useRouter();
-  const [content, setContent] = useState<LessonContent | null>(initialContent);
-  const [loading, setLoading] = useState(false);
+  const [nodes, setNodes] = useState<LessonNodeItem[]>(initialNodes);
+  const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleGenerateContent() {
-    setLoading(true);
+  const allNodesHaveContent = useMemo(
+    () => nodes.length > 0 && nodes.every((node) => Boolean(node.content)),
+    [nodes]
+  );
+
+  async function handleGenerateNodeContent(nodeId: string) {
+    setGeneratingNodeId(nodeId);
     setError(null);
 
     try {
-      const response = await fetch(`/api/steps/${stepId}/generate-content`, {
+      const response = await fetch(`/api/lesson-nodes/${nodeId}/generate-content`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ai: { provider: aiProvider, model: aiModel } })
       });
+
       const data = (await response.json()) as {
         content?: { contentJson?: LessonContent | null };
         error?: string;
       };
 
       if (!response.ok) {
-        throw new Error(data.error || "Falha ao gerar conteudo.");
+        throw new Error(data.error || "Falha ao gerar conteudo da subetapa.");
       }
 
-      setContent(data.content?.contentJson ?? null);
+      setNodes((current) =>
+        current.map((node) =>
+          node.id === nodeId ? { ...node, content: (data.content?.contentJson as LessonContent | null) ?? null } : node
+        )
+      );
       router.refresh();
     } catch (generationError) {
       setError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
     } finally {
-      setLoading(false);
+      setGeneratingNodeId(null);
     }
   }
 
@@ -98,36 +118,55 @@ export function StepViewer({
           Esta etapa esta bloqueada. Conclua todas as etapas da fase anterior.
         </div>
       ) : (
-        <>
-          {content ? (
-            <LessonRenderer lesson={content} />
-          ) : (
-            <section className="rounded-2xl border border-zinc-200 bg-white p-5">
-              <div className="space-y-3">
-                <p className="text-sm text-muted">Conteudo ainda nao gerado para esta etapa.</p>
+        <section className="space-y-4">
+          {nodes.map((node) => (
+            <article key={node.id} className="rounded-2xl border border-zinc-200 bg-white p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs uppercase tracking-wide text-muted">Subetapa {node.order}</p>
+                  <h2 className="text-lg font-semibold">{node.title}</h2>
+                  <p className="mt-1 text-sm text-zinc-700">Objetivo: {node.objective}</p>
+                  <p className="mt-1 text-xs text-muted">Profundidade: {node.depth}</p>
+                  {node.expectedConcepts.length ? (
+                    <p className="mt-1 text-xs text-muted">
+                      Conceitos esperados: {node.expectedConcepts.join(", ")}
+                    </p>
+                  ) : null}
+                </div>
+
                 <button
                   type="button"
-                  onClick={handleGenerateContent}
-                  disabled={loading}
-                  className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+                  onClick={() => handleGenerateNodeContent(node.id)}
+                  disabled={Boolean(node.content) || generatingNodeId === node.id}
+                  className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {loading ? "Gerando..." : "Gerar aula estruturada"}
+                  {node.content
+                    ? "Conteudo gerado"
+                    : generatingNodeId === node.id
+                      ? "Gerando..."
+                      : "Gerar conteudo"}
                 </button>
               </div>
-            </section>
-          )}
+
+              {node.content ? (
+                <div className="mt-4">
+                  <LessonRenderer lesson={node.content} />
+                </div>
+              ) : null}
+            </article>
+          ))}
 
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={handleComplete}
-              disabled={completing || isCompleted || !content}
+              disabled={completing || isCompleted || !allNodesHaveContent}
               className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isCompleted ? "Etapa concluida" : completing ? "Concluindo..." : "Marcar como concluida"}
             </button>
           </div>
-        </>
+        </section>
       )}
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}

@@ -24,6 +24,11 @@ export async function generateStructuredLesson(input: {
     objective: string;
     order: number;
   };
+  lessonNode: {
+    title: string;
+    objective: string;
+    expectedConcepts: string[];
+  };
 }): Promise<{ lesson: LessonContent; raw: string }> {
   const provider = await getAIProvider(input.ai);
 
@@ -40,6 +45,9 @@ export async function generateStructuredLesson(input: {
     stepTitle: input.step.title,
     stepDescription: input.step.description,
     stepObjective: input.step.objective,
+    lessonNodeTitle: input.lessonNode.title,
+    lessonNodeObjective: input.lessonNode.objective,
+    expectedConcepts: input.lessonNode.expectedConcepts,
     lessonDepth: input.depth
   });
 

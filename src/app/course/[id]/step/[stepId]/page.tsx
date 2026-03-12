@@ -18,7 +18,12 @@ export default async function StepPage({ params }: Props) {
   const step = await prisma.step.findUnique({
     where: { id: stepId },
     include: {
-      content: true,
+      lessonNodes: {
+        orderBy: { order: "asc" },
+        include: {
+          content: true
+        }
+      },
       phase: {
         include: {
           course: {
@@ -26,7 +31,11 @@ export default async function StepPage({ params }: Props) {
               phases: {
                 orderBy: { order: "asc" },
                 include: {
-                  steps: true
+                  steps: {
+                    include: {
+                      lessonNodes: true
+                    }
+                  }
                 }
               }
             }
@@ -57,7 +66,17 @@ export default async function StepPage({ params }: Props) {
         title={step.title}
         description={step.description}
         objective={step.objective}
-        content={(step.content?.contentJson as LessonContent | null) ?? null}
+        lessonNodes={step.lessonNodes.map((node) => ({
+          id: node.id,
+          title: node.title,
+          objective: node.objective,
+          order: node.order,
+          depth: node.depth,
+          expectedConcepts: Array.isArray(node.expectedConcepts)
+            ? node.expectedConcepts.map((item) => String(item))
+            : [],
+          content: (node.content?.contentJson as LessonContent | null) ?? null
+        }))}
         isCompleted={step.isCompleted}
         isUnlocked={isUnlocked}
       />

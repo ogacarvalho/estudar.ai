@@ -13,7 +13,12 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
         include: {
           steps: {
             orderBy: { order: "asc" },
-            include: { content: true }
+            include: {
+              lessonNodes: {
+                orderBy: { order: "asc" },
+                include: { content: true }
+              }
+            }
           }
         }
       }
