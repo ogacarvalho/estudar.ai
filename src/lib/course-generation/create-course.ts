@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/db/prisma";
 import { buildCoursePlan } from "@/lib/course-generation/build-course-plan";
-import { estimateScope } from "@/lib/course-generation/estimate-scope";
 import { expandPhases } from "@/lib/course-generation/expand-phases";
 import { expandSteps } from "@/lib/course-generation/expand-steps";
 import { inferIntent } from "@/lib/course-generation/infer-intent";
@@ -8,16 +7,21 @@ import { inferOrderingMode } from "@/lib/course-generation/infer-ordering-mode";
 import { validateCoursePlan } from "@/lib/course-generation/validate-course-plan";
 import type { GenerateCourseInput } from "@/lib/types/course";
 
+const COURSE_PLAN_AI = {
+  provider: "openai" as const,
+  model: "gpt-5"
+};
+
 export async function createCourse(input: GenerateCourseInput) {
   const intent = inferIntent(input.prompt);
   const orderingInference = inferOrderingMode(intent, input.orderingMode);
-  const scope = estimateScope(intent);
+  const scope = input.scope;
 
   const rawPlan = await buildCoursePlan({
     prompt: intent.normalizedPrompt,
     orderingMode: orderingInference.mode,
     scope,
-    ai: input.ai
+    ai: COURSE_PLAN_AI
   });
 
   const expandedPhases = expandPhases(rawPlan);

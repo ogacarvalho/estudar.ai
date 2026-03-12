@@ -3,12 +3,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { OrderingModeSelector, type OrderingModeChoice } from "@/components/ordering-mode-selector";
-import { DEFAULT_AI_MODEL, DEFAULT_AI_PROVIDER } from "@/lib/ai/config";
+import { ScopeSelector } from "@/components/scope-selector";
+import { DEFAULT_AI_PROVIDER } from "@/lib/ai/config";
+import type { CourseScope } from "@/lib/types/course";
+
+const COURSE_PLAN_MODEL = "gpt-5";
 
 export function NewCourseInput() {
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [orderingMode, setOrderingMode] = useState<OrderingModeChoice>("auto");
+  const [scope, setScope] = useState<CourseScope>("medium");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,10 +28,11 @@ export function NewCourseInput() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt,
+          scope,
           orderingMode: orderingMode === "auto" ? undefined : orderingMode,
           ai: {
             provider: DEFAULT_AI_PROVIDER,
-            model: DEFAULT_AI_MODEL
+            model: COURSE_PLAN_MODEL
           }
         })
       });
@@ -64,6 +70,7 @@ export function NewCourseInput() {
       </div>
 
       <OrderingModeSelector value={orderingMode} onChange={setOrderingMode} />
+      <ScopeSelector value={scope} onChange={setScope} />
 
       <div className="space-y-2">
         <button

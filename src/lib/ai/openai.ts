@@ -81,8 +81,7 @@ export class OpenAIProvider implements AIProvider {
     scope: CourseScope;
     target: { minPhases: number; maxPhases: number; minSteps: number; maxSteps: number };
   }): Promise<CoursePlan> {
-    const raw = await callOpenAI(
-      `
+    const prompt = `
 Voce e um planejador de cursos. Retorne apenas JSON valido no formato:
 {
   "title": "string",
@@ -114,9 +113,19 @@ Regras:
 
 Prompt: ${input.prompt}
 orderingMode: ${input.orderingMode}
-`,
-      this.model
-    );
+`;
+
+    if (this.model.startsWith("gpt-5")) {
+      console.log(`[${this.model}][ROADMAP][INPUT_PROMPT]`);
+      console.log(prompt);
+    }
+
+    const raw = await callOpenAI(prompt, this.model);
+
+    if (this.model.startsWith("gpt-5")) {
+      console.log(`[${this.model}][ROADMAP][OUTPUT_RAW]`);
+      console.log(raw);
+    }
 
     return extractJson<CoursePlan>(raw);
   }

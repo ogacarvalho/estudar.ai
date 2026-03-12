@@ -45,6 +45,7 @@ export type CoursePlan = {
 export type GenerateCourseInput = {
   prompt: string;
   orderingMode?: OrderingMode;
+  scope: CourseScope;
   ai?: AISelection;
 };
 

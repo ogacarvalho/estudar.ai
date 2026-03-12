@@ -10,7 +10,7 @@ MVP monolitico local com Next.js + Prisma + PostgreSQL para gerar cursos via IA.
 
 ## Fluxo implementado
 1. Tela de novo curso (input livre + modo automatico ou override manual)
-2. Inferencia de modo (`foundational|market`) + estimativa de escopo (`small|medium|large`)
+2. Inferencia de modo (`foundational|market`) + selecao manual de escopo (`small|medium|large`)
 3. Gera plano de curso dinamico (fases e etapas variaveis por escopo)
 4. Salva no banco
 5. Home mostra lista de cursos criados (abrir/apagar)
@@ -51,7 +51,7 @@ make up
 
 ## Provider de IA
 - O adapter aceita `ai.provider` e `ai.model` por parametro nas rotas de geracao.
-- Default global: `openai` + `gpt-4.1-mini`.
+- Para criacao de roadmap: `openai` + `gpt-5` (forcado no backend).
 - `OPENAI_API_KEY` e a unica chave obrigatoria para o fluxo default.
 - `OLLAMA_BASE_URL` e opcional (apenas quando `provider=ollama`).
 
@@ -77,7 +77,7 @@ Exemplo de parametro de IA:
 {
   "ai": {
     "provider": "openai",
-    "model": "gpt-4.1-mini"
+    "model": "gpt-5"
   }
 }
 ```

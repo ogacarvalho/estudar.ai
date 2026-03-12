@@ -1,6 +1,7 @@
 import type {
   AIProviderName,
   AISelection,
+  CourseScope,
   GenerateCourseInput,
   OrderingMode
 } from "@/lib/types/course";
@@ -12,6 +13,10 @@ function isOrderingMode(value: string): value is OrderingMode {
 
 function isAIProvider(value: string): value is AIProviderName {
   return value === "openai" || value === "ollama" || value === "mock";
+}
+
+function isCourseScope(value: string): value is CourseScope {
+  return value === "small" || value === "medium" || value === "large";
 }
 
 export function parseAISelection(raw: unknown): AISelection | undefined {
@@ -39,10 +44,15 @@ export function parseGenerateCourseInput(body: unknown): GenerateCourseInput {
   const payload = body as Record<string, unknown>;
   const prompt = String(payload?.prompt ?? "").trim();
   const orderingModeRaw = payload?.orderingMode;
+  const scopeRaw = String(payload?.scope ?? "").trim();
   const ai = parseAISelection(payload?.ai);
 
   if (!prompt || prompt.length < 4) {
     throw new Error("Prompt deve ter ao menos 4 caracteres.");
+  }
+
+  if (!isCourseScope(scopeRaw)) {
+    throw new Error("scope deve ser 'small', 'medium' ou 'large'.");
   }
 
   let orderingMode: OrderingMode | undefined;
@@ -54,7 +64,7 @@ export function parseGenerateCourseInput(body: unknown): GenerateCourseInput {
     orderingMode = parsed;
   }
 
-  return { prompt, orderingMode, ai };
+  return { prompt, orderingMode, scope: scopeRaw, ai };
 }
 
 export function validateLesson(lesson: LessonContent): LessonContent {
