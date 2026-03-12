@@ -7,13 +7,17 @@ import { prisma } from "@/lib/db/prisma";
 import type { AISelection } from "@/lib/types/course";
 
 const CONTENT_DETAIL_LEVEL = "deep" as const;
+const inFlightLessonNodeGeneration = new Map<
+  string,
+  Promise<Awaited<ReturnType<typeof generateLessonNodeInternal>>>
+>();
 
 function parseExpectedConcepts(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.map((item) => String(item).trim()).filter(Boolean);
 }
 
-export async function generateLessonNode(nodeId: string, selection?: AISelection) {
+async function generateLessonNodeInternal(nodeId: string, selection?: AISelection) {
   const node = await loadLessonNodeContext(nodeId);
 
   const unlocked = await isPhaseUnlocked(node.step.phaseId);
@@ -66,4 +70,19 @@ export async function generateLessonNode(nodeId: string, selection?: AISelection
       generatedAt: new Date()
     }
   });
+}
+
+export async function generateLessonNode(nodeId: string, selection?: AISelection) {
+  const inFlight = inFlightLessonNodeGeneration.get(nodeId);
+  if (inFlight) {
+    console.log(`[LESSON_NODE][DEDUP_HIT] nodeId=${nodeId}`);
+    return inFlight;
+  }
+
+  const task = generateLessonNodeInternal(nodeId, selection).finally(() => {
+    inFlightLessonNodeGeneration.delete(nodeId);
+  });
+
+  inFlightLessonNodeGeneration.set(nodeId, task);
+  return task;
 }

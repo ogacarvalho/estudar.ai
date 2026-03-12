@@ -5,7 +5,7 @@ import type { LessonDepth } from "@/lib/types/course";
 
 const SUBSTEPS_AI = {
   provider: "openai" as const,
-  model: "gpt-4.1-mini"
+  model: "gpt-5"
 };
 
 type GeneratedSubstep = {
@@ -14,6 +14,8 @@ type GeneratedSubstep = {
   depth: LessonDepth;
   expectedConcepts: string[];
 };
+
+const inFlightSubstepsGeneration = new Map<string, Promise<Awaited<ReturnType<typeof generateStepSubstepsInternal>>>>();
 
 function normalizeDepth(value: unknown, fallback: LessonDepth): LessonDepth {
   if (value === "light" || value === "normal" || value === "deep") return value;
@@ -48,7 +50,7 @@ function normalizeSubsteps(input: {
   return normalized.slice(0, 6);
 }
 
-export async function generateStepSubsteps(stepId: string) {
+async function generateStepSubstepsInternal(stepId: string) {
   console.log(`[SUBSTEPS][REQUEST][STEP_ID] ${stepId}`);
 
   const step = await prisma.step.findUnique({
@@ -154,4 +156,19 @@ export async function generateStepSubsteps(stepId: string) {
   );
 
   return refreshed?.lessonNodes ?? [];
+}
+
+export async function generateStepSubsteps(stepId: string) {
+  const inFlight = inFlightSubstepsGeneration.get(stepId);
+  if (inFlight) {
+    console.log(`[SUBSTEPS][DEDUP_HIT] stepId=${stepId}`);
+    return inFlight;
+  }
+
+  const task = generateStepSubstepsInternal(stepId).finally(() => {
+    inFlightSubstepsGeneration.delete(stepId);
+  });
+
+  inFlightSubstepsGeneration.set(stepId, task);
+  return task;
 }

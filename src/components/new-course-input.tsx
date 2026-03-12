@@ -17,6 +17,7 @@ export function NewCourseInput() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
 

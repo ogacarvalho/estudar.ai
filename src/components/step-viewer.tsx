@@ -105,6 +105,7 @@ export function StepViewer({
   }, [isUnlocked, nodes.length, stepId]);
 
   async function handleGenerateNodeContent(nodeId: string) {
+    if (loadingNodes || generatingNodeId === nodeId) return;
     setGeneratingNodeId(nodeId);
     setError(null);
 
@@ -138,6 +139,7 @@ export function StepViewer({
   }
 
   async function handleComplete() {
+    if (loadingNodes || completing || isCompleted || !allNodesHaveContent) return;
     setCompleting(true);
     setError(null);
 
