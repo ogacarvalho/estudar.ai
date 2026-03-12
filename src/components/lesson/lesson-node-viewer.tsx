@@ -63,7 +63,7 @@ function renderRichContent(input: { content: string; textClassName: string; code
 function renderBlock(block: LessonBlock, index: number) {
   if (block.type === "text") {
     return (
-      <section key={`block-${index}`} className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <section className="rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_14px_32px_rgba(15,23,42,0.10)]" key={`block-${index}`}>
         <BlockTitle title={block.title} />
         {renderRichContent({
           content: block.content,
@@ -76,7 +76,7 @@ function renderBlock(block: LessonBlock, index: number) {
 
   if (block.type === "list") {
     return (
-      <section key={`block-${index}`} className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <section className="rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_14px_32px_rgba(15,23,42,0.10)]" key={`block-${index}`}>
         <BlockTitle title={block.title} />
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
           {block.items.map((item, itemIndex) => (
@@ -92,7 +92,7 @@ function renderBlock(block: LessonBlock, index: number) {
     const shouldRenderExtraCode = Boolean(block.code?.trim()) && !contentHasCode;
 
     return (
-      <section key={`block-${index}`} className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+      <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.10)]" key={`block-${index}`}>
         <BlockTitle title={block.title || "Exemplo"} />
         {renderRichContent({
           content: block.content,
@@ -110,7 +110,7 @@ function renderBlock(block: LessonBlock, index: number) {
 
   if (block.type === "practice") {
     return (
-      <section key={`block-${index}`} className="rounded-2xl border border-sky-200 bg-sky-50 p-5">
+      <section className="rounded-2xl border border-sky-200 bg-sky-50 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.10)]" key={`block-${index}`}>
         <BlockTitle title={block.title || "Pratica"} />
         <p className="mt-2 text-sm text-sky-900">{block.instruction}</p>
       </section>
@@ -119,7 +119,7 @@ function renderBlock(block: LessonBlock, index: number) {
 
   if (block.type === "tip") {
     return (
-      <section key={`block-${index}`} className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+      <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.10)]" key={`block-${index}`}>
         <BlockTitle title={block.title || "Dica"} />
         {renderRichContent({
           content: block.content,
@@ -131,7 +131,7 @@ function renderBlock(block: LessonBlock, index: number) {
   }
 
   return (
-    <section key={`block-${index}`} className="rounded-2xl border border-rose-200 bg-rose-50 p-5">
+    <section className="rounded-2xl border border-rose-200 bg-rose-50 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.10)]" key={`block-${index}`}>
       <BlockTitle title={block.title || "Atencao"} />
       {renderRichContent({
         content: block.content,
@@ -145,7 +145,7 @@ function renderBlock(block: LessonBlock, index: number) {
 export function LessonNodeViewer({ lesson }: { lesson: LessonContent }) {
   return (
     <div className="space-y-4">
-      <header className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <header className="rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_14px_32px_rgba(15,23,42,0.10)]">
         <p className="text-xs uppercase tracking-wide text-muted">Subetapa</p>
         <h2 className="text-2xl font-semibold">{lesson.title}</h2>
         <p className="mt-3 text-sm text-zinc-700">{lesson.objective}</p>

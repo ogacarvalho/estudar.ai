@@ -47,14 +47,8 @@ export default async function CoursePage({ params }: Props) {
         ← Voltar para novo curso
       </Link>
 
-      <header className="rounded-2xl border border-zinc-200 bg-white p-6">
-        <p className="text-xs uppercase tracking-wide text-muted">
-          Modo: {course.orderingMode === "foundational" ? "Base solida" : "Mercado de trabalho"}
-        </p>
-        <p className="mt-1 text-xs uppercase tracking-wide text-muted">
-          Scope: {course.scope} {course.inferredOrderingMode ? "(inferido automaticamente)" : "(manual)"}
-        </p>
-        <h1 className="mt-1 text-3xl font-semibold">{course.title}</h1>
+      <header className="rounded-2xl border border-zinc-200 bg-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)]">
+        <h1 className="text-3xl font-semibold">{course.title}</h1>
         <p className="mt-3 text-sm text-muted">{course.summary}</p>
       </header>
 

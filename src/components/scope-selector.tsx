@@ -7,45 +7,38 @@ type Props = {
   onChange: (value: CourseScope) => void;
 };
 
-const scopes: Array<{ value: CourseScope; label: string; description: string }> = [
+const scopes: Array<{ value: CourseScope; label: string }> = [
   {
     value: "small",
-    label: "Pequeno",
-    description: "Trilha curta para objetivo mais direto"
+    label: "Pequeno"
   },
   {
     value: "medium",
-    label: "Medio",
-    description: "Equilibrio entre profundidade e tempo"
+    label: "Medio"
   },
   {
     value: "large",
-    label: "Grande",
-    description: "Roadmap amplo com maior cobertura"
+    label: "Grande"
   }
 ];
 
 export function ScopeSelector({ value, onChange }: Props) {
   return (
-    <div className="space-y-2">
-      <p className="text-sm font-medium text-zinc-700">Tamanho do curso</p>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {scopes.map((scope) => (
-          <button
-            type="button"
-            key={scope.value}
-            onClick={() => onChange(scope.value)}
-            className={`rounded-xl border p-4 text-left transition ${
-              value === scope.value
-                ? "border-accent bg-teal-50 shadow-sm"
-                : "border-zinc-200 bg-white hover:border-zinc-300"
-            }`}
-          >
-            <p className="text-sm font-semibold">{scope.label}</p>
-            <p className="mt-1 text-sm text-muted">{scope.description}</p>
-          </button>
-        ))}
-      </div>
+    <div className="flex items-center gap-1">
+      {scopes.map((scope) => (
+        <button
+          type="button"
+          key={scope.value}
+          onClick={() => onChange(scope.value)}
+          className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+            value === scope.value
+              ? "bg-ink text-white shadow-[0_8px_16px_rgba(15,23,42,0.20)]"
+              : "text-zinc-600 hover:bg-zinc-100"
+          }`}
+        >
+          {scope.label}
+        </button>
+      ))}
     </div>
   );
 }

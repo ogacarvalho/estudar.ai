@@ -22,6 +22,14 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [openCourses, setOpenCourses] = useState<Record<string, boolean>>({});
+
+  function toggleCourse(courseId: string) {
+    setOpenCourses((current) => ({
+      ...current,
+      [courseId]: !current[courseId]
+    }));
+  }
 
   async function handleDelete(courseId: string) {
     const confirmed = window.confirm("Deseja realmente apagar este curso?");
@@ -48,13 +56,8 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted">Cursos</p>
-        <span className="text-xs text-muted">{courses.length}</span>
-      </div>
-
       {!courses.length ? (
-        <div className="rounded-2xl border border-zinc-200 bg-white p-4 text-sm text-muted shadow-[0_8px_24px_rgba(15,23,42,0.06)]">
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4 text-sm text-muted shadow-[0_8px_24px_rgba(15,23,42,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_14px_34px_rgba(15,23,42,0.10)]">
           Sem cursos ainda.
         </div>
       ) : (
@@ -62,31 +65,52 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
           {courses.map((course) => (
             <article
               key={course.id}
-              className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-[0_10px_30px_rgba(15,23,42,0.06)]"
+              className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-[0_10px_30px_rgba(15,23,42,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.12)]"
             >
-              <div className="flex items-start justify-between gap-4">
+              <button
+                type="button"
+                onClick={() => toggleCourse(course.id)}
+                className="flex w-full items-start justify-between gap-4 text-left"
+                aria-expanded={Boolean(openCourses[course.id])}
+              >
                 <div className="min-w-0">
                   <h3 className="truncate text-base font-semibold">{course.title}</h3>
                   <p className="mt-2 text-xs text-zinc-600">
                     {course.progress.percent}% • {course.progress.completedSteps}/{course.progress.totalSteps}
                   </p>
                 </div>
+                <span
+                  className={`text-sm text-zinc-500 transition-transform duration-300 ${
+                    openCourses[course.id] ? "rotate-90" : ""
+                  }`}
+                >
+                  ▸
+                </span>
+              </button>
 
-                <div className="flex shrink-0 items-center gap-2">
-                  <Link
-                    href={`/course/${course.id}`}
-                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium hover:border-zinc-300 hover:bg-zinc-50"
-                  >
-                    Abrir
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(course.id)}
-                    disabled={deletingId === course.id}
-                    className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
-                  >
-                    {deletingId === course.id ? "Apagando..." : "Apagar"}
-                  </button>
+              <div
+                className={`grid overflow-hidden transition-all duration-300 ease-out ${
+                  openCourses[course.id] ? "mt-3 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                }`}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <p className="text-sm text-muted">{course.summary}</p>
+                  <div className="mt-3 flex shrink-0 items-center gap-2">
+                    <Link
+                      href={`/course/${course.id}`}
+                      className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium hover:border-zinc-300 hover:bg-zinc-50"
+                    >
+                      Abrir
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(course.id)}
+                      disabled={deletingId === course.id}
+                      className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+                    >
+                      {deletingId === course.id ? "Apagando..." : "Apagar"}
+                    </button>
+                  </div>
                 </div>
               </div>
             </article>

@@ -9,11 +9,13 @@ import type { CourseScope } from "@/lib/types/course";
 const COURSE_PLAN_MODEL = "gpt-5";
 
 export function NewCourseInput() {
+  const formId = "new-course-form";
   const router = useRouter();
   const [prompt, setPrompt] = useState("");
   const [scope, setScope] = useState<CourseScope>("medium");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const hasStartedTyping = prompt.trim().length > 0;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,35 +52,51 @@ export function NewCourseInput() {
   }
 
   return (
-    <form className="space-y-5" onSubmit={handleSubmit}>
-      <div>
-        <label htmlFor="prompt" className="mb-2 block text-sm font-medium text-zinc-700">
-          Objetivo
-        </label>
-        <textarea
-          id="prompt"
-          value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
-          rows={6}
-          placeholder="Ex: Quero evoluir de pleno para senior em .NET"
-          className="w-full rounded-2xl border border-zinc-200 bg-white p-4 text-sm outline-none ring-accent placeholder:text-zinc-400 focus:ring-2"
-          required
-          minLength={4}
-        />
-      </div>
+    <div className="relative pb-16">
+      <form
+        id={formId}
+        className="space-y-5 rounded-3xl border border-zinc-200 bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_20px_46px_rgba(15,23,42,0.12)]"
+        onSubmit={handleSubmit}
+      >
+        <header className="text-center">
+          <h1 className="text-3xl font-semibold">O que estudar agora?</h1>
+        </header>
 
-      <ScopeSelector value={scope} onChange={setScope} />
+        <div>
+          <textarea
+            id="prompt"
+            aria-label="Objetivo de estudo"
+            value={prompt}
+            onChange={(event) => setPrompt(event.target.value)}
+            rows={6}
+            placeholder="Ex: Quero evoluir de pleno para senior em .NET"
+            className="w-full rounded-2xl border border-zinc-200 bg-white p-4 text-sm outline-none ring-accent placeholder:text-zinc-400 focus:ring-2"
+            required
+            minLength={4}
+          />
+        </div>
 
-      <div className="space-y-2">
-        <button
-          type="submit"
-          disabled={loading}
-          className="rounded-xl bg-ink px-5 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {loading ? "Gerando curso..." : "Gerar curso"}
-        </button>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      </form>
+
+      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2">
+        <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/90 p-1 shadow-[0_10px_26px_rgba(15,23,42,0.10)] backdrop-blur">
+          <ScopeSelector value={scope} onChange={setScope} />
+          <span className="h-5 w-px bg-zinc-200" />
+          <button
+            type="submit"
+            form={formId}
+            disabled={loading}
+            className={`rounded-full px-4 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              hasStartedTyping
+                ? "bg-emerald-500 text-white hover:bg-emerald-600"
+                : "bg-emerald-200 text-emerald-800 hover:bg-emerald-300"
+            }`}
+          >
+            {loading ? "Gerando..." : "Gerar"}
+          </button>
+        </div>
       </div>
-    </form>
+      {error ? <p className="mt-10 text-center text-sm text-red-600">{error}</p> : null}
+    </div>
   );
 }

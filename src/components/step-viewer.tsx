@@ -46,6 +46,7 @@ export function StepViewer({
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [openNodes, setOpenNodes] = useState<Record<string, boolean>>({});
 
   const allNodesHaveContent = useMemo(
     () => nodes.length > 0 && nodes.every((node) => Boolean(node.content)),
@@ -159,9 +160,16 @@ export function StepViewer({
     }
   }
 
+  function toggleNode(nodeId: string) {
+    setOpenNodes((current) => ({
+      ...current,
+      [nodeId]: !current[nodeId]
+    }));
+  }
+
   return (
     <div className="space-y-5">
-      <header className="rounded-2xl border border-zinc-200 bg-white p-5">
+      <header className="rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)]">
         <p className="text-xs uppercase tracking-wide text-muted">Etapa</p>
         <h1 className="text-2xl font-semibold">{title}</h1>
         <p className="mt-2 text-sm text-muted">{description}</p>
@@ -169,31 +177,41 @@ export function StepViewer({
       </header>
 
       {!isUnlocked ? (
-        <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5 text-sm text-zinc-600">
+        <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5 text-sm text-zinc-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
           Esta etapa esta bloqueada. Conclua todas as etapas da fase anterior.
         </div>
       ) : (
         <section className="space-y-4">
           {loadingNodes ? (
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-muted">
+            <div className="rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
               Gerando subetapas desta etapa...
             </div>
           ) : null}
 
           {nodes.map((node) => (
-            <article key={node.id} className="rounded-2xl border border-zinc-200 bg-white p-5">
+            <article
+              key={node.id}
+              className="rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)]"
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
+                <button
+                  type="button"
+                  onClick={() => toggleNode(node.id)}
+                  className="min-w-0 flex-1 text-left"
+                  aria-expanded={Boolean(openNodes[node.id])}
+                >
                   <p className="text-xs uppercase tracking-wide text-muted">Subetapa {node.order}</p>
-                  <h2 className="text-lg font-semibold">{node.title}</h2>
-                  <p className="mt-1 text-sm text-zinc-700">Objetivo: {node.objective}</p>
-                  <p className="mt-1 text-xs text-muted">Profundidade: {node.depth}</p>
-                  {node.expectedConcepts.length ? (
-                    <p className="mt-1 text-xs text-muted">
-                      Conceitos esperados: {node.expectedConcepts.join(", ")}
-                    </p>
-                  ) : null}
-                </div>
+                  <div className="mt-1 flex items-center gap-2">
+                    <h2 className="truncate text-lg font-semibold">{node.title}</h2>
+                    <span
+                      className={`text-sm text-zinc-500 transition-transform duration-300 ${
+                        openNodes[node.id] ? "rotate-90" : ""
+                      }`}
+                    >
+                      ▸
+                    </span>
+                  </div>
+                </button>
 
                 <button
                   type="button"
@@ -205,15 +223,31 @@ export function StepViewer({
                     ? "Conteudo gerado"
                     : generatingNodeId === node.id
                       ? "Gerando..."
-                      : "Gerar conteudo"}
+                  : "Gerar conteudo"}
                 </button>
               </div>
 
-              {node.content ? (
-                <div className="mt-4">
-                  <LessonNodeViewer lesson={node.content} />
+              <div
+                className={`grid overflow-hidden transition-all duration-300 ease-out ${
+                  openNodes[node.id] ? "mt-4 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                }`}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <p className="text-sm text-zinc-700">Objetivo: {node.objective}</p>
+                  <p className="mt-1 text-xs text-muted">Profundidade: {node.depth}</p>
+                  {node.expectedConcepts.length ? (
+                    <p className="mt-1 text-xs text-muted">
+                      Conceitos esperados: {node.expectedConcepts.join(", ")}
+                    </p>
+                  ) : null}
+
+                  {node.content ? (
+                    <div className="mt-4">
+                      <LessonNodeViewer lesson={node.content} />
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
+              </div>
             </article>
           ))}
 
