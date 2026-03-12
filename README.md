@@ -1,0 +1,87 @@
+# AI Course Generator MVP
+
+MVP monolitico local com Next.js + Prisma + PostgreSQL para gerar cursos via IA.
+
+## Stack
+- Next.js (App Router + Route Handlers)
+- TypeScript
+- Prisma + PostgreSQL
+- Tailwind CSS
+
+## Fluxo implementado
+1. Tela de novo curso (input livre + modo automatico ou override manual)
+2. Inferencia de modo (`foundational|market`) + estimativa de escopo (`small|medium|large`)
+3. Gera plano de curso dinamico (fases e etapas variaveis por escopo)
+4. Salva no banco
+5. Home mostra lista de cursos criados (abrir/apagar)
+6. Tela do curso com bloqueio/desbloqueio por fase
+7. Tela da etapa com geracao de aula estruturada sob demanda (JSON)
+8. Conclusao da etapa e liberacao progressiva
+
+## Configuracao
+1. Copie variaveis de ambiente:
+```bash
+cp .env.example .env
+```
+
+2. Suba seu PostgreSQL local e ajuste `DATABASE_URL` (default deste projeto: porta `5433`).
+
+3. Instale dependencias:
+```bash
+npm install
+```
+
+4. Gere client Prisma e aplique migration:
+```bash
+npm run prisma:generate
+npm run prisma:migrate -- --name init
+```
+
+5. Rode o projeto:
+```bash
+npm run dev
+```
+
+Ou rode tudo de uma vez (sobe PostgreSQL Docker + migrate + dev):
+```bash
+npm run dev:up
+# ou
+make up
+```
+
+## Provider de IA
+- O adapter aceita `ai.provider` e `ai.model` por parametro nas rotas de geracao.
+- Default global: `openai` + `gpt-4.1-mini`.
+- `OPENAI_API_KEY` e a unica chave obrigatoria para o fluxo default.
+- `OLLAMA_BASE_URL` e opcional (apenas quando `provider=ollama`).
+
+## Estrutura de conteudo da aula
+- A aula nao e mais markdown bruto.
+- O backend salva em `StepContent.contentJson`.
+- O frontend renderiza em blocos:
+  - cabecalho + objetivo
+  - secoes com explicacao
+  - exemplos destacados
+  - exercicios
+  - resumo
+  - checklist
+
+## Endpoints principais
+- `POST /api/courses`
+- `GET /api/courses/:id`
+- `POST /api/steps/:id/generate-content`
+- `POST /api/steps/:id/complete`
+
+Exemplo de parametro de IA:
+```json
+{
+  "ai": {
+    "provider": "openai",
+    "model": "gpt-4.1-mini"
+  }
+}
+```
+
+## Observacoes
+- Arquitetura propositalmente simples para entrega rapida de MVP.
+- Sem filas, workers, Redis, microservicos ou multiagente real.
