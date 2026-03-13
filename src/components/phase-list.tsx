@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type StepItem = {
   id: string;
@@ -27,30 +27,42 @@ type PhaseItem = {
 type Props = {
   courseId: string;
   phases: PhaseItem[];
+  focusMode: boolean;
+  onActivePhaseChange: (phaseId: string | null) => void;
 };
 
-export function PhaseList({ courseId, phases }: Props) {
-  const [openPhases, setOpenPhases] = useState<Record<string, boolean>>({});
+export function PhaseList({
+  courseId,
+  phases,
+  focusMode,
+  onActivePhaseChange
+}: Props) {
+  const [activePhaseId, setActivePhaseId] = useState<string | null>(null);
 
   function togglePhase(phaseId: string) {
-    setOpenPhases((current) => ({
-      ...current,
-      [phaseId]: !current[phaseId]
-    }));
+    setActivePhaseId((current) => (current === phaseId ? null : phaseId));
   }
+
+  useEffect(() => {
+    onActivePhaseChange(activePhaseId);
+  }, [activePhaseId, onActivePhaseChange]);
 
   return (
     <div className="space-y-4">
       {phases.map((phase) => (
         <section
           key={phase.id}
-          className="rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)]"
+          className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+            focusMode && activePhaseId && phase.id !== activePhaseId
+              ? "scale-[0.995] blur-sm opacity-35"
+              : ""
+          }`}
         >
           <button
             type="button"
             onClick={() => togglePhase(phase.id)}
             className="flex w-full items-start justify-between gap-4 text-left"
-            aria-expanded={Boolean(openPhases[phase.id])}
+            aria-expanded={activePhaseId === phase.id}
           >
             <div>
               <p className="text-xs uppercase tracking-wide text-muted">Fase {phase.order}</p>
@@ -66,7 +78,7 @@ export function PhaseList({ courseId, phases }: Props) {
               </span>
               <span
                 className={`text-sm text-zinc-500 transition-transform duration-300 ${
-                  openPhases[phase.id] ? "rotate-90" : ""
+                  activePhaseId === phase.id ? "rotate-90" : ""
                 }`}
               >
                 ▸
@@ -76,7 +88,7 @@ export function PhaseList({ courseId, phases }: Props) {
 
           <div
             className={`grid overflow-hidden transition-all duration-300 ease-out ${
-              openPhases[phase.id] ? "mt-4 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              activePhaseId === phase.id ? "mt-4 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
             }`}
           >
             <div className="min-h-0 overflow-hidden">

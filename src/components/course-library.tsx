@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { readFocusMode, writeFocusMode } from "@/lib/focus-mode";
 
 type CourseItem = {
   id: string;
@@ -23,6 +24,11 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openCourses, setOpenCourses] = useState<Record<string, boolean>>({});
+  const [focusMode, setFocusMode] = useState(false);
+
+  useEffect(() => {
+    setFocusMode(readFocusMode());
+  }, []);
 
   function toggleCourse(courseId: string) {
     setOpenCourses((current) => ({
@@ -117,6 +123,31 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
           ))}
         </div>
       )}
+
+      <div className="rounded-xl border border-zinc-200 bg-white p-2">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Modo foco</p>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={focusMode}
+            onClick={() => {
+              const next = !focusMode;
+              setFocusMode(next);
+              writeFocusMode(next);
+            }}
+            className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
+              focusMode ? "bg-zinc-900" : "bg-zinc-300"
+            }`}
+          >
+            <span
+              className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+                focusMode ? "translate-x-4" : "translate-x-0.5"
+              }`}
+            />
+          </button>
+        </div>
+      </div>
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
     </section>

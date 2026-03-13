@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LessonNodeViewer } from "@/components/lesson/lesson-node-viewer";
+import { FOCUS_MODE_EVENT, FOCUS_MODE_STORAGE_KEY, readFocusMode } from "@/lib/focus-mode";
 import type { LessonContent } from "@/lib/types/lesson";
 
 type LessonNodeItem = {
@@ -14,6 +15,15 @@ type LessonNodeItem = {
   expectedConcepts: string[];
   content: LessonContent | null;
 };
+
+function labelByBlockType(type: LessonContent["blocks"][number]["type"]): string {
+  if (type === "example") return "Exemplo";
+  if (type === "practice") return "Pratica";
+  if (type === "tip") return "Dica";
+  if (type === "warning") return "Atencao";
+  if (type === "list") return "Lista";
+  return "Texto";
+}
 
 type Props = {
   stepId: string;
@@ -46,7 +56,12 @@ export function StepViewer({
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [openNodes, setOpenNodes] = useState<Record<string, boolean>>({});
+  const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
+  const [readingNode, setReadingNode] = useState<LessonNodeItem | null>(null);
+  const [readingVisible, setReadingVisible] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const readingCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const allNodesHaveContent = useMemo(
     () => nodes.length > 0 && nodes.every((node) => Boolean(node.content)),
@@ -105,6 +120,58 @@ export function StepViewer({
     void ensureLessonNodes();
   }, [isUnlocked, nodes.length, stepId]);
 
+  useEffect(() => {
+    setFocusMode(readFocusMode());
+
+    function handleStorage(event: StorageEvent) {
+      if (event.key === FOCUS_MODE_STORAGE_KEY) {
+        setFocusMode(event.newValue === "1");
+      }
+    }
+
+    function handleFocusModeEvent(event: Event) {
+      const custom = event as CustomEvent<{ enabled?: boolean }>;
+      setFocusMode(Boolean(custom.detail?.enabled));
+    }
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener(FOCUS_MODE_EVENT, handleFocusModeEvent as EventListener);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener(FOCUS_MODE_EVENT, handleFocusModeEvent as EventListener);
+    };
+  }, []);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setIsMounted(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        closeReadingMode();
+      }
+    }
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, []);
+
+  useEffect(() => {
+    if (!readingNode) return;
+    const frame = requestAnimationFrame(() => setReadingVisible(true));
+    return () => cancelAnimationFrame(frame);
+  }, [readingNode]);
+
+  useEffect(() => {
+    return () => {
+      if (readingCloseTimer.current) {
+        clearTimeout(readingCloseTimer.current);
+      }
+    };
+  }, []);
+
   async function handleGenerateNodeContent(nodeId: string) {
     if (loadingNodes || generatingNodeId === nodeId) return;
     setGeneratingNodeId(nodeId);
@@ -161,15 +228,58 @@ export function StepViewer({
   }
 
   function toggleNode(nodeId: string) {
-    setOpenNodes((current) => ({
-      ...current,
-      [nodeId]: !current[nodeId]
-    }));
+    setActiveNodeId((current) => (current === nodeId ? null : nodeId));
   }
 
+  function openReadingMode(node: LessonNodeItem) {
+    if (readingCloseTimer.current) {
+      clearTimeout(readingCloseTimer.current);
+      readingCloseTimer.current = null;
+    }
+    setReadingNode(node);
+  }
+
+  function closeReadingMode() {
+    setReadingVisible(false);
+    if (readingCloseTimer.current) {
+      clearTimeout(readingCloseTimer.current);
+    }
+    readingCloseTimer.current = setTimeout(() => {
+      setReadingNode(null);
+      readingCloseTimer.current = null;
+    }, 200);
+  }
+
+  const focusActive = focusMode && Boolean(activeNodeId);
+  const blurClass = focusActive ? "blur-sm opacity-35" : "";
+
   return (
-    <div className="space-y-5">
-      <header className="rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)]">
+    <div
+      className={`space-y-5 transition-all duration-300 ease-out ${
+        isMounted ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
+      }`}
+      onClickCapture={(event) => {
+        if (!focusActive) return;
+        const target = event.target as HTMLElement;
+        const card = target.closest("[data-node-card='true']") as HTMLElement | null;
+        if (!card) {
+          setActiveNodeId(null);
+          return;
+        }
+
+        const clickedCardId = card.dataset.nodeCardId ?? null;
+        if (clickedCardId && clickedCardId !== activeNodeId) {
+          setActiveNodeId(null);
+          return;
+        }
+
+        if (clickedCardId === activeNodeId) return;
+        setActiveNodeId(null);
+      }}
+    >
+      <header
+        className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${blurClass}`}
+      >
         <p className="text-xs uppercase tracking-wide text-muted">Etapa</p>
         <h1 className="text-2xl font-semibold">{title}</h1>
         <p className="mt-2 text-sm text-muted">{description}</p>
@@ -177,13 +287,17 @@ export function StepViewer({
       </header>
 
       {!isUnlocked ? (
-        <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-5 text-sm text-zinc-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
+        <div
+          className={`rounded-2xl border border-zinc-200 bg-zinc-50 p-5 text-sm text-zinc-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)] ${blurClass}`}
+        >
           Esta etapa esta bloqueada. Conclua todas as etapas da fase anterior.
         </div>
       ) : (
         <section className="space-y-4">
           {loadingNodes ? (
-            <div className="rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
+            <div
+              className={`rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)] ${blurClass}`}
+            >
               Gerando subetapas desta etapa...
             </div>
           ) : null}
@@ -191,45 +305,73 @@ export function StepViewer({
           {nodes.map((node) => (
             <article
               key={node.id}
-              className="rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)]"
+              data-node-card="true"
+              data-node-card-id={node.id}
+              onClick={() => {
+                if (!node.content) return;
+                toggleNode(node.id);
+              }}
+              className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+                focusMode && activeNodeId && node.id !== activeNodeId
+                  ? "scale-[0.995] blur-sm opacity-35"
+                  : ""
+              } ${node.content ? "cursor-pointer" : ""}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <button
                   type="button"
-                  onClick={() => toggleNode(node.id)}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    if (!node.content) return;
+                    toggleNode(node.id);
+                  }}
                   className="min-w-0 flex-1 text-left"
-                  aria-expanded={Boolean(openNodes[node.id])}
+                  aria-expanded={activeNodeId === node.id}
                 >
                   <p className="text-xs uppercase tracking-wide text-muted">Subetapa {node.order}</p>
                   <div className="mt-1 flex items-center gap-2">
                     <h2 className="truncate text-lg font-semibold">{node.title}</h2>
-                    <span
-                      className={`text-sm text-zinc-500 transition-transform duration-300 ${
-                        openNodes[node.id] ? "rotate-90" : ""
-                      }`}
-                    >
-                      ▸
-                    </span>
+                    {node.content ? (
+                      <span
+                        className={`text-sm text-zinc-500 transition-transform duration-300 ${
+                          activeNodeId === node.id ? "rotate-90" : ""
+                        }`}
+                      >
+                        ▸
+                      </span>
+                    ) : null}
                   </div>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleGenerateNodeContent(node.id)}
-                  disabled={loadingNodes || Boolean(node.content) || generatingNodeId === node.id}
-                  className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {node.content
-                    ? "Conteudo gerado"
-                    : generatingNodeId === node.id
-                      ? "Gerando..."
-                  : "Gerar conteudo"}
-                </button>
+                {!node.content ? (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      void handleGenerateNodeContent(node.id);
+                    }}
+                    disabled={loadingNodes || generatingNodeId === node.id}
+                    className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {generatingNodeId === node.id ? "Gerando..." : "Gerar"}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openReadingMode(node);
+                    }}
+                    className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50"
+                  >
+                    Leitura
+                  </button>
+                )}
               </div>
 
               <div
                 className={`grid overflow-hidden transition-all duration-300 ease-out ${
-                  openNodes[node.id] ? "mt-4 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                  activeNodeId === node.id ? "mt-4 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
                 }`}
               >
                 <div className="min-h-0 overflow-hidden">
@@ -251,7 +393,7 @@ export function StepViewer({
             </article>
           ))}
 
-          <div className="flex items-center gap-3">
+          <div className={`flex items-center gap-3 ${blurClass}`}>
             <button
               type="button"
               onClick={handleComplete}
@@ -265,6 +407,57 @@ export function StepViewer({
       )}
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
+
+      {readingNode?.content ? (
+        <div
+          className={`fixed inset-0 z-50 bg-white transition-opacity duration-200 ${
+            readingVisible ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <div
+            className={`mx-auto h-full max-w-5xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-8 py-10 transition-all duration-200 sm:px-16 ${
+              readingVisible ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
+            }`}
+          >
+            <p className="mb-8 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              Modo leitura · pressione ESC para sair
+            </p>
+
+            <article className="mx-auto max-w-3xl space-y-8">
+              <header className="space-y-4">
+                <h2 className="text-3xl font-semibold leading-tight sm:text-4xl">
+                  {readingNode.content.title}
+                </h2>
+                <p className="text-lg leading-relaxed text-zinc-700">{readingNode.content.objective}</p>
+              </header>
+
+              <div className="space-y-8">
+                {readingNode.content.blocks.map((block, index) => (
+                  <section key={`reader-block-${index}`} className="space-y-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                      {block.title || labelByBlockType(block.type)}
+                    </p>
+
+                    {block.type === "list" ? (
+                      <ul className="list-disc space-y-2 pl-6 text-lg leading-relaxed text-zinc-800">
+                        {block.items.map((item, itemIndex) => (
+                          <li key={`reader-item-${index}-${itemIndex}`}>{item}</li>
+                        ))}
+                      </ul>
+                    ) : block.type === "practice" ? (
+                      <p className="text-lg leading-relaxed text-zinc-800">{block.instruction}</p>
+                    ) : (
+                      <p className="whitespace-pre-wrap text-lg leading-relaxed text-zinc-800">
+                        {block.content}
+                      </p>
+                    )}
+                  </section>
+                ))}
+              </div>
+            </article>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
