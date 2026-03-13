@@ -47,6 +47,12 @@ function toReadingText(lesson: LessonContent): string {
   return parts.join("\n\n");
 }
 
+function toBlockReadingText(block: LessonContent["blocks"][number]): string {
+  if (block.type === "list") return block.items.join(". ");
+  if (block.type === "practice") return block.instruction;
+  return block.content;
+}
+
 type Props = {
   stepId: string;
   courseId: string;
@@ -82,6 +88,7 @@ export function StepViewer({
   const [readingNode, setReadingNode] = useState<LessonNodeItem | null>(null);
   const [readingVisible, setReadingVisible] = useState(false);
   const [ttsState, setTtsState] = useState<"idle" | "loading" | "playing" | "paused">("idle");
+  const [ttsProgress, setTtsProgress] = useState(0);
   const [isMounted, setIsMounted] = useState(false);
   const readingCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ttsAbortRef = useRef<AbortController | null>(null);
@@ -96,6 +103,37 @@ export function StepViewer({
     () => nodes.length > 0 && nodes.every((node) => Boolean(node.content)),
     [nodes]
   );
+
+  const readingSegments = useMemo(() => {
+    if (!readingNode?.content) return [] as Array<{ key: string; text: string }>;
+    return [
+      { key: "title", text: readingNode.content.title },
+      { key: "objective", text: readingNode.content.objective },
+      ...readingNode.content.blocks.map((block, index) => ({
+        key: `block-${index}`,
+        text: `${block.title || labelByBlockType(block.type)}. ${toBlockReadingText(block)}`
+      }))
+    ];
+  }, [readingNode]);
+
+  const activeReadingSegmentIndex = useMemo(() => {
+    const canHighlight = ttsState === "playing" || ttsState === "paused";
+    if (!canHighlight || readingSegments.length === 0) return -1;
+
+    const weights = readingSegments.map((segment) => Math.max(segment.text.trim().length, 1));
+    const totalWeight = weights.reduce((sum, current) => sum + current, 0);
+    if (totalWeight <= 0) return -1;
+
+    const target = Math.min(Math.max(ttsProgress, 0), 1) * totalWeight;
+    let cumulative = 0;
+    for (let index = 0; index < weights.length; index += 1) {
+      cumulative += weights[index];
+      if (target <= cumulative) {
+        return index;
+      }
+    }
+    return weights.length - 1;
+  }, [readingSegments, ttsProgress, ttsState]);
 
   useEffect(() => {
     async function ensureLessonNodes() {
@@ -307,6 +345,8 @@ export function StepViewer({
 
   function cleanupTtsResources() {
     if (ttsAudioRef.current) {
+      ttsAudioRef.current.onended = null;
+      ttsAudioRef.current.ontimeupdate = null;
       ttsAudioRef.current.pause();
       ttsAudioRef.current.currentTime = 0;
       ttsAudioRef.current = null;
@@ -324,6 +364,7 @@ export function StepViewer({
     }
     ttsNodeIdRef.current = null;
     ttsInFlightRef.current = false;
+    setTtsProgress(0);
     setTtsState("idle");
   }
 
@@ -358,9 +399,14 @@ export function StepViewer({
       ttsAudioRef.current = cachedAudio;
       ttsUrlRef.current = cachedUrl;
       ttsNodeIdRef.current = readingNode.id;
-      cachedAudio.addEventListener("ended", () => {
+      cachedAudio.ontimeupdate = () => {
+        if (!Number.isFinite(cachedAudio.duration) || cachedAudio.duration <= 0) return;
+        setTtsProgress(Math.min(cachedAudio.currentTime / cachedAudio.duration, 1));
+      };
+      cachedAudio.onended = () => {
+        setTtsProgress(1);
         setTtsState("paused");
-      });
+      };
       await cachedAudio.play();
       setTtsState("playing");
       return;
@@ -406,9 +452,14 @@ export function StepViewer({
 
       const audio = new Audio(url);
       ttsAudioRef.current = audio;
-      audio.addEventListener("ended", () => {
+      audio.ontimeupdate = () => {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        setTtsProgress(Math.min(audio.currentTime / audio.duration, 1));
+      };
+      audio.onended = () => {
+        setTtsProgress(1);
         setTtsState("paused");
-      });
+      };
       await audio.play();
       setTtsState("playing");
     } catch (error) {
@@ -634,15 +685,30 @@ export function StepViewer({
               style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
             >
               <header className="space-y-4">
-                <h2 className="text-3xl font-semibold leading-tight sm:text-4xl">
+                <h2
+                  className={`rounded-lg px-2 py-1 text-3xl font-semibold leading-tight transition-colors duration-200 sm:text-4xl ${
+                    activeReadingSegmentIndex === 0 ? "bg-emerald-100/80" : ""
+                  }`}
+                >
                   {readingNode.content.title}
                 </h2>
-                <p className="leading-[1.65] text-zinc-700">{readingNode.content.objective}</p>
+                <p
+                  className={`rounded-lg px-2 py-1 leading-[1.65] text-zinc-700 transition-colors duration-200 ${
+                    activeReadingSegmentIndex === 1 ? "bg-emerald-100/80" : ""
+                  }`}
+                >
+                  {readingNode.content.objective}
+                </p>
               </header>
 
               <div className="space-y-10">
                 {readingNode.content.blocks.map((block, index) => (
-                  <section key={`reader-block-${index}`} className="space-y-4">
+                  <section
+                    key={`reader-block-${index}`}
+                    className={`space-y-4 rounded-xl px-2 py-2 transition-colors duration-200 ${
+                      activeReadingSegmentIndex === index + 2 ? "bg-emerald-100/70" : ""
+                    }`}
+                  >
                     <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
                       {block.title || labelByBlockType(block.type)}
                     </p>
