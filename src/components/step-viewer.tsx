@@ -106,7 +106,7 @@ export function StepViewer({
       }}
     >
       <header
-        className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-white hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${blurClass}`}
+        className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50 ${blurClass}`}
       >
         <p className="text-xs uppercase tracking-wide text-muted">Etapa</p>
         <h1 className="text-2xl font-semibold">{title}</h1>
