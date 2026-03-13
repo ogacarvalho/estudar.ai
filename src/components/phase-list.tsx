@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 type StepItem = {
@@ -37,6 +38,7 @@ export function PhaseList({
   focusMode,
   onActivePhaseChange
 }: Props) {
+  const router = useRouter();
   const [activePhaseId, setActivePhaseId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -69,6 +71,24 @@ export function PhaseList({
       document.removeEventListener("pointerdown", handlePointerDown);
     };
   }, [activePhaseId]);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+
+      if (activePhaseId) {
+        event.preventDefault();
+        setActivePhaseId(null);
+        return;
+      }
+
+      event.preventDefault();
+      router.push("/");
+    }
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [activePhaseId, router]);
 
   return (
     <div ref={containerRef} className="space-y-4">

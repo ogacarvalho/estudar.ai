@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { LessonNodeViewer } from "@/components/lesson/lesson-node-viewer";
 import { useFocusMode } from "@/components/step/hooks/use-focus-mode";
 import { useReadingModeTts } from "@/components/step/hooks/use-reading-mode-tts";
@@ -31,6 +32,7 @@ export function StepViewer({
   isCompleted,
   isUnlocked
 }: Props) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const focusMode = useFocusMode();
@@ -62,6 +64,7 @@ export function StepViewer({
     readingNode,
     readingVisible,
     openReadingMode,
+    closeReadingMode,
     ttsState,
     ttsStatusText,
     activeReadingSegmentIndex
@@ -74,6 +77,30 @@ export function StepViewer({
     const frame = requestAnimationFrame(() => setIsMounted(true));
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+
+      if (readingNode) {
+        event.preventDefault();
+        closeReadingMode();
+        return;
+      }
+
+      if (activeNodeId) {
+        event.preventDefault();
+        setActiveNodeId(null);
+        return;
+      }
+
+      event.preventDefault();
+      router.push(`/course/${courseId}`);
+    }
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [activeNodeId, closeReadingMode, courseId, readingNode, router, setActiveNodeId]);
 
   const focusActive = focusMode && Boolean(activeNodeId);
   const blurClass = focusActive ? "blur-sm opacity-35" : "";
