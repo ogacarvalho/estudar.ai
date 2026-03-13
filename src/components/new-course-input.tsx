@@ -86,10 +86,10 @@ export function NewCourseInput() {
             type="submit"
             form={formId}
             disabled={loading}
-            className={`rounded-full px-4 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`rounded-full border px-4 py-1.5 text-xs font-medium transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-60 ${
               hasStartedTyping
-                ? "bg-emerald-500 text-white hover:bg-emerald-600"
-                : "bg-emerald-200 text-emerald-800 hover:bg-emerald-300"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
+                : "border-emerald-200 bg-emerald-200/80 text-emerald-800"
             }`}
           >
             {loading ? "Gerando..." : "Gerar"}

@@ -125,7 +125,7 @@ export function PhaseList({
                       ) : (
                         <Link
                           href={`/course/${courseId}/step/${step.id}`}
-                          className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium hover:border-zinc-300"
+                          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
                         >
                           Abrir etapa
                         </Link>

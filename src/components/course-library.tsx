@@ -125,7 +125,7 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
                   <div className="mt-3 flex shrink-0 items-center gap-2">
                     <Link
                       href={`/course/${course.id}`}
-                      className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium hover:border-zinc-300 hover:bg-zinc-50"
+                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
                     >
                       Abrir
                     </Link>
@@ -158,13 +158,13 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
               setFocusMode(next);
               writeFocusMode(next);
             }}
-            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 ${
-              focusMode ? "bg-zinc-900" : "bg-zinc-300"
+            className={`relative inline-flex h-6 w-11 items-center rounded-full p-0.5 transition-colors duration-200 ${
+              focusMode ? "bg-emerald-500" : "bg-zinc-300"
             } ${focusReady ? "opacity-100" : "opacity-0"} disabled:cursor-default`}
           >
             <span
-              className={`h-4 w-4 rounded-full bg-white shadow-sm ${focusReady ? "transition-transform duration-200" : ""} ${
-                focusMode ? "translate-x-4" : "translate-x-0.5"
+              className={`h-5 w-5 rounded-full bg-white shadow-sm ${focusReady ? "transition-transform duration-200" : ""} ${
+                focusMode ? "translate-x-5" : "translate-x-0"
               }`}
             />
           </button>
