@@ -49,24 +49,10 @@ function normalizeSubsteps(input: {
   return normalized.slice(0, 6);
 }
 
-const inFlightByStepId = new Map<string, Promise<{ lessonNodes: Awaited<ReturnType<LearningRepositoryPort["listLessonNodesByStepId"]>> }>>();
-
 export class GenerateSubstepsUseCase {
   constructor(private readonly repository: LearningRepositoryPort) {}
 
   async execute(stepId: string): Promise<{ lessonNodes: Awaited<ReturnType<LearningRepositoryPort["listLessonNodesByStepId"]>> }> {
-    const inFlight = inFlightByStepId.get(stepId);
-    if (inFlight) return inFlight;
-
-    const task = this.executeInternal(stepId).finally(() => {
-      inFlightByStepId.delete(stepId);
-    });
-
-    inFlightByStepId.set(stepId, task);
-    return task;
-  }
-
-  private async executeInternal(stepId: string): Promise<{ lessonNodes: Awaited<ReturnType<LearningRepositoryPort["listLessonNodesByStepId"]>> }> {
     const step = await this.repository.findStepForSubsteps(stepId);
     if (!step) {
       throw new AppError({
@@ -93,33 +79,56 @@ export class GenerateSubstepsUseCase {
       return { lessonNodes: step.lessonNodes };
     }
 
-    const provider = await getAIProvider(SUBSTEPS_AI);
-    const generated = await provider.generateStepSubsteps({
-      courseTitle: step.phase.course.title,
-      courseSummary: step.phase.course.summary,
-      orderingMode: step.phase.course.orderingMode,
-      scope: step.phase.course.scope,
-      phaseTitle: step.phase.title,
-      phaseDescription: step.phase.description,
-      phaseObjective: step.phase.objective,
-      stepTitle: step.title,
-      stepDescription: step.description,
-      stepObjective: step.objective
-    });
+    if (step.substepsGenerationStatus === "running") {
+      throw new AppError({
+        code: "CONFLICT",
+        statusCode: 409,
+        message: "Geracao de subetapas ja em andamento."
+      });
+    }
 
-    const nodes = normalizeSubsteps({
-      phaseOrder: step.phase.order,
-      stepOrder: step.order,
-      fallbackDepth: step.phase.estimatedDepth,
-      raw: generated
-    }).map((node, index) => ({
-      ...node,
-      order: index + 1
-    }));
+    const started = await this.repository.tryStartSubstepsGeneration(step.id);
+    if (!started) {
+      throw new AppError({
+        code: "CONFLICT",
+        statusCode: 409,
+        message: "Geracao de subetapas ja em andamento."
+      });
+    }
 
-    await this.repository.upsertLessonNodes(step.id, nodes);
-    const lessonNodes = await this.repository.listLessonNodesByStepId(step.id);
-    return { lessonNodes };
+    try {
+      const provider = await getAIProvider(SUBSTEPS_AI);
+      const generated = await provider.generateStepSubsteps({
+        courseTitle: step.phase.course.title,
+        courseSummary: step.phase.course.summary,
+        orderingMode: step.phase.course.orderingMode,
+        scope: step.phase.course.scope,
+        phaseTitle: step.phase.title,
+        phaseDescription: step.phase.description,
+        phaseObjective: step.phase.objective,
+        stepTitle: step.title,
+        stepDescription: step.description,
+        stepObjective: step.objective
+      });
+
+      const nodes = normalizeSubsteps({
+        phaseOrder: step.phase.order,
+        stepOrder: step.order,
+        fallbackDepth: step.phase.estimatedDepth,
+        raw: generated
+      }).map((node, index) => ({
+        ...node,
+        order: index + 1
+      }));
+
+      await this.repository.upsertLessonNodes(step.id, nodes);
+      await this.repository.markSubstepsGenerationSucceeded(step.id);
+      const lessonNodes = await this.repository.listLessonNodesByStepId(step.id);
+      return { lessonNodes };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Erro ao gerar subetapas.";
+      await this.repository.markSubstepsGenerationFailed(step.id, message);
+      throw error;
+    }
   }
 }
-

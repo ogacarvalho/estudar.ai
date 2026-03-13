@@ -1,6 +1,8 @@
 import type { LessonDepth } from "@/lib/types/course";
 import type { LessonContent } from "@/lib/types/lesson";
 
+export type GenerationStatus = "idle" | "running" | "succeeded" | "failed";
+
 export type StepForSubsteps = {
   id: string;
   title: string;
@@ -8,6 +10,9 @@ export type StepForSubsteps = {
   objective: string;
   order: number;
   phaseId: string;
+  substepsGenerationStatus: GenerationStatus;
+  substepsGenerationError: string | null;
+  substepsGenerationAt: Date | null;
   lessonNodes: Array<{
     id: string;
     title: string;
@@ -51,6 +56,9 @@ export type LessonNodeForContent = {
   objective: string;
   depth: LessonDepth;
   expectedConcepts: unknown;
+  contentGenerationStatus: GenerationStatus;
+  contentGenerationError: string | null;
+  contentGenerationAt: Date | null;
   content: {
     id: string;
     contentJson: unknown | null;
@@ -91,6 +99,9 @@ export interface LearningRepositoryPort {
     }>
   ): Promise<void>;
   listLessonNodesByStepId(stepId: string): Promise<StepForSubsteps["lessonNodes"]>;
+  tryStartSubstepsGeneration(stepId: string): Promise<boolean>;
+  markSubstepsGenerationSucceeded(stepId: string): Promise<void>;
+  markSubstepsGenerationFailed(stepId: string, errorMessage: string): Promise<void>;
 
   findLessonNodeForContent(nodeId: string): Promise<LessonNodeForContent | null>;
   upsertLessonContent(input: {
@@ -105,5 +116,34 @@ export interface LearningRepositoryPort {
     version: number;
     generatedAt: Date;
   }>;
-}
+  tryStartLessonContentGeneration(nodeId: string): Promise<boolean>;
+  markLessonContentGenerationSucceeded(nodeId: string): Promise<void>;
+  markLessonContentGenerationFailed(nodeId: string, errorMessage: string): Promise<void>;
 
+  findStepForCompletion(stepId: string): Promise<{
+    id: string;
+    phaseId: string;
+    isCompleted: boolean;
+    lessonNodes: Array<{ id: string; content: { id: string } | null }>;
+    phase: {
+      id: string;
+      course: {
+        id: string;
+        phases: Array<{
+          id: string;
+          order: number;
+          steps: Array<{ isCompleted: boolean }>;
+        }>;
+      };
+    };
+  } | null>;
+  markStepCompleted(stepId: string): Promise<{
+    id: string;
+    phaseId: string;
+    title: string;
+    description: string;
+    objective: string;
+    order: number;
+    isCompleted: boolean;
+  }>;
+}

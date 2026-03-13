@@ -8,14 +8,6 @@ import { isPhaseUnlockedById } from "@/modules/learning/domain/policies/phase-un
 import { AppError } from "@/shared/kernel/app-error";
 
 const CONTENT_DETAIL_LEVEL = "deep" as const;
-const inFlightByNodeId = new Map<string, Promise<{ content: {
-  id: string;
-  lessonNodeId: string;
-  contentJson: LessonContent;
-  contentRaw: string | null;
-  version: number;
-  generatedAt: Date;
-} }>>();
 
 function parseExpectedConcepts(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -26,25 +18,6 @@ export class GenerateLessonContentUseCase {
   constructor(private readonly repository: LearningRepositoryPort) {}
 
   async execute(input: { nodeId: string; selection?: AISelection }): Promise<{ content: {
-    id: string;
-    lessonNodeId: string;
-    contentJson: LessonContent;
-    contentRaw: string | null;
-    version: number;
-    generatedAt: Date;
-  } }> {
-    const inFlight = inFlightByNodeId.get(input.nodeId);
-    if (inFlight) return inFlight;
-
-    const task = this.executeInternal(input).finally(() => {
-      inFlightByNodeId.delete(input.nodeId);
-    });
-
-    inFlightByNodeId.set(input.nodeId, task);
-    return task;
-  }
-
-  private async executeInternal(input: { nodeId: string; selection?: AISelection }): Promise<{ content: {
     id: string;
     lessonNodeId: string;
     contentJson: LessonContent;
@@ -86,36 +59,59 @@ export class GenerateLessonContentUseCase {
       };
     }
 
-    const expectedConcepts = parseExpectedConcepts(node.expectedConcepts);
-    const ai = resolveAISelection(input.selection);
+    if (node.contentGenerationStatus === "running") {
+      throw new AppError({
+        code: "CONFLICT",
+        statusCode: 409,
+        message: "Geracao de conteudo ja em andamento."
+      });
+    }
 
-    const generated = await generateStructuredLesson({
-      ai,
-      depth: CONTENT_DETAIL_LEVEL,
-      course: {
-        title: node.step.phase.course.title
-      },
-      phase: {
-        title: node.step.phase.title
-      },
-      step: {
-        title: node.step.title
-      },
-      lessonNode: {
-        title: node.title,
-        objective: node.objective,
-        expectedConcepts
-      }
-    });
+    const started = await this.repository.tryStartLessonContentGeneration(node.id);
+    if (!started) {
+      throw new AppError({
+        code: "CONFLICT",
+        statusCode: 409,
+        message: "Geracao de conteudo ja em andamento."
+      });
+    }
 
-    const lesson = validateLesson(generated.lesson);
-    const content = await this.repository.upsertLessonContent({
-      lessonNodeId: node.id,
-      lesson,
-      raw: generated.raw
-    });
+    try {
+      const expectedConcepts = parseExpectedConcepts(node.expectedConcepts);
+      const ai = resolveAISelection(input.selection);
 
-    return { content };
+      const generated = await generateStructuredLesson({
+        ai,
+        depth: CONTENT_DETAIL_LEVEL,
+        course: {
+          title: node.step.phase.course.title
+        },
+        phase: {
+          title: node.step.phase.title
+        },
+        step: {
+          title: node.step.title
+        },
+        lessonNode: {
+          title: node.title,
+          objective: node.objective,
+          expectedConcepts
+        }
+      });
+
+      const lesson = validateLesson(generated.lesson);
+      const content = await this.repository.upsertLessonContent({
+        lessonNodeId: node.id,
+        lesson,
+        raw: generated.raw
+      });
+      await this.repository.markLessonContentGenerationSucceeded(node.id);
+
+      return { content };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Erro ao gerar conteudo.";
+      await this.repository.markLessonContentGenerationFailed(node.id, message);
+      throw error;
+    }
   }
 }
-
