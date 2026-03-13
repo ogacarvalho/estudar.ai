@@ -71,7 +71,7 @@ Regras:
 - Nao gerar substeps nesta etapa
 - Sem duplicacoes
 - foundational: progressao pedagogica
-- market: aplicacao profissional cedo
+- market: relevancia de mercado
 
 Prompt: ${input.prompt}
 orderingMode: ${input.orderingMode}

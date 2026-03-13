@@ -110,7 +110,7 @@ Regras:
 - Nao gerar substeps nesta etapa
 - Nao repetir fase ou etapa
 - orderingMode=foundational => progressao pedagogica clara
-- orderingMode=market => aplicacao profissional cedo
+- orderingMode=market => relevancia de mercado
 
 Prompt: ${input.prompt}
 orderingMode: ${input.orderingMode}

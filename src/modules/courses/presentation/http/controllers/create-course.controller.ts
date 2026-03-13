@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { CreateCourseUseCase } from "@/modules/courses/application/use-cases/create-course.use-case";
 import { parseCreateCourseInput } from "@/modules/courses/presentation/http/dto/create-course.input";
+import { toCreateCourseHttpResponse } from "@/modules/courses/presentation/http/dto/course.output";
 import { mapErrorToHttpResponse } from "@/shared/kernel/http-error-mapper";
 
 const useCase = new CreateCourseUseCase();
@@ -10,9 +11,8 @@ export async function createCourseController(request: Request): Promise<NextResp
     const body = await request.json().catch(() => ({}));
     const input = parseCreateCourseInput(body);
     const output = await useCase.execute(input);
-    return NextResponse.json(output, { status: 201 });
+    return NextResponse.json(toCreateCourseHttpResponse(output), { status: 201 });
   } catch (error) {
     return mapErrorToHttpResponse(error);
   }
 }
-
