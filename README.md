@@ -85,3 +85,6 @@ Exemplo de parametro de IA:
 ## Observacoes
 - Arquitetura propositalmente simples para entrega rapida de MVP.
 - Sem filas, workers, Redis, microservicos ou multiagente real.
+
+## Fluxo de desenvolvimento (GitFlow basico)
+- Guia completo em `docs/GITFLOW.md`.
