@@ -96,38 +96,57 @@ export function PhaseList({
               <ul className="mt-4 space-y-2">
                 {phase.steps.map((step) => {
                   const disabled = !phase.isUnlocked;
+                  const hasGeneratedContent = step.lessonNodes.some((node) => Boolean(node.content?.contentJson));
+
+                  if (disabled) {
+                    return (
+                      <li
+                        key={step.id}
+                        className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3 transition-all duration-200"
+                      >
+                        <div>
+                          <p className="text-sm font-medium">
+                            {phase.order}.{step.order} {step.title}
+                          </p>
+                          <p className="text-xs text-muted">Conteudo pendente</p>
+                        </div>
+                        <span className="text-xs text-zinc-500">Conclua fase anterior</span>
+                      </li>
+                    );
+                  }
+
+                  if (hasGeneratedContent) {
+                    return (
+                      <li key={step.id}>
+                        <Link
+                          href={`/course/${courseId}/step/${step.id}`}
+                          className="block rounded-xl border border-zinc-200 bg-white p-3 text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:text-ink hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
+                        >
+                          <p className="text-sm font-medium">
+                            {phase.order}.{step.order} {step.title}
+                          </p>
+                        </Link>
+                      </li>
+                    );
+                  }
+
                   return (
                     <li
                       key={step.id}
-                      className={`flex items-center justify-between rounded-xl border p-3 transition-all duration-200 ${
-                        disabled ? "border-zinc-200 bg-zinc-50" : "border-zinc-200 bg-white"
-                      } ${disabled ? "" : "hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"}`}
+                      className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
                     >
                       <div>
                         <p className="text-sm font-medium">
                           {phase.order}.{step.order} {step.title}
                         </p>
-                        <p className="text-xs text-muted">
-                          {step.isCompleted
-                            ? "Concluida"
-                            : step.lessonNodes.length > 0 &&
-                                step.lessonNodes.every((node) => Boolean(node.content?.contentJson))
-                              ? "Subetapas com conteudo completo"
-                              : step.lessonNodes.some((node) => Boolean(node.content?.contentJson))
-                                ? "Conteudo parcial por subetapas"
-                                : "Conteudo pendente"}
-                        </p>
+                        <p className="text-xs text-muted">Conteudo pendente</p>
                       </div>
-                      {disabled ? (
-                        <span className="text-xs text-zinc-500">Conclua fase anterior</span>
-                      ) : (
-                        <Link
-                          href={`/course/${courseId}/step/${step.id}`}
-                          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
-                        >
-                          Abrir etapa
-                        </Link>
-                      )}
+                      <Link
+                        href={`/course/${courseId}/step/${step.id}`}
+                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
+                      >
+                        Gerar
+                      </Link>
                     </li>
                   );
                 })}
