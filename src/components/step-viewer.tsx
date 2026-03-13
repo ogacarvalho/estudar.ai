@@ -442,7 +442,7 @@ export function StepViewer({
       const url = await synthesizeKokoroSpeech({
         text: toReadingText(readingNode.content),
         signal: abort.signal,
-        timeoutMs: 60000
+        timeoutMs: 180000
       });
 
       if (ttsAbortRef.current !== abort) {

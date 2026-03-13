@@ -13,7 +13,7 @@ const DEFAULT_VOICE = process.env.NEXT_PUBLIC_KOKORO_TTS_VOICE || "pf_dora";
 const DEFAULT_SPEED = Number(process.env.NEXT_PUBLIC_KOKORO_TTS_SPEED || "0.8");
 
 export async function synthesizeKokoroSpeech(input: KokoroSynthesisInput): Promise<string> {
-  const timeoutMs = input.timeoutMs ?? 60000;
+  const timeoutMs = input.timeoutMs ?? 180000;
   const controller = new AbortController();
   let timedOut = false;
   let parentAbortHandler: (() => void) | null = null;
