@@ -88,17 +88,13 @@ export class OpenAIProvider implements AIProvider {
   }): Promise<CoursePlan> {
     const prompt = buildCoursePlanPrompt(input);
 
-    if (this.model.startsWith("gpt-5")) {
-      console.log(`[${this.model}][ROADMAP][INPUT_PROMPT]`);
-      console.log(prompt);
-    }
+    console.log(`[${this.model}][COURSE_PLAN][INPUT_PROMPT]`);
+    console.log(prompt);
 
     const raw = await callOpenAI(prompt, this.model);
 
-    if (this.model.startsWith("gpt-5")) {
-      console.log(`[${this.model}][ROADMAP][OUTPUT_RAW]`);
-      console.log(raw);
-    }
+    console.log(`[${this.model}][COURSE_PLAN][OUTPUT_RAW]`);
+    console.log(raw);
 
     const parsed = extractJson<CoursePlan>(raw);
     return {

@@ -51,7 +51,12 @@ export class OllamaProvider implements AIProvider {
     target: { minPhases: number; maxPhases: number; minSteps: number; maxSteps: number };
   }): Promise<CoursePlan> {
     const prompt = buildCoursePlanPrompt(input);
+    console.log(`[${this.model}][COURSE_PLAN][INPUT_PROMPT]`);
+    console.log(prompt);
+
     const raw = await callOllama(prompt, this.model);
+    console.log(`[${this.model}][COURSE_PLAN][OUTPUT_RAW]`);
+    console.log(raw);
 
     const parsed = extractJson<CoursePlan>(raw);
     return {

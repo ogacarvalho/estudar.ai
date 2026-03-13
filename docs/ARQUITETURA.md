@@ -204,6 +204,19 @@ Não entra:
 
 ## 5. Fluxos principais (começando pela requisição)
 
+### 5.0 Roteamento de modelo por scope
+
+- `small`:
+  - criacao de curso/trilha: `gpt-4.1-mini`
+  - geracao de subetapas: `gpt-4.1-mini`
+- `medium`:
+  - criacao de curso/trilha: `gpt-4.1-mini`
+  - geracao de subetapas: `gpt-5`
+- `large`:
+  - criacao de curso/trilha: `gpt-5`
+  - geracao de subetapas: `gpt-5`
+- Geracao de conteudo da subetapa permanece em `gpt-4.1-mini`.
+
 ### 5.1 Criar curso
 
 1. `POST /api/courses` (`src/app/api/courses/route.ts`)

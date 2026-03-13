@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ScopeSelector } from "@/components/scope-selector";
-import { DEFAULT_AI_PROVIDER } from "@/lib/ai/config";
+import { DEFAULT_AI_MODEL, DEFAULT_AI_PROVIDER } from "@/lib/ai/config";
 import type { CourseScope } from "@/lib/types/course";
-
-const COURSE_PLAN_MODEL = "gpt-5";
 
 export function NewCourseInput() {
   const formId = "new-course-form";
@@ -32,7 +30,7 @@ export function NewCourseInput() {
           scope,
           ai: {
             provider: DEFAULT_AI_PROVIDER,
-            model: COURSE_PLAN_MODEL
+            model: DEFAULT_AI_MODEL
           }
         })
       });
