@@ -1,5 +1,5 @@
-import { calculateProgress, getUnlockedPhaseOrder } from "@/lib/progress";
 import type { CourseRepositoryPort } from "@/modules/courses/application/ports/course-repository.port";
+import { calculateProgress, getUnlockedPhaseOrder } from "@/modules/learning/domain/policies/progress.policy";
 import { AppError } from "@/shared/kernel/app-error";
 
 export class GetCourseUseCase {
@@ -30,4 +30,3 @@ export class GetCourseUseCase {
     };
   }
 }
-
