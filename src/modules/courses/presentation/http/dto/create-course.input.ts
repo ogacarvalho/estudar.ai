@@ -10,7 +10,7 @@ function isCourseScope(value: string): value is CourseScope {
 }
 
 function isAIProvider(value: string): value is AIProviderName {
-  return value === "openai" || value === "ollama" || value === "mock";
+  return value === "openai" || value === "ollama";
 }
 
 export function parseCreateCourseInput(body: unknown): GenerateCourseInput {
@@ -47,7 +47,7 @@ export function parseCreateCourseInput(body: unknown): GenerateCourseInput {
     const modelRaw = aiPayload.model ? String(aiPayload.model).trim() : undefined;
 
     if (providerRaw && !isAIProvider(providerRaw)) {
-      throw validationError("ai.provider deve ser 'openai', 'ollama' ou 'mock'.");
+      throw validationError("ai.provider deve ser 'openai' ou 'ollama'.");
     }
     if (modelRaw && modelRaw.length < 2) {
       throw validationError("ai.model invalido.");

@@ -116,7 +116,6 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
           node.id === nodeId ? { ...node, content: (data.content?.contentJson as LessonContent | null) ?? null } : node
         )
       );
-      router.refresh();
     } catch (generationError) {
       onError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
     } finally {

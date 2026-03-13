@@ -1,14 +1,10 @@
 import { getAIProvider } from "@/lib/ai/provider";
+import { resolveSubstepsModel } from "@/lib/ai/model-routing";
 import type { LessonDepth } from "@/lib/types/course";
 import type { LearningRepositoryPort } from "@/modules/learning/application/ports/learning-repository.port";
 import { LEARNING_ERROR_CODES } from "@/modules/learning/domain/errors/learning-error-codes";
 import { isPhaseUnlockedById } from "@/modules/learning/domain/policies/phase-unlock.policy";
 import { AppError } from "@/shared/kernel/app-error";
-
-const SUBSTEPS_AI = {
-  provider: "openai" as const,
-  model: "gpt-5"
-};
 
 type GeneratedSubstep = {
   title: string;
@@ -98,7 +94,10 @@ export class GenerateSubstepsUseCase {
     }
 
     try {
-      const provider = await getAIProvider(SUBSTEPS_AI);
+      const provider = await getAIProvider({
+        provider: "openai",
+        model: resolveSubstepsModel(step.phase.course.scope)
+      });
       const generated = await provider.generateStepSubsteps({
         courseTitle: step.phase.course.title,
         courseSummary: step.phase.course.summary,

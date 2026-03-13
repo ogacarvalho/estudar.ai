@@ -12,7 +12,7 @@ function isOrderingMode(value: string): value is OrderingMode {
 }
 
 function isAIProvider(value: string): value is AIProviderName {
-  return value === "openai" || value === "ollama" || value === "mock";
+  return value === "openai" || value === "ollama";
 }
 
 function isCourseScope(value: string): value is CourseScope {
@@ -29,7 +29,7 @@ export function parseAISelection(raw: unknown): AISelection | undefined {
   const model = payload.model ? String(payload.model).trim() : undefined;
 
   if (provider && !isAIProvider(provider)) {
-    throw new Error("ai.provider deve ser 'openai', 'ollama' ou 'mock'.");
+    throw new Error("ai.provider deve ser 'openai' ou 'ollama'.");
   }
 
   if (model && model.length < 2) {

@@ -15,6 +15,32 @@ describe("progress.policy", () => {
     });
   });
 
+  it("conta progresso parcial por subetapas geradas", () => {
+    const result = calculateProgress([
+      {
+        steps: [
+          {
+            isCompleted: false,
+            lessonNodes: [
+              { content: { contentJson: { ok: true } } },
+              { content: null }
+            ]
+          },
+          {
+            isCompleted: false,
+            lessonNodes: [{ content: null }, { content: null }]
+          }
+        ]
+      }
+    ]);
+
+    expect(result).toEqual({
+      totalSteps: 2,
+      completedSteps: 0,
+      percent: 25
+    });
+  });
+
   it("desbloqueia proxima fase apenas quando fase anterior completa", () => {
     const unlocked = getUnlockedPhaseOrder([
       { order: 1, steps: [{ isCompleted: true }, { isCompleted: true }] },
@@ -25,4 +51,3 @@ describe("progress.policy", () => {
     expect(unlocked).toBe(2);
   });
 });
-

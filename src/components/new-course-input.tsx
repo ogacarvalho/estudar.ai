@@ -3,10 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ScopeSelector } from "@/components/scope-selector";
-import { DEFAULT_AI_PROVIDER } from "@/lib/ai/config";
+import { DEFAULT_AI_MODEL, DEFAULT_AI_PROVIDER } from "@/lib/ai/config";
 import type { CourseScope } from "@/lib/types/course";
-
-const COURSE_PLAN_MODEL = "gpt-5";
 
 export function NewCourseInput() {
   const formId = "new-course-form";
@@ -32,7 +30,7 @@ export function NewCourseInput() {
           scope,
           ai: {
             provider: DEFAULT_AI_PROVIDER,
-            model: COURSE_PLAN_MODEL
+            model: DEFAULT_AI_MODEL
           }
         })
       });
@@ -69,7 +67,7 @@ export function NewCourseInput() {
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
             rows={6}
-            placeholder="Ex: Quero evoluir de pleno para senior em .NET"
+            placeholder="Eu quero aprender sobre planadores!"
             className="w-full rounded-2xl border border-zinc-200 bg-white p-4 text-sm outline-none ring-accent placeholder:text-zinc-400 focus:ring-2"
             required
             minLength={4}
@@ -92,7 +90,17 @@ export function NewCourseInput() {
                 : "border-emerald-200 bg-emerald-200/80 text-emerald-800"
             }`}
           >
-            {loading ? "Gerando..." : "Gerar"}
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
+                  aria-hidden="true"
+                />
+                Gerando...
+              </span>
+            ) : (
+              "Gerar"
+            )}
           </button>
         </div>
       </div>

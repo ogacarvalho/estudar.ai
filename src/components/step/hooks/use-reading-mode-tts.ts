@@ -239,14 +239,8 @@ export function useReadingModeTts(input: UseReadingModeTtsInput) {
   }
 
   useEffect(() => {
-    function handleEscape(event: KeyboardEvent) {
+    function handleReadingShortcuts(event: KeyboardEvent) {
       if (!readingNode) return;
-      if (event.key === "Escape") {
-        stopTts();
-        closeReadingMode();
-        return;
-      }
-
       if (event.key === " " || event.code === "Space") {
         event.preventDefault();
         if (event.repeat) return;
@@ -254,8 +248,8 @@ export function useReadingModeTts(input: UseReadingModeTtsInput) {
       }
     }
 
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
+    window.addEventListener("keydown", handleReadingShortcuts);
+    return () => window.removeEventListener("keydown", handleReadingShortcuts);
   }, [readingNode]);
 
   useEffect(() => {
