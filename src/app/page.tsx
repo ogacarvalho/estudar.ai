@@ -14,7 +14,16 @@ export default async function HomePage() {
       phases: {
         include: {
           steps: {
-            select: { isCompleted: true }
+            select: {
+              isCompleted: true,
+              lessonNodes: {
+                select: {
+                  content: {
+                    select: { contentJson: true }
+                  }
+                }
+              }
+            }
           }
         }
       }

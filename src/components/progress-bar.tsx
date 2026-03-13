@@ -14,7 +14,7 @@ export function ProgressBar({ completed, total, percent }: Props) {
         </span>
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100">
-        <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
+        <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
       </div>
     </div>
   );
