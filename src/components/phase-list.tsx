@@ -93,8 +93,6 @@ export function PhaseList({
           >
             <div className="min-h-0 overflow-hidden">
               <p className="text-sm text-muted">{phase.description}</p>
-              <p className="mt-2 text-xs text-zinc-700">Objetivo: {phase.objective}</p>
-
               <ul className="mt-4 space-y-2">
                 {phase.steps.map((step) => {
                   const disabled = !phase.isUnlocked;

@@ -69,7 +69,7 @@ export function NewCourseInput() {
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
             rows={6}
-            placeholder="Ex: Quero evoluir de pleno para senior em .NET"
+            placeholder="Eu quero aprender sobre planadores!"
             className="w-full rounded-2xl border border-zinc-200 bg-white p-4 text-sm outline-none ring-accent placeholder:text-zinc-400 focus:ring-2"
             required
             minLength={4}
