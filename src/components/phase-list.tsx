@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type StepItem = {
   id: string;
@@ -38,6 +38,7 @@ export function PhaseList({
   onActivePhaseChange
 }: Props) {
   const [activePhaseId, setActivePhaseId] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   function togglePhase(phaseId: string) {
     setActivePhaseId((current) => (current === phaseId ? null : phaseId));
@@ -47,11 +48,34 @@ export function PhaseList({
     onActivePhaseChange(activePhaseId);
   }, [activePhaseId, onActivePhaseChange]);
 
+  useEffect(() => {
+    if (!activePhaseId) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as HTMLElement | null;
+      if (!target || !containerRef.current) return;
+
+      const activeCard = containerRef.current.querySelector<HTMLElement>(
+        `[data-phase-card-id="${activePhaseId}"]`
+      );
+
+      if (!activeCard) return;
+      if (activeCard.contains(target)) return;
+      setActivePhaseId(null);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [activePhaseId]);
+
   return (
-    <div className="space-y-4">
+    <div ref={containerRef} className="space-y-4">
       {phases.map((phase) => (
         <section
           key={phase.id}
+          data-phase-card-id={phase.id}
           className={`rounded-2xl border border-zinc-200 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
             phase.isUnlocked ? "bg-white hover:bg-white" : "bg-zinc-50/70 hover:bg-zinc-100/60"
           } ${
