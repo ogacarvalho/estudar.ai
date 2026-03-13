@@ -65,7 +65,6 @@ export default async function StepPage({ params }: Props) {
         aiModel={DEFAULT_AI_MODEL}
         title={step.title}
         description={step.description}
-        objective={step.objective}
         lessonNodes={step.lessonNodes.map((node) => ({
           id: node.id,
           title: node.title,

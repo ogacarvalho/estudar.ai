@@ -32,7 +32,6 @@ type Props = {
   aiModel: string;
   title: string;
   description: string;
-  objective: string;
   lessonNodes: LessonNodeItem[];
   isCompleted: boolean;
   isUnlocked: boolean;
@@ -45,7 +44,6 @@ export function StepViewer({
   aiModel,
   title,
   description,
-  objective,
   lessonNodes: initialNodes,
   isCompleted,
   isUnlocked
@@ -57,6 +55,7 @@ export function StepViewer({
   const [completing, setCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
+  const [readingCtaNodeId, setReadingCtaNodeId] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(false);
   const [readingNode, setReadingNode] = useState<LessonNodeItem | null>(null);
   const [readingVisible, setReadingVisible] = useState(false);
@@ -159,6 +158,20 @@ export function StepViewer({
   }, []);
 
   useEffect(() => {
+    setReadingCtaNodeId(null);
+
+    if (!activeNodeId) return;
+    const node = nodes.find((item) => item.id === activeNodeId);
+    if (!node?.content) return;
+
+    const timer = setTimeout(() => {
+      setReadingCtaNodeId(activeNodeId);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [activeNodeId, nodes]);
+
+  useEffect(() => {
     if (!readingNode) return;
     const frame = requestAnimationFrame(() => setReadingVisible(true));
     return () => cancelAnimationFrame(frame);
@@ -259,6 +272,7 @@ export function StepViewer({
         isMounted ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
       }`}
       onClickCapture={(event) => {
+        if (readingNode) return;
         if (!focusActive) return;
         const target = event.target as HTMLElement;
         const card = target.closest("[data-node-card='true']") as HTMLElement | null;
@@ -283,7 +297,6 @@ export function StepViewer({
         <p className="text-xs uppercase tracking-wide text-muted">Etapa</p>
         <h1 className="text-2xl font-semibold">{title}</h1>
         <p className="mt-2 text-sm text-muted">{description}</p>
-        <p className="mt-3 text-sm text-zinc-700">Objetivo: {objective}</p>
       </header>
 
       {!isUnlocked ? (
@@ -307,15 +320,11 @@ export function StepViewer({
               key={node.id}
               data-node-card="true"
               data-node-card-id={node.id}
-              onClick={() => {
-                if (!node.content) return;
-                toggleNode(node.id);
-              }}
               className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
                 focusMode && activeNodeId && node.id !== activeNodeId
                   ? "scale-[0.995] blur-sm opacity-35"
                   : ""
-              } ${node.content ? "cursor-pointer" : ""}`}
+              }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <button
@@ -328,8 +337,7 @@ export function StepViewer({
                   className="min-w-0 flex-1 text-left"
                   aria-expanded={activeNodeId === node.id}
                 >
-                  <p className="text-xs uppercase tracking-wide text-muted">Subetapa {node.order}</p>
-                  <div className="mt-1 flex items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <h2 className="truncate text-lg font-semibold">{node.title}</h2>
                     {node.content ? (
                       <span
@@ -355,18 +363,20 @@ export function StepViewer({
                   >
                     {generatingNodeId === node.id ? "Gerando..." : "Gerar"}
                   </button>
-                ) : (
+                ) : activeNodeId === node.id ? (
                   <button
                     type="button"
                     onClick={(event) => {
                       event.stopPropagation();
                       openReadingMode(node);
                     }}
-                    className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50"
+                    className={`rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-all duration-300 hover:border-zinc-300 hover:bg-zinc-50 ${
+                      readingCtaNodeId === node.id ? "opacity-100" : "pointer-events-none opacity-0"
+                    }`}
                   >
                     Leitura
                   </button>
-                )}
+                ) : null}
               </div>
 
               <div
@@ -375,16 +385,8 @@ export function StepViewer({
                 }`}
               >
                 <div className="min-h-0 overflow-hidden">
-                  <p className="text-sm text-zinc-700">Objetivo: {node.objective}</p>
-                  <p className="mt-1 text-xs text-muted">Profundidade: {node.depth}</p>
-                  {node.expectedConcepts.length ? (
-                    <p className="mt-1 text-xs text-muted">
-                      Conceitos esperados: {node.expectedConcepts.join(", ")}
-                    </p>
-                  ) : null}
-
                   {node.content ? (
-                    <div className="mt-4">
+                    <div>
                       <LessonNodeViewer lesson={node.content} />
                     </div>
                   ) : null}
@@ -393,16 +395,18 @@ export function StepViewer({
             </article>
           ))}
 
-          <div className={`flex items-center gap-3 ${blurClass}`}>
-            <button
-              type="button"
-              onClick={handleComplete}
-              disabled={loadingNodes || completing || isCompleted || !allNodesHaveContent}
-              className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isCompleted ? "Etapa concluida" : completing ? "Concluindo..." : "Marcar como concluida"}
-            </button>
-          </div>
+          {allNodesHaveContent ? (
+            <div className={`flex items-center justify-center ${blurClass}`}>
+              <button
+                type="button"
+                onClick={handleComplete}
+                disabled={loadingNodes || completing || isCompleted}
+                className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isCompleted ? "Etapa concluida" : completing ? "Concluindo..." : "Marcar como concluida"}
+              </button>
+            </div>
+          ) : null}
         </section>
       )}
 
@@ -413,41 +417,47 @@ export function StepViewer({
           className={`fixed inset-0 z-50 bg-white transition-opacity duration-200 ${
             readingVisible ? "opacity-100" : "opacity-0"
           }`}
+          onClick={(event) => {
+            event.stopPropagation();
+          }}
         >
           <div
             className={`mx-auto h-full max-w-5xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-8 py-10 transition-all duration-200 sm:px-16 ${
               readingVisible ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
             }`}
           >
-            <p className="mb-8 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            <p className="mb-12 text-xs font-semibold uppercase tracking-wide text-zinc-500">
               Modo leitura · pressione ESC para sair
             </p>
 
-            <article className="mx-auto max-w-3xl space-y-8">
+            <article
+              className="mx-auto max-w-3xl space-y-10 text-[17px] leading-[1.65] text-zinc-800"
+              style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
+            >
               <header className="space-y-4">
                 <h2 className="text-3xl font-semibold leading-tight sm:text-4xl">
                   {readingNode.content.title}
                 </h2>
-                <p className="text-lg leading-relaxed text-zinc-700">{readingNode.content.objective}</p>
+                <p className="leading-[1.65] text-zinc-700">{readingNode.content.objective}</p>
               </header>
 
-              <div className="space-y-8">
+              <div className="space-y-10">
                 {readingNode.content.blocks.map((block, index) => (
-                  <section key={`reader-block-${index}`} className="space-y-3">
+                  <section key={`reader-block-${index}`} className="space-y-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
                       {block.title || labelByBlockType(block.type)}
                     </p>
 
                     {block.type === "list" ? (
-                      <ul className="list-disc space-y-2 pl-6 text-lg leading-relaxed text-zinc-800">
+                      <ul className="list-disc space-y-2 pl-6 leading-[1.65] text-zinc-800">
                         {block.items.map((item, itemIndex) => (
                           <li key={`reader-item-${index}-${itemIndex}`}>{item}</li>
                         ))}
                       </ul>
                     ) : block.type === "practice" ? (
-                      <p className="text-lg leading-relaxed text-zinc-800">{block.instruction}</p>
+                      <p className="leading-[1.65] text-zinc-800">{block.instruction}</p>
                     ) : (
-                      <p className="whitespace-pre-wrap text-lg leading-relaxed text-zinc-800">
+                      <p className="whitespace-pre-wrap leading-[1.65] text-zinc-800">
                         {block.content}
                       </p>
                     )}
