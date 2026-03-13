@@ -34,6 +34,7 @@ export async function synthesizeKokoroSpeech(input: KokoroSynthesisInput): Promi
 
   let response: Response;
   try {
+    console.log(input.text)
     response = await fetch(input.endpoint || DEFAULT_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

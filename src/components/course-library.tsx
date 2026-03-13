@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { readFocusMode, writeFocusMode } from "@/lib/focus-mode";
+import { FOCUS_MODE_EVENT, FOCUS_MODE_STORAGE_KEY, readFocusMode, writeFocusMode } from "@/lib/focus-mode";
 
 type CourseItem = {
   id: string;
@@ -25,9 +25,30 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
   const [error, setError] = useState<string | null>(null);
   const [openCourses, setOpenCourses] = useState<Record<string, boolean>>({});
   const [focusMode, setFocusMode] = useState(false);
+  const [focusReady, setFocusReady] = useState(false);
 
   useEffect(() => {
     setFocusMode(readFocusMode());
+    setFocusReady(true);
+
+    function handleStorage(event: StorageEvent) {
+      if (event.key === FOCUS_MODE_STORAGE_KEY) {
+        setFocusMode(event.newValue === "1");
+      }
+    }
+
+    function handleFocusModeEvent(event: Event) {
+      const custom = event as CustomEvent<{ enabled?: boolean }>;
+      setFocusMode(Boolean(custom.detail?.enabled));
+    }
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener(FOCUS_MODE_EVENT, handleFocusModeEvent as EventListener);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener(FOCUS_MODE_EVENT, handleFocusModeEvent as EventListener);
+    };
   }, []);
 
   function toggleCourse(courseId: string) {
@@ -131,17 +152,18 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
             type="button"
             role="switch"
             aria-checked={focusMode}
+            disabled={!focusReady}
             onClick={() => {
               const next = !focusMode;
               setFocusMode(next);
               writeFocusMode(next);
             }}
-            className={`relative inline-flex h-5 w-9 items-center rounded-full transition ${
+            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 ${
               focusMode ? "bg-zinc-900" : "bg-zinc-300"
-            }`}
+            } ${focusReady ? "opacity-100" : "opacity-0"} disabled:cursor-default`}
           >
             <span
-              className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
+              className={`h-4 w-4 rounded-full bg-white shadow-sm ${focusReady ? "transition-transform duration-200" : ""} ${
                 focusMode ? "translate-x-4" : "translate-x-0.5"
               }`}
             />

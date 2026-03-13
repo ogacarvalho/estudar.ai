@@ -55,7 +55,7 @@ export function NewCourseInput() {
     <div className="relative pb-16">
       <form
         id={formId}
-        className="space-y-5 rounded-3xl border border-zinc-200 bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_20px_46px_rgba(15,23,42,0.12)]"
+        className="home-hero-form space-y-5 rounded-3xl border border-zinc-200 bg-white p-6 shadow-[0_16px_40px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_20px_46px_rgba(15,23,42,0.12)]"
         onSubmit={handleSubmit}
       >
         <header className="text-center">
@@ -78,7 +78,7 @@ export function NewCourseInput() {
 
       </form>
 
-      <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2">
+      <div className="home-hero-controls absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2">
         <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/90 p-1 shadow-[0_10px_26px_rgba(15,23,42,0.10)] backdrop-blur">
           <ScopeSelector value={scope} onChange={setScope} />
           <span className="h-5 w-px bg-zinc-200" />

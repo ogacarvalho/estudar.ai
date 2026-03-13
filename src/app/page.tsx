@@ -1,4 +1,5 @@
 import { CourseLibrary } from "@/components/course-library";
+import { CourseSidebar } from "@/components/course-sidebar";
 import { NewCourseInput } from "@/components/new-course-input";
 import { prisma } from "@/lib/db/prisma";
 import { calculateProgress } from "@/lib/progress";
@@ -41,18 +42,7 @@ export default async function HomePage() {
         </details>
       </div>
 
-      <aside className="hidden lg:fixed lg:right-0 lg:top-0 lg:block lg:h-screen lg:z-30">
-        <details className="relative h-full w-0 overflow-visible transition-[width] duration-300 ease-out open:w-[300px]">
-          <summary className="absolute left-0 top-4 z-50 -translate-x-full cursor-pointer list-none rounded-l-xl border border-r-0 border-zinc-200 bg-white px-2 py-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-600 shadow-md transition hover:bg-zinc-50 [writing-mode:vertical-rl] [&::-webkit-details-marker]:hidden">
-            Cursos
-          </summary>
-          <div className="h-full w-full overflow-hidden">
-            <div className="h-full w-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-none rounded-l-3xl border border-zinc-200 border-r-0 bg-white p-4 transition-all duration-200 hover:border-zinc-300">
-              <CourseLibrary courses={coursesWithProgress} />
-            </div>
-          </div>
-        </details>
-      </aside>
+      <CourseSidebar courses={coursesWithProgress} />
 
       <section className="mx-auto w-full max-w-3xl lg:flex lg:min-h-[calc(100vh-4rem)] lg:flex-col lg:justify-center">
         <NewCourseInput />

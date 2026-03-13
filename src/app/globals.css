@@ -25,3 +25,47 @@ a {
   height: 0;
   display: none;
 }
+
+@keyframes homeFadeLift {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes homeFadeSoft {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.home-hero-form {
+  opacity: 0;
+  animation: homeFadeLift 700ms ease-out forwards;
+}
+
+.home-hero-controls {
+  opacity: 0;
+  animation: homeFadeSoft 520ms ease-out 420ms forwards;
+}
+
+.home-courses-tab {
+  opacity: 0;
+  animation: homeFadeSoft 500ms ease-out 760ms forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-form,
+  .home-hero-controls,
+  .home-courses-tab {
+    opacity: 1;
+    animation: none;
+  }
+}
