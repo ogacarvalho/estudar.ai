@@ -1,62 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { LessonNodeViewer } from "@/components/lesson/lesson-node-viewer";
-import { FOCUS_MODE_EVENT, FOCUS_MODE_STORAGE_KEY, readFocusMode } from "@/lib/focus-mode";
-import { synthesizeKokoroSpeech } from "@/lib/tts/kokoro-reader";
-import type { LessonContent } from "@/lib/types/lesson";
-
-type LessonNodeItem = {
-  id: string;
-  title: string;
-  objective: string;
-  order: number;
-  depth: "light" | "normal" | "deep";
-  expectedConcepts: string[];
-  content: LessonContent | null;
-};
-
-function labelByBlockType(type: LessonContent["blocks"][number]["type"]): string {
-  if (type === "example") return "Exemplo";
-  if (type === "practice") return "Pratica";
-  if (type === "tip") return "Dica";
-  if (type === "warning") return "Atencao";
-  if (type === "list") return "Lista";
-  return "Texto";
-}
-
-function toReadingText(lesson: LessonContent): string {
-  const parts: string[] = [lesson.title, lesson.objective];
-
-  lesson.blocks.forEach((block) => {
-    const title = block.title?.trim() || labelByBlockType(block.type);
-    parts.push(title);
-
-    if (block.type === "list") {
-      parts.push(block.items.join(". "));
-      return;
-    }
-    if (block.type === "practice") {
-      parts.push(block.instruction);
-      return;
-    }
-    parts.push(block.content);
-  });
-
-  return parts.join("\n\n");
-}
-
-function toBlockReadingText(block: LessonContent["blocks"][number]): string {
-  if (block.type === "list") return block.items.join(". ");
-  if (block.type === "practice") return block.instruction;
-  return block.content;
-}
+import { useFocusMode } from "@/components/step/hooks/use-focus-mode";
+import { useReadingModeTts } from "@/components/step/hooks/use-reading-mode-tts";
+import { useStepLearningFlow } from "@/components/step/hooks/use-step-learning-flow";
+import { labelByBlockType } from "@/components/step/reading-utils";
+import type { AIProviderName, LessonNodeItem } from "@/components/step/types";
 
 type Props = {
   stepId: string;
   courseId: string;
-  aiProvider: "openai" | "ollama" | "mock";
+  aiProvider: AIProviderName;
   aiModel: string;
   title: string;
   description: string;
@@ -76,436 +31,52 @@ export function StepViewer({
   isCompleted,
   isUnlocked
 }: Props) {
-  const router = useRouter();
-  const [nodes, setNodes] = useState<LessonNodeItem[]>(initialNodes);
-  const [loadingNodes, setLoadingNodes] = useState(false);
-  const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
-  const [completing, setCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeNodeId, setActiveNodeId] = useState<string | null>(null);
-  const [readingCtaNodeId, setReadingCtaNodeId] = useState<string | null>(null);
-  const [focusMode, setFocusMode] = useState(false);
-  const [readingNode, setReadingNode] = useState<LessonNodeItem | null>(null);
-  const [readingVisible, setReadingVisible] = useState(false);
-  const [ttsState, setTtsState] = useState<"idle" | "loading" | "playing" | "paused">("idle");
-  const [ttsProgress, setTtsProgress] = useState(0);
   const [isMounted, setIsMounted] = useState(false);
-  const readingCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ttsAbortRef = useRef<AbortController | null>(null);
-  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
-  const ttsUrlRef = useRef<string>("");
-  const ttsNodeIdRef = useRef<string | null>(null);
-  const ttsInFlightRef = useRef(false);
-  const ttsCooldownUntilRef = useRef(0);
-  const ttsCacheRef = useRef<Map<string, string>>(new Map());
+  const focusMode = useFocusMode();
 
-  const allNodesHaveContent = useMemo(
-    () => nodes.length > 0 && nodes.every((node) => Boolean(node.content)),
-    [nodes]
-  );
+  const {
+    nodes,
+    loadingNodes,
+    generatingNodeId,
+    completing,
+    allNodesHaveContent,
+    handleGenerateNodeContent,
+    handleComplete
+  } = useStepLearningFlow({
+    stepId,
+    courseId,
+    aiProvider,
+    aiModel,
+    initialNodes,
+    isCompleted,
+    isUnlocked,
+    onError: setError
+  });
 
-  const readingSegments = useMemo(() => {
-    if (!readingNode?.content) return [] as Array<{ key: string; text: string }>;
-    return [
-      { key: "title", text: readingNode.content.title },
-      { key: "objective", text: readingNode.content.objective },
-      ...readingNode.content.blocks.map((block, index) => ({
-        key: `block-${index}`,
-        text: `${block.title || labelByBlockType(block.type)}. ${toBlockReadingText(block)}`
-      }))
-    ];
-  }, [readingNode]);
-
-  const activeReadingSegmentIndex = useMemo(() => {
-    const canHighlight = ttsState === "playing" || ttsState === "paused";
-    if (!canHighlight || readingSegments.length === 0) return -1;
-
-    const weights = readingSegments.map((segment) => Math.max(segment.text.trim().length, 1));
-    const totalWeight = weights.reduce((sum, current) => sum + current, 0);
-    if (totalWeight <= 0) return -1;
-
-    const target = Math.min(Math.max(ttsProgress, 0), 1) * totalWeight;
-    let cumulative = 0;
-    for (let index = 0; index < weights.length; index += 1) {
-      cumulative += weights[index];
-      if (target <= cumulative) {
-        return index;
-      }
-    }
-    return weights.length - 1;
-  }, [readingSegments, ttsProgress, ttsState]);
-
-  useEffect(() => {
-    async function ensureLessonNodes() {
-      if (!isUnlocked || nodes.length > 0) return;
-
-      setLoadingNodes(true);
-      setError(null);
-
-      try {
-        const response = await fetch(`/api/steps/${stepId}/generate-substeps`, {
-          method: "POST"
-        });
-
-        const data = (await response.json()) as {
-          lessonNodes?: Array<{
-            id: string;
-            title: string;
-            objective: string;
-            order: number;
-            depth: "light" | "normal" | "deep";
-            expectedConcepts?: unknown;
-            content?: { contentJson?: LessonContent | null } | null;
-          }>;
-          error?: string;
-        };
-
-        if (!response.ok) {
-          throw new Error(data.error || "Falha ao gerar subetapas.");
-        }
-
-        setNodes(
-          (data.lessonNodes || []).map((node) => ({
-            id: node.id,
-            title: node.title,
-            objective: node.objective,
-            order: node.order,
-            depth: node.depth,
-            expectedConcepts: Array.isArray(node.expectedConcepts)
-              ? node.expectedConcepts.map((item) => String(item))
-              : [],
-            content: (node.content?.contentJson as LessonContent | null) ?? null
-          }))
-        );
-      } catch (generationError) {
-        setError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
-      } finally {
-        setLoadingNodes(false);
-      }
-    }
-
-    void ensureLessonNodes();
-  }, [isUnlocked, nodes.length, stepId]);
-
-  useEffect(() => {
-    setFocusMode(readFocusMode());
-
-    function handleStorage(event: StorageEvent) {
-      if (event.key === FOCUS_MODE_STORAGE_KEY) {
-        setFocusMode(event.newValue === "1");
-      }
-    }
-
-    function handleFocusModeEvent(event: Event) {
-      const custom = event as CustomEvent<{ enabled?: boolean }>;
-      setFocusMode(Boolean(custom.detail?.enabled));
-    }
-
-    window.addEventListener("storage", handleStorage);
-    window.addEventListener(FOCUS_MODE_EVENT, handleFocusModeEvent as EventListener);
-    return () => {
-      window.removeEventListener("storage", handleStorage);
-      window.removeEventListener(FOCUS_MODE_EVENT, handleFocusModeEvent as EventListener);
-    };
-  }, []);
+  const {
+    activeNodeId,
+    setActiveNodeId,
+    toggleNode,
+    readingCtaNodeId,
+    readingNode,
+    readingVisible,
+    openReadingMode,
+    ttsState,
+    ttsStatusText,
+    activeReadingSegmentIndex
+  } = useReadingModeTts({
+    nodes,
+    onError: setError
+  });
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setIsMounted(true));
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  useEffect(() => {
-    function handleEscape(event: KeyboardEvent) {
-      if (!readingNode) return;
-      if (event.key === "Escape") {
-        stopTts();
-        closeReadingMode();
-        return;
-      }
-
-      if (event.key === " " || event.code === "Space") {
-        event.preventDefault();
-        if (event.repeat) return;
-        void toggleReadingTts();
-      }
-    }
-
-    window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
-  }, [readingNode]);
-
-  useEffect(() => {
-    setReadingCtaNodeId(null);
-
-    if (!activeNodeId) return;
-    const node = nodes.find((item) => item.id === activeNodeId);
-    if (!node?.content) return;
-
-    const timer = setTimeout(() => {
-      setReadingCtaNodeId(activeNodeId);
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [activeNodeId, nodes]);
-
-  useEffect(() => {
-    if (!readingNode) return;
-    const frame = requestAnimationFrame(() => setReadingVisible(true));
-    return () => cancelAnimationFrame(frame);
-  }, [readingNode]);
-
-  useEffect(() => {
-    return () => {
-      if (readingCloseTimer.current) {
-        clearTimeout(readingCloseTimer.current);
-      }
-      stopTts();
-      ttsCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
-      ttsCacheRef.current.clear();
-    };
-  }, []);
-
-  useEffect(() => {
-    function handlePageHide() {
-      stopTts();
-    }
-
-    function handleVisibility() {
-      if (document.visibilityState === "hidden") {
-        stopTts();
-      }
-    }
-
-    window.addEventListener("pagehide", handlePageHide);
-    document.addEventListener("visibilitychange", handleVisibility);
-    return () => {
-      window.removeEventListener("pagehide", handlePageHide);
-      document.removeEventListener("visibilitychange", handleVisibility);
-    };
-  }, []);
-
-  async function handleGenerateNodeContent(nodeId: string) {
-    if (loadingNodes || generatingNodeId === nodeId) return;
-    setGeneratingNodeId(nodeId);
-    setError(null);
-
-    try {
-      const response = await fetch(`/api/lesson-nodes/${nodeId}/generate-content`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ai: { provider: aiProvider, model: aiModel } })
-      });
-
-      const data = (await response.json()) as {
-        content?: { contentJson?: LessonContent | null };
-        error?: string;
-      };
-
-      if (!response.ok) {
-        throw new Error(data.error || "Falha ao gerar conteudo da subetapa.");
-      }
-
-      setNodes((current) =>
-        current.map((node) =>
-          node.id === nodeId ? { ...node, content: (data.content?.contentJson as LessonContent | null) ?? null } : node
-        )
-      );
-      router.refresh();
-    } catch (generationError) {
-      setError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
-    } finally {
-      setGeneratingNodeId(null);
-    }
-  }
-
-  async function handleComplete() {
-    if (loadingNodes || completing || isCompleted || !allNodesHaveContent) return;
-    setCompleting(true);
-    setError(null);
-
-    try {
-      const response = await fetch(`/api/steps/${stepId}/complete`, { method: "POST" });
-      const data = (await response.json()) as { error?: string };
-      if (!response.ok) {
-        throw new Error(data.error || "Falha ao concluir etapa.");
-      }
-
-      router.push(`/course/${courseId}`);
-      router.refresh();
-    } catch (completeError) {
-      setError(completeError instanceof Error ? completeError.message : "Erro inesperado.");
-    } finally {
-      setCompleting(false);
-    }
-  }
-
-  function toggleNode(nodeId: string) {
-    setActiveNodeId((current) => (current === nodeId ? null : nodeId));
-  }
-
-  function openReadingMode(node: LessonNodeItem) {
-    if (readingCloseTimer.current) {
-      clearTimeout(readingCloseTimer.current);
-      readingCloseTimer.current = null;
-    }
-    setReadingNode(node);
-  }
-
-  function closeReadingMode() {
-    setReadingVisible(false);
-    if (readingCloseTimer.current) {
-      clearTimeout(readingCloseTimer.current);
-    }
-    readingCloseTimer.current = setTimeout(() => {
-      setReadingNode(null);
-      readingCloseTimer.current = null;
-    }, 200);
-  }
-
-  function cleanupTtsResources() {
-    if (ttsAudioRef.current) {
-      ttsAudioRef.current.onended = null;
-      ttsAudioRef.current.ontimeupdate = null;
-      ttsAudioRef.current.pause();
-      ttsAudioRef.current.currentTime = 0;
-      ttsAudioRef.current = null;
-    }
-    if (ttsAbortRef.current) {
-      ttsAbortRef.current.abort();
-      ttsAbortRef.current = null;
-    }
-    if (ttsUrlRef.current) {
-      const isCached = Array.from(ttsCacheRef.current.values()).includes(ttsUrlRef.current);
-      if (!isCached) {
-        URL.revokeObjectURL(ttsUrlRef.current);
-      }
-      ttsUrlRef.current = "";
-    }
-    ttsNodeIdRef.current = null;
-    ttsInFlightRef.current = false;
-    setTtsProgress(0);
-    setTtsState("idle");
-  }
-
-  function stopTts() {
-    cleanupTtsResources();
-  }
-
-  async function toggleReadingTts() {
-    if (!readingNode?.content) return;
-    if (ttsState === "loading" || ttsInFlightRef.current) return;
-
-    const now = Date.now();
-    if (now < ttsCooldownUntilRef.current) return;
-    setError(null);
-
-    const currentAudio = ttsAudioRef.current;
-    if (currentAudio && ttsNodeIdRef.current === readingNode.id) {
-      if (currentAudio.paused) {
-        await currentAudio.play();
-        setTtsState("playing");
-      } else {
-        currentAudio.pause();
-        setTtsState("paused");
-      }
-      return;
-    }
-
-    cleanupTtsResources();
-    const cachedUrl = ttsCacheRef.current.get(readingNode.id);
-    if (cachedUrl) {
-      const cachedAudio = new Audio(cachedUrl);
-      ttsAudioRef.current = cachedAudio;
-      ttsUrlRef.current = cachedUrl;
-      ttsNodeIdRef.current = readingNode.id;
-      cachedAudio.ontimeupdate = () => {
-        if (!Number.isFinite(cachedAudio.duration) || cachedAudio.duration <= 0) return;
-        setTtsProgress(Math.min(cachedAudio.currentTime / cachedAudio.duration, 1));
-      };
-      cachedAudio.onended = () => {
-        setTtsProgress(1);
-        setTtsState("paused");
-      };
-      await cachedAudio.play();
-      setTtsState("playing");
-      return;
-    }
-
-    setTtsState("loading");
-    ttsInFlightRef.current = true;
-    ttsCooldownUntilRef.current = now + 1000;
-
-    try {
-      const abort = new AbortController();
-      ttsAbortRef.current = abort;
-
-      const url = await synthesizeKokoroSpeech({
-        text: toReadingText(readingNode.content),
-        signal: abort.signal,
-        timeoutMs: 180000
-      });
-
-      if (ttsAbortRef.current !== abort) {
-        URL.revokeObjectURL(url);
-        return;
-      }
-
-      const previousCached = ttsCacheRef.current.get(readingNode.id);
-      if (previousCached && previousCached !== url) {
-        URL.revokeObjectURL(previousCached);
-      }
-      ttsCacheRef.current.set(readingNode.id, url);
-      if (ttsCacheRef.current.size > 5) {
-        const oldestKey = ttsCacheRef.current.keys().next().value;
-        if (oldestKey) {
-          const oldestUrl = ttsCacheRef.current.get(oldestKey);
-          if (oldestUrl) {
-            URL.revokeObjectURL(oldestUrl);
-          }
-          ttsCacheRef.current.delete(oldestKey);
-        }
-      }
-
-      ttsUrlRef.current = url;
-      ttsNodeIdRef.current = readingNode.id;
-
-      const audio = new Audio(url);
-      ttsAudioRef.current = audio;
-      audio.ontimeupdate = () => {
-        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
-        setTtsProgress(Math.min(audio.currentTime / audio.duration, 1));
-      };
-      audio.onended = () => {
-        setTtsProgress(1);
-        setTtsState("paused");
-      };
-      await audio.play();
-      setTtsState("playing");
-    } catch (error) {
-      const isAbort = error instanceof Error && error.name === "AbortError";
-      if (!isAbort) {
-        console.error(error);
-        setError(error instanceof Error ? error.message : "Falha ao gerar audio.");
-      }
-      setTtsState("idle");
-    } finally {
-      if (ttsAbortRef.current) {
-        ttsAbortRef.current = null;
-      }
-      ttsInFlightRef.current = false;
-    }
-  }
-
   const focusActive = focusMode && Boolean(activeNodeId);
   const blurClass = focusActive ? "blur-sm opacity-35" : "";
-  const ttsStatusText =
-    ttsState === "loading"
-      ? "Gerando audio..."
-      : ttsState === "playing"
-        ? "Tocando (ESPACO pausa)"
-        : ttsState === "paused"
-          ? "Pausado (ESPACO retoma)"
-          : "Pressione ESPACO para ouvir";
 
   return (
     <div
@@ -515,8 +86,10 @@ export function StepViewer({
       onClickCapture={(event) => {
         if (readingNode) return;
         if (!focusActive) return;
+
         const target = event.target as HTMLElement;
         const card = target.closest("[data-node-card='true']") as HTMLElement | null;
+
         if (!card) {
           setActiveNodeId(null);
           return;
@@ -741,15 +314,14 @@ export function StepViewer({
                     ) : block.type === "practice" ? (
                       <p className="leading-[1.65] text-zinc-800">{block.instruction}</p>
                     ) : (
-                      <p className="whitespace-pre-wrap leading-[1.65] text-zinc-800">
-                        {block.content}
-                      </p>
+                      <p className="whitespace-pre-wrap leading-[1.65] text-zinc-800">{block.content}</p>
                     )}
                   </section>
                 ))}
               </div>
             </article>
           </div>
+
         </div>
       ) : null}
     </div>
