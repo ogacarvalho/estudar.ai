@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 type StepItem = {
   id: string;
@@ -37,7 +38,12 @@ export function PhaseList({
   focusMode,
   onActivePhaseChange
 }: Props) {
+  const router = useRouter();
   const [activePhaseId, setActivePhaseId] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [generatingStepId, setGeneratingStepId] = useState<string | null>(null);
+  const [generatedStepIds, setGeneratedStepIds] = useState<Record<string, boolean>>({});
+  const [error, setError] = useState<string | null>(null);
 
   function togglePhase(phaseId: string) {
     setActivePhaseId((current) => (current === phaseId ? null : phaseId));
@@ -47,12 +53,80 @@ export function PhaseList({
     onActivePhaseChange(activePhaseId);
   }, [activePhaseId, onActivePhaseChange]);
 
+  useEffect(() => {
+    if (!activePhaseId) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as HTMLElement | null;
+      if (!target || !containerRef.current) return;
+
+      const activeCard = containerRef.current.querySelector<HTMLElement>(
+        `[data-phase-card-id="${activePhaseId}"]`
+      );
+
+      if (!activeCard) return;
+      if (activeCard.contains(target)) return;
+      setActivePhaseId(null);
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [activePhaseId]);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+
+      if (activePhaseId) {
+        event.preventDefault();
+        setActivePhaseId(null);
+        return;
+      }
+
+      event.preventDefault();
+      router.push("/");
+    }
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [activePhaseId, router]);
+
+  async function handleGenerateStepSubsteps(stepId: string) {
+    if (generatingStepId) return;
+
+    setGeneratingStepId(stepId);
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/steps/${stepId}/generate-substeps`, {
+        method: "POST"
+      });
+      const data = (await response.json()) as { error?: string };
+
+      if (!response.ok) {
+        throw new Error(data.error || "Falha ao gerar subetapas.");
+      }
+
+      setGeneratedStepIds((current) => ({ ...current, [stepId]: true }));
+      router.refresh();
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
+    } finally {
+      setGeneratingStepId(null);
+    }
+  }
+
   return (
-    <div className="space-y-4">
+    <div ref={containerRef} className="space-y-4">
       {phases.map((phase) => (
         <section
           key={phase.id}
-          className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+          data-phase-card-id={phase.id}
+          className={`rounded-2xl border border-zinc-200 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+            phase.isUnlocked ? "bg-white hover:bg-white" : "bg-zinc-50/70 hover:bg-zinc-100/60"
+          } ${
             focusMode && activePhaseId && phase.id !== activePhaseId
               ? "scale-[0.995] blur-sm opacity-35"
               : ""
@@ -93,43 +167,74 @@ export function PhaseList({
           >
             <div className="min-h-0 overflow-hidden">
               <p className="text-sm text-muted">{phase.description}</p>
-              <p className="mt-2 text-xs text-zinc-700">Objetivo: {phase.objective}</p>
-
               <ul className="mt-4 space-y-2">
                 {phase.steps.map((step) => {
                   const disabled = !phase.isUnlocked;
+                  const hasGeneratedSubsteps = step.lessonNodes.length > 0 || Boolean(generatedStepIds[step.id]);
+
+                  if (disabled) {
+                    return (
+                      <li
+                        key={step.id}
+                        className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-100/80 p-3 transition-all duration-200"
+                      >
+                        <div>
+                          <p className="text-sm font-medium">
+                            {phase.order}.{step.order} {step.title}
+                          </p>
+                          <p className="text-xs text-muted">Conteudo pendente</p>
+                        </div>
+                        <span className="text-xs text-zinc-500">Conclua fase anterior</span>
+                      </li>
+                    );
+                  }
+
+                  if (hasGeneratedSubsteps) {
+                    return (
+                      <li key={step.id}>
+                        <Link
+                          href={`/course/${courseId}/step/${step.id}`}
+                          className="block rounded-xl border border-zinc-200 bg-white p-3 text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-white hover:text-ink hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
+                        >
+                          <p className="text-sm font-medium">
+                            {phase.order}.{step.order} {step.title}
+                          </p>
+                        </Link>
+                      </li>
+                    );
+                  }
+
                   return (
                     <li
                       key={step.id}
-                      className={`flex items-center justify-between rounded-xl border p-3 transition-all duration-200 ${
-                        disabled ? "border-zinc-200 bg-zinc-50" : "border-zinc-200 bg-white"
-                      } ${disabled ? "" : "hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"}`}
+                      className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-100/60 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-zinc-100/80 hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
                     >
                       <div>
                         <p className="text-sm font-medium">
                           {phase.order}.{step.order} {step.title}
                         </p>
-                        <p className="text-xs text-muted">
-                          {step.isCompleted
-                            ? "Concluida"
-                            : step.lessonNodes.length > 0 &&
-                                step.lessonNodes.every((node) => Boolean(node.content?.contentJson))
-                              ? "Subetapas com conteudo completo"
-                              : step.lessonNodes.some((node) => Boolean(node.content?.contentJson))
-                                ? "Conteudo parcial por subetapas"
-                                : "Conteudo pendente"}
-                        </p>
+                        <p className="text-xs text-muted">Conteudo pendente</p>
                       </div>
-                      {disabled ? (
-                        <span className="text-xs text-zinc-500">Conclua fase anterior</span>
-                      ) : (
-                        <Link
-                          href={`/course/${courseId}/step/${step.id}`}
-                          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
-                        >
-                          Abrir etapa
-                        </Link>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleGenerateStepSubsteps(step.id);
+                        }}
+                        disabled={Boolean(generatingStepId)}
+                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-70"
+                      >
+                        {generatingStepId === step.id ? (
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
+                              aria-hidden="true"
+                            />
+                            Gerando...
+                          </span>
+                        ) : (
+                          "Gerar"
+                        )}
+                      </button>
                     </li>
                   );
                 })}
@@ -138,6 +243,7 @@ export function PhaseList({
           </div>
         </section>
       ))}
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
     </div>
   );
 }

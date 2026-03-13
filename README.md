@@ -51,7 +51,12 @@ make up
 
 ## Provider de IA
 - O adapter aceita `ai.provider` e `ai.model` por parametro nas rotas de geracao.
-- Para criacao de roadmap: `openai` + `gpt-5` (forcado no backend).
+- Provider default: `openai`.
+- Roteamento de modelo por escopo (`scope`):
+  - `small`: curso/trilha em `gpt-4.1-mini`; subetapas em `gpt-4.1-mini`
+  - `medium`: curso/trilha em `gpt-4.1-mini`; subetapas em `gpt-5`
+  - `large`: curso/trilha em `gpt-5`; subetapas em `gpt-5`
+- Conteudo da subetapa: `gpt-4.1-mini` (fluxo atual).
 - `OPENAI_API_KEY` e a unica chave obrigatoria para o fluxo default.
 - `OLLAMA_BASE_URL` e opcional (apenas quando `provider=ollama`).
 
@@ -77,7 +82,7 @@ Exemplo de parametro de IA:
 {
   "ai": {
     "provider": "openai",
-    "model": "gpt-5"
+    "model": "gpt-4.1-mini"
   }
 }
 ```

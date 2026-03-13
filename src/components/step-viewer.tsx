@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { LessonNodeViewer } from "@/components/lesson/lesson-node-viewer";
 import { useFocusMode } from "@/components/step/hooks/use-focus-mode";
 import { useReadingModeTts } from "@/components/step/hooks/use-reading-mode-tts";
@@ -31,6 +32,7 @@ export function StepViewer({
   isCompleted,
   isUnlocked
 }: Props) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const focusMode = useFocusMode();
@@ -62,6 +64,7 @@ export function StepViewer({
     readingNode,
     readingVisible,
     openReadingMode,
+    closeReadingMode,
     ttsState,
     ttsStatusText,
     activeReadingSegmentIndex
@@ -74,6 +77,30 @@ export function StepViewer({
     const frame = requestAnimationFrame(() => setIsMounted(true));
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+
+      if (readingNode) {
+        event.preventDefault();
+        closeReadingMode();
+        return;
+      }
+
+      if (activeNodeId) {
+        event.preventDefault();
+        setActiveNodeId(null);
+        return;
+      }
+
+      event.preventDefault();
+      router.push(`/course/${courseId}`);
+    }
+
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [activeNodeId, closeReadingMode, courseId, readingNode, router, setActiveNodeId]);
 
   const focusActive = focusMode && Boolean(activeNodeId);
   const blurClass = focusActive ? "blur-sm opacity-35" : "";
@@ -106,7 +133,7 @@ export function StepViewer({
       }}
     >
       <header
-        className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${blurClass}`}
+        className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50 ${blurClass}`}
       >
         <p className="text-xs uppercase tracking-wide text-muted">Etapa</p>
         <h1 className="text-2xl font-semibold">{title}</h1>
@@ -134,7 +161,9 @@ export function StepViewer({
               key={node.id}
               data-node-card="true"
               data-node-card-id={node.id}
-              className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+              className={`rounded-2xl border border-zinc-200 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+                node.content ? "bg-white hover:bg-white" : "bg-zinc-100/60 hover:bg-zinc-100/80"
+              } ${
                 focusMode && activeNodeId && node.id !== activeNodeId
                   ? "scale-[0.995] blur-sm opacity-35"
                   : ""
@@ -175,7 +204,17 @@ export function StepViewer({
                     disabled={loadingNodes || generatingNodeId === node.id}
                     className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {generatingNodeId === node.id ? "Gerando..." : "Gerar"}
+                    {generatingNodeId === node.id ? (
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
+                          aria-hidden="true"
+                        />
+                        Gerando...
+                      </span>
+                    ) : (
+                      "Gerar"
+                    )}
                   </button>
                 ) : activeNodeId === node.id ? (
                   <button
