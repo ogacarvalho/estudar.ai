@@ -265,6 +265,25 @@ export function StepViewer({
     };
   }, []);
 
+  useEffect(() => {
+    function handlePageHide() {
+      stopTts();
+    }
+
+    function handleVisibility() {
+      if (document.visibilityState === "hidden") {
+        stopTts();
+      }
+    }
+
+    window.addEventListener("pagehide", handlePageHide);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
   async function handleGenerateNodeContent(nodeId: string) {
     if (loadingNodes || generatingNodeId === nodeId) return;
     setGeneratingNodeId(nodeId);
