@@ -1,4 +1,5 @@
 import type { CourseRepositoryPort } from "@/modules/courses/application/ports/course-repository.port";
+import { COURSE_ERROR_CODES } from "@/modules/courses/domain/errors/course-error-codes";
 import { calculateProgress, getUnlockedPhaseOrder } from "@/modules/learning/domain/policies/progress.policy";
 import { AppError } from "@/shared/kernel/app-error";
 
@@ -9,7 +10,7 @@ export class GetCourseUseCase {
     const course = await this.repository.findById(courseId);
     if (!course) {
       throw new AppError({
-        code: "NOT_FOUND",
+        code: COURSE_ERROR_CODES.COURSE_NOT_FOUND,
         statusCode: 404,
         message: "Curso nao encontrado."
       });

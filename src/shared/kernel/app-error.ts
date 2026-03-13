@@ -5,7 +5,14 @@ export type AppErrorCode =
   | "FORBIDDEN"
   | "UNAUTHORIZED"
   | "EXTERNAL_SERVICE_ERROR"
-  | "INTERNAL_ERROR";
+  | "INTERNAL_ERROR"
+  | "COURSE_NOT_FOUND"
+  | "STEP_NOT_FOUND"
+  | "LESSON_NODE_NOT_FOUND"
+  | "PHASE_LOCKED"
+  | "SUBSTEPS_GENERATION_IN_PROGRESS"
+  | "CONTENT_GENERATION_IN_PROGRESS"
+  | "STEP_CONTENT_INCOMPLETE";
 
 export class AppError extends Error {
   readonly code: AppErrorCode;
@@ -40,4 +47,3 @@ export function toAppError(error: unknown): AppError {
     cause: error
   });
 }
-

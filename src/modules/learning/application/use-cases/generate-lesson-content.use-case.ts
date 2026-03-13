@@ -4,6 +4,7 @@ import { validateLesson } from "@/lib/content-generation/validate-lesson";
 import type { AISelection } from "@/lib/types/course";
 import type { LessonContent } from "@/lib/types/lesson";
 import type { LearningRepositoryPort } from "@/modules/learning/application/ports/learning-repository.port";
+import { LEARNING_ERROR_CODES } from "@/modules/learning/domain/errors/learning-error-codes";
 import { isPhaseUnlockedById } from "@/modules/learning/domain/policies/phase-unlock.policy";
 import { AppError } from "@/shared/kernel/app-error";
 
@@ -28,7 +29,7 @@ export class GenerateLessonContentUseCase {
     const node = await this.repository.findLessonNodeForContent(input.nodeId);
     if (!node) {
       throw new AppError({
-        code: "NOT_FOUND",
+        code: LEARNING_ERROR_CODES.LESSON_NODE_NOT_FOUND,
         statusCode: 404,
         message: "Subetapa nao encontrada."
       });
@@ -40,7 +41,7 @@ export class GenerateLessonContentUseCase {
     });
     if (!unlocked) {
       throw new AppError({
-        code: "FORBIDDEN",
+        code: LEARNING_ERROR_CODES.PHASE_LOCKED,
         statusCode: 400,
         message: "Fase bloqueada. Conclua a fase anterior primeiro."
       });
@@ -61,7 +62,7 @@ export class GenerateLessonContentUseCase {
 
     if (node.contentGenerationStatus === "running") {
       throw new AppError({
-        code: "CONFLICT",
+        code: LEARNING_ERROR_CODES.CONTENT_GENERATION_IN_PROGRESS,
         statusCode: 409,
         message: "Geracao de conteudo ja em andamento."
       });
@@ -70,7 +71,7 @@ export class GenerateLessonContentUseCase {
     const started = await this.repository.tryStartLessonContentGeneration(node.id);
     if (!started) {
       throw new AppError({
-        code: "CONFLICT",
+        code: LEARNING_ERROR_CODES.CONTENT_GENERATION_IN_PROGRESS,
         statusCode: 409,
         message: "Geracao de conteudo ja em andamento."
       });

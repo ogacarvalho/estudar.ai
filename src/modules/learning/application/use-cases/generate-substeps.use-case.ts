@@ -1,6 +1,7 @@
 import { getAIProvider } from "@/lib/ai/provider";
 import type { LessonDepth } from "@/lib/types/course";
 import type { LearningRepositoryPort } from "@/modules/learning/application/ports/learning-repository.port";
+import { LEARNING_ERROR_CODES } from "@/modules/learning/domain/errors/learning-error-codes";
 import { isPhaseUnlockedById } from "@/modules/learning/domain/policies/phase-unlock.policy";
 import { AppError } from "@/shared/kernel/app-error";
 
@@ -56,7 +57,7 @@ export class GenerateSubstepsUseCase {
     const step = await this.repository.findStepForSubsteps(stepId);
     if (!step) {
       throw new AppError({
-        code: "NOT_FOUND",
+        code: LEARNING_ERROR_CODES.STEP_NOT_FOUND,
         statusCode: 404,
         message: "Etapa nao encontrada."
       });
@@ -69,7 +70,7 @@ export class GenerateSubstepsUseCase {
 
     if (!unlocked) {
       throw new AppError({
-        code: "FORBIDDEN",
+        code: LEARNING_ERROR_CODES.PHASE_LOCKED,
         statusCode: 400,
         message: "Fase bloqueada. Conclua a fase anterior primeiro."
       });
@@ -81,7 +82,7 @@ export class GenerateSubstepsUseCase {
 
     if (step.substepsGenerationStatus === "running") {
       throw new AppError({
-        code: "CONFLICT",
+        code: LEARNING_ERROR_CODES.SUBSTEPS_GENERATION_IN_PROGRESS,
         statusCode: 409,
         message: "Geracao de subetapas ja em andamento."
       });
@@ -90,7 +91,7 @@ export class GenerateSubstepsUseCase {
     const started = await this.repository.tryStartSubstepsGeneration(step.id);
     if (!started) {
       throw new AppError({
-        code: "CONFLICT",
+        code: LEARNING_ERROR_CODES.SUBSTEPS_GENERATION_IN_PROGRESS,
         statusCode: 409,
         message: "Geracao de subetapas ja em andamento."
       });

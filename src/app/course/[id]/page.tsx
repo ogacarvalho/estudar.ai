@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { CoursePageShell } from "@/components/course-page-shell";
 import { prisma } from "@/lib/db/prisma";
-import { calculateProgress, getUnlockedPhaseOrder } from "@/lib/progress";
+import { calculateProgress, getUnlockedPhaseOrder } from "@/modules/learning/domain/policies/progress.policy";
 
 export const dynamic = "force-dynamic";
 

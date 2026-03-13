@@ -2,7 +2,7 @@ import { CourseLibrary } from "@/components/course-library";
 import { CourseSidebar } from "@/components/course-sidebar";
 import { NewCourseInput } from "@/components/new-course-input";
 import { prisma } from "@/lib/db/prisma";
-import { calculateProgress } from "@/lib/progress";
+import { calculateProgress } from "@/modules/learning/domain/policies/progress.policy";
 
 export const dynamic = "force-dynamic";
 

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { StepViewer } from "@/components/step-viewer";
 import { DEFAULT_AI_MODEL, DEFAULT_AI_PROVIDER } from "@/lib/ai/config";
 import { prisma } from "@/lib/db/prisma";
-import { getUnlockedPhaseOrder } from "@/lib/progress";
+import { getUnlockedPhaseOrder } from "@/modules/learning/domain/policies/progress.policy";
 import type { LessonContent } from "@/lib/types/lesson";
 
 export const dynamic = "force-dynamic";
