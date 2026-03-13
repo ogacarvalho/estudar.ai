@@ -4,6 +4,73 @@ set -euo pipefail
 CONTAINER_NAME="ai-course-db"
 IMAGE="postgres:16"
 CONTAINER_DB_PORT="5432"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+KOKORO_PROJECT_DIR="${KOKORO_PROJECT_DIR:-$PROJECT_ROOT/../ia}"
+KOKORO_START_SCRIPT="$KOKORO_PROJECT_DIR/start_kokoro.sh"
+KOKORO_HOST="${KOKORO_HOST:-127.0.0.1}"
+KOKORO_PORT="${KOKORO_PORT:-8880}"
+KOKORO_LOG_FILE="${KOKORO_LOG_FILE:-/tmp/ai-course-kokoro.log}"
+
+is_kokoro_up() {
+  if ! command -v curl >/dev/null 2>&1; then
+    return 1
+  fi
+  curl -fsS "http://$KOKORO_HOST:$KOKORO_PORT/openapi.json" >/dev/null 2>&1
+}
+
+start_kokoro() {
+  if is_kokoro_up; then
+    echo "Kokoro ja esta ativo em http://$KOKORO_HOST:$KOKORO_PORT"
+    return
+  fi
+
+  if pgrep -f "$KOKORO_PROJECT_DIR/kokoro/start_server.sh" >/dev/null 2>&1; then
+    echo "Kokoro em inicializacao. Aguardando ficar pronto..."
+    for _ in $(seq 1 30); do
+      if is_kokoro_up; then
+        echo "Kokoro ativo em http://$KOKORO_HOST:$KOKORO_PORT"
+        return
+      fi
+      sleep 1
+    done
+    echo "Erro: Kokoro esta em processo de start, mas nao respondeu no tempo esperado."
+    echo "Log: $KOKORO_LOG_FILE"
+    exit 1
+  fi
+
+  if [ ! -x "$KOKORO_START_SCRIPT" ]; then
+    echo "Erro: script do Kokoro nao encontrado ou sem permissao de execucao em:"
+    echo "  $KOKORO_START_SCRIPT"
+    exit 1
+  fi
+
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "Erro: curl nao encontrado no PATH. Necessario para validar o status do Kokoro."
+    exit 1
+  fi
+
+  echo "Iniciando Kokoro TTS..."
+  (
+    cd "$KOKORO_PROJECT_DIR"
+    nohup bash "$KOKORO_START_SCRIPT" >"$KOKORO_LOG_FILE" 2>&1 &
+  )
+
+  echo "Aguardando Kokoro ficar pronto..."
+  for _ in $(seq 1 30); do
+    if is_kokoro_up; then
+      echo "Kokoro ativo em http://$KOKORO_HOST:$KOKORO_PORT"
+      return
+    fi
+    sleep 1
+  done
+
+  echo "Erro: Kokoro nao ficou pronto a tempo."
+  echo "Log: $KOKORO_LOG_FILE"
+  exit 1
+}
+
+start_kokoro
 
 if docker info >/dev/null 2>&1; then
   USE_SUDO_DOCKER=0

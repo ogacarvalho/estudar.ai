@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LessonNodeViewer } from "@/components/lesson/lesson-node-viewer";
 import { FOCUS_MODE_EVENT, FOCUS_MODE_STORAGE_KEY, readFocusMode } from "@/lib/focus-mode";
+import { synthesizeKokoroSpeech } from "@/lib/tts/kokoro-reader";
 import type { LessonContent } from "@/lib/types/lesson";
 
 type LessonNodeItem = {
@@ -23,6 +24,27 @@ function labelByBlockType(type: LessonContent["blocks"][number]["type"]): string
   if (type === "warning") return "Atencao";
   if (type === "list") return "Lista";
   return "Texto";
+}
+
+function toReadingText(lesson: LessonContent): string {
+  const parts: string[] = [lesson.title, lesson.objective];
+
+  lesson.blocks.forEach((block) => {
+    const title = block.title?.trim() || labelByBlockType(block.type);
+    parts.push(title);
+
+    if (block.type === "list") {
+      parts.push(block.items.join(". "));
+      return;
+    }
+    if (block.type === "practice") {
+      parts.push(block.instruction);
+      return;
+    }
+    parts.push(block.content);
+  });
+
+  return parts.join("\n\n");
 }
 
 type Props = {
@@ -59,8 +81,16 @@ export function StepViewer({
   const [focusMode, setFocusMode] = useState(false);
   const [readingNode, setReadingNode] = useState<LessonNodeItem | null>(null);
   const [readingVisible, setReadingVisible] = useState(false);
+  const [ttsState, setTtsState] = useState<"idle" | "loading" | "playing" | "paused">("idle");
   const [isMounted, setIsMounted] = useState(false);
   const readingCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ttsAbortRef = useRef<AbortController | null>(null);
+  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const ttsUrlRef = useRef<string>("");
+  const ttsNodeIdRef = useRef<string | null>(null);
+  const ttsInFlightRef = useRef(false);
+  const ttsCooldownUntilRef = useRef(0);
+  const ttsCacheRef = useRef<Map<string, string>>(new Map());
 
   const allNodesHaveContent = useMemo(
     () => nodes.length > 0 && nodes.every((node) => Boolean(node.content)),
@@ -148,14 +178,23 @@ export function StepViewer({
 
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
+      if (!readingNode) return;
       if (event.key === "Escape") {
+        stopTts();
         closeReadingMode();
+        return;
+      }
+
+      if (event.key === " " || event.code === "Space") {
+        event.preventDefault();
+        if (event.repeat) return;
+        void toggleReadingTts();
       }
     }
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, []);
+  }, [readingNode]);
 
   useEffect(() => {
     setReadingCtaNodeId(null);
@@ -182,6 +221,9 @@ export function StepViewer({
       if (readingCloseTimer.current) {
         clearTimeout(readingCloseTimer.current);
       }
+      stopTts();
+      ttsCacheRef.current.forEach((url) => URL.revokeObjectURL(url));
+      ttsCacheRef.current.clear();
     };
   }, []);
 
@@ -263,8 +305,137 @@ export function StepViewer({
     }, 200);
   }
 
+  function cleanupTtsResources() {
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current.currentTime = 0;
+      ttsAudioRef.current = null;
+    }
+    if (ttsAbortRef.current) {
+      ttsAbortRef.current.abort();
+      ttsAbortRef.current = null;
+    }
+    if (ttsUrlRef.current) {
+      const isCached = Array.from(ttsCacheRef.current.values()).includes(ttsUrlRef.current);
+      if (!isCached) {
+        URL.revokeObjectURL(ttsUrlRef.current);
+      }
+      ttsUrlRef.current = "";
+    }
+    ttsNodeIdRef.current = null;
+    ttsInFlightRef.current = false;
+    setTtsState("idle");
+  }
+
+  function stopTts() {
+    cleanupTtsResources();
+  }
+
+  async function toggleReadingTts() {
+    if (!readingNode?.content) return;
+    if (ttsState === "loading" || ttsInFlightRef.current) return;
+
+    const now = Date.now();
+    if (now < ttsCooldownUntilRef.current) return;
+    setError(null);
+
+    const currentAudio = ttsAudioRef.current;
+    if (currentAudio && ttsNodeIdRef.current === readingNode.id) {
+      if (currentAudio.paused) {
+        await currentAudio.play();
+        setTtsState("playing");
+      } else {
+        currentAudio.pause();
+        setTtsState("paused");
+      }
+      return;
+    }
+
+    cleanupTtsResources();
+    const cachedUrl = ttsCacheRef.current.get(readingNode.id);
+    if (cachedUrl) {
+      const cachedAudio = new Audio(cachedUrl);
+      ttsAudioRef.current = cachedAudio;
+      ttsUrlRef.current = cachedUrl;
+      ttsNodeIdRef.current = readingNode.id;
+      cachedAudio.addEventListener("ended", () => {
+        setTtsState("paused");
+      });
+      await cachedAudio.play();
+      setTtsState("playing");
+      return;
+    }
+
+    setTtsState("loading");
+    ttsInFlightRef.current = true;
+    ttsCooldownUntilRef.current = now + 1000;
+
+    try {
+      const abort = new AbortController();
+      ttsAbortRef.current = abort;
+
+      const url = await synthesizeKokoroSpeech({
+        text: toReadingText(readingNode.content),
+        signal: abort.signal,
+        timeoutMs: 60000
+      });
+
+      if (ttsAbortRef.current !== abort) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      const previousCached = ttsCacheRef.current.get(readingNode.id);
+      if (previousCached && previousCached !== url) {
+        URL.revokeObjectURL(previousCached);
+      }
+      ttsCacheRef.current.set(readingNode.id, url);
+      if (ttsCacheRef.current.size > 5) {
+        const oldestKey = ttsCacheRef.current.keys().next().value;
+        if (oldestKey) {
+          const oldestUrl = ttsCacheRef.current.get(oldestKey);
+          if (oldestUrl) {
+            URL.revokeObjectURL(oldestUrl);
+          }
+          ttsCacheRef.current.delete(oldestKey);
+        }
+      }
+
+      ttsUrlRef.current = url;
+      ttsNodeIdRef.current = readingNode.id;
+
+      const audio = new Audio(url);
+      ttsAudioRef.current = audio;
+      audio.addEventListener("ended", () => {
+        setTtsState("paused");
+      });
+      await audio.play();
+      setTtsState("playing");
+    } catch (error) {
+      const isAbort = error instanceof Error && error.name === "AbortError";
+      if (!isAbort) {
+        console.error(error);
+        setError(error instanceof Error ? error.message : "Falha ao gerar audio.");
+      }
+      setTtsState("idle");
+    } finally {
+      if (ttsAbortRef.current) {
+        ttsAbortRef.current = null;
+      }
+      ttsInFlightRef.current = false;
+    }
+  }
+
   const focusActive = focusMode && Boolean(activeNodeId);
   const blurClass = focusActive ? "blur-sm opacity-35" : "";
+  const ttsStatusText =
+    ttsState === "loading"
+      ? "Gerando audio..."
+      : ttsState === "playing"
+        ? "Tocando (ESPACO pausa)"
+        : ttsState === "paused"
+          ? "Pausado (ESPACO retoma)"
+          : "Pressione ESPACO para ouvir";
 
   return (
     <div
@@ -426,9 +597,21 @@ export function StepViewer({
               readingVisible ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
             }`}
           >
-            <p className="mb-12 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              Modo leitura · pressione ESC para sair
-            </p>
+            <div className="mb-12 flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <p>Modo leitura</p>
+              <span aria-hidden="true">·</span>
+              <p>ESC para sair</p>
+              <span aria-hidden="true">·</span>
+              <div className="inline-flex items-center gap-2 text-zinc-500">
+                {ttsState === "loading" ? (
+                  <span
+                    className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-700"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span>{ttsStatusText}</span>
+              </div>
+            </div>
 
             <article
               className="mx-auto max-w-3xl space-y-10 text-[17px] leading-[1.65] text-zinc-800"
