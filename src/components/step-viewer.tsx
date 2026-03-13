@@ -106,7 +106,7 @@ export function StepViewer({
       }}
     >
       <header
-        className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${blurClass}`}
+        className={`rounded-2xl border border-zinc-200 bg-zinc-50/70 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-zinc-100/60 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${blurClass}`}
       >
         <p className="text-xs uppercase tracking-wide text-muted">Etapa</p>
         <h1 className="text-2xl font-semibold">{title}</h1>
@@ -134,7 +134,9 @@ export function StepViewer({
               key={node.id}
               data-node-card="true"
               data-node-card-id={node.id}
-              className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+              className={`rounded-2xl border border-zinc-200 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+                node.content ? "bg-white hover:bg-white" : "bg-zinc-100/60 hover:bg-zinc-100/80"
+              } ${
                 focusMode && activeNodeId && node.id !== activeNodeId
                   ? "scale-[0.995] blur-sm opacity-35"
                   : ""

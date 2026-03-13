@@ -52,7 +52,9 @@ export function PhaseList({
       {phases.map((phase) => (
         <section
           key={phase.id}
-          className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+          className={`rounded-2xl border border-zinc-200 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+            phase.isUnlocked ? "bg-white hover:bg-white" : "bg-zinc-50/70 hover:bg-zinc-100/60"
+          } ${
             focusMode && activePhaseId && phase.id !== activePhaseId
               ? "scale-[0.995] blur-sm opacity-35"
               : ""
@@ -102,7 +104,7 @@ export function PhaseList({
                     return (
                       <li
                         key={step.id}
-                        className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 p-3 transition-all duration-200"
+                        className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-100/80 p-3 transition-all duration-200"
                       >
                         <div>
                           <p className="text-sm font-medium">
@@ -120,7 +122,7 @@ export function PhaseList({
                       <li key={step.id}>
                         <Link
                           href={`/course/${courseId}/step/${step.id}`}
-                          className="block rounded-xl border border-zinc-200 bg-white p-3 text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:text-ink hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
+                          className="block rounded-xl border border-zinc-200 bg-white p-3 text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-white hover:text-ink hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
                         >
                           <p className="text-sm font-medium">
                             {phase.order}.{step.order} {step.title}
@@ -133,7 +135,7 @@ export function PhaseList({
                   return (
                     <li
                       key={step.id}
-                      className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
+                      className="flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-100/60 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-zinc-100/80 hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
                     >
                       <div>
                         <p className="text-sm font-medium">
