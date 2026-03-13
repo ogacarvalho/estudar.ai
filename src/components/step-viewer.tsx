@@ -530,7 +530,7 @@ export function StepViewer({
                       void handleGenerateNodeContent(node.id);
                     }}
                     disabled={loadingNodes || generatingNodeId === node.id}
-                    className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {generatingNodeId === node.id ? "Gerando..." : "Gerar"}
                   </button>
@@ -541,11 +541,27 @@ export function StepViewer({
                       event.stopPropagation();
                       openReadingMode(node);
                     }}
-                    className={`rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition-all duration-300 hover:border-zinc-300 hover:bg-zinc-50 ${
+                    aria-label="Abrir modo leitura"
+                    title="Modo leitura"
+                    className={`rounded-full border border-zinc-200 bg-white p-2 text-zinc-500 transition-all duration-300 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-700 ${
                       readingCtaNodeId === node.id ? "opacity-100" : "pointer-events-none opacity-0"
                     }`}
                   >
-                    Leitura
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <path d="M2 15a3 3 0 0 0 3 3h3a3 3 0 0 0 3-3v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3Z" />
+                      <path d="M13 15a3 3 0 0 0 3 3h3a3 3 0 0 0 3-3v-1a3 3 0 0 0-3-3h-3a3 3 0 0 0-3 3Z" />
+                      <path d="M11 14h2" />
+                    </svg>
                   </button>
                 ) : null}
               </div>
