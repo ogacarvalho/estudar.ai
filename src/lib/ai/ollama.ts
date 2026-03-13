@@ -1,4 +1,9 @@
 import type { AIProvider } from "@/lib/ai/provider";
+import {
+  buildCoursePlanPrompt,
+  buildStepSubstepsPrompt,
+  buildStructuredLessonPrompt
+} from "@/lib/ai/prompt-center";
 import type { CoursePlan, CourseScope, OrderingMode, LessonDepth } from "@/lib/types/course";
 import type { LessonContent } from "@/lib/types/lesson";
 
@@ -45,39 +50,8 @@ export class OllamaProvider implements AIProvider {
     scope: CourseScope;
     target: { minPhases: number; maxPhases: number; minSteps: number; maxSteps: number };
   }): Promise<CoursePlan> {
-    const raw = await callOllama(
-      `
-Gere um plano de curso em JSON valido.
-Formato:
-{
-  "title":"string",
-  "summary":"string",
-  "orderingMode":"foundational|market",
-  "scope":"small|medium|large",
-  "phases":[{
-    "title":"string",
-    "description":"string",
-    "objective":"string",
-    "order":1,
-    "estimatedDepth":"light|normal|deep",
-    "steps":[{"title":"string","description":"string","objective":"string","order":1}]
-  }]
-}
-
-Regras:
-- Scope=${input.scope}
-- Fases entre ${input.target.minPhases} e ${input.target.maxPhases}
-- Etapas por fase entre ${input.target.minSteps} e ${input.target.maxSteps}
-- Nao gerar substeps nesta etapa
-- Sem duplicacoes
-- foundational: progressao pedagogica
-- market: relevancia de mercado
-
-Prompt: ${input.prompt}
-orderingMode: ${input.orderingMode}
-`,
-      this.model
-    );
+    const prompt = buildCoursePlanPrompt(input);
+    const raw = await callOllama(prompt, this.model);
 
     const parsed = extractJson<CoursePlan>(raw);
     return {
@@ -111,29 +85,7 @@ orderingMode: ${input.orderingMode}
       expectedConcepts?: string[];
     }>
   > {
-    const prompt = `
-Gere subetapas para uma unica etapa e retorne apenas JSON valido:
-{
-  "substeps":[{"title":"string","objective":"string","depth":"light|normal|deep","expectedConcepts":["string"]}]
-}
-
-Regras:
-- entre 3 e 6 substeps
-- progressivas
-- um conceito central por substep
-- sem duplicacoes
-
-Contexto:
-Curso=${input.courseTitle}
-Resumo=${input.courseSummary}
-Modo=${input.orderingMode}
-Scope=${input.scope}
-Fase=${input.phaseTitle}
-Objetivo da fase=${input.phaseObjective}
-Etapa=${input.stepTitle}
-Descricao da etapa=${input.stepDescription}
-Objetivo da etapa=${input.stepObjective}
-`;
+    const prompt = buildStepSubstepsPrompt(input);
 
     console.log(`[${this.model}][STEP_SUBSTEPS][INPUT_PROMPT]`);
     console.log(prompt);
@@ -166,40 +118,7 @@ Objetivo da etapa=${input.stepObjective}
     expectedConcepts: string[];
     lessonDepth: LessonDepth;
   }): Promise<{ lesson: LessonContent; raw?: string }> {
-    const prompt = `
-Gere conteudo de aprendizagem para uma unica subetapa e retorne apenas JSON valido:
-{
-  "title":"string",
-  "objective":"string",
-  "blocks":[
-    {"type":"text","title":"string opcional","content":"string"},
-    {"type":"list","title":"string opcional","items":["string"]},
-    {"type":"example","title":"string opcional","content":"string","code":"string opcional"},
-    {"type":"practice","title":"string opcional","instruction":"string"},
-    {"type":"tip","title":"string opcional","content":"string"},
-    {"type":"warning","title":"string opcional","content":"string"}
-  ]
-}
-
-Tipos permitidos: text, list, example, practice, tip, warning
-Regras:
-- minimo 3 blocos
-- maximo 10 blocos
-- pelo menos um text
-- pelo menos um bloco aplicavel (example/practice/tip/warning)
-- clareza + profundidade
-- sempre entregar conteudo rico em detalhes e completo
-- exemplos praticos quando fizer sentido
-
-Contexto:
-Curso=${input.courseTitle}
-Fase=${input.phaseTitle}
-Etapa=${input.stepTitle}
-Subetapa=${input.lessonNodeTitle}
-Objetivo da subetapa=${input.lessonNodeObjective}
-Conceitos esperados=${input.expectedConcepts.join(", ") || "nao informado"}
-Profundidade=${input.lessonDepth}
-`;
+    const prompt = buildStructuredLessonPrompt(input);
 
     console.log(`[${this.model}][STEP_CONTENT][INPUT_PROMPT]`);
     console.log(prompt);

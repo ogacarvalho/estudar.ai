@@ -92,7 +92,17 @@ export function NewCourseInput() {
                 : "border-emerald-200 bg-emerald-200/80 text-emerald-800"
             }`}
           >
-            {loading ? "Gerando..." : "Gerar"}
+            {loading ? (
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
+                  aria-hidden="true"
+                />
+                Gerando...
+              </span>
+            ) : (
+              "Gerar"
+            )}
           </button>
         </div>
       </div>

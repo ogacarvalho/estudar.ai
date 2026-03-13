@@ -2,7 +2,7 @@ import type { AIProviderName, AISelection } from "@/lib/types/course";
 import { validationError } from "@/shared/kernel/http-error-mapper";
 
 function isAIProvider(value: string): value is AIProviderName {
-  return value === "openai" || value === "ollama" || value === "mock";
+  return value === "openai" || value === "ollama";
 }
 
 export function parseGenerateLessonContentInput(body: unknown): { ai?: AISelection } {
@@ -24,7 +24,7 @@ export function parseGenerateLessonContentInput(body: unknown): { ai?: AISelecti
   const modelRaw = aiPayload.model ? String(aiPayload.model).trim() : undefined;
 
   if (providerRaw && !isAIProvider(providerRaw)) {
-    throw validationError("ai.provider deve ser 'openai', 'ollama' ou 'mock'.");
+    throw validationError("ai.provider deve ser 'openai' ou 'ollama'.");
   }
 
   if (modelRaw && modelRaw.length < 2) {

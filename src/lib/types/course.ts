@@ -1,7 +1,7 @@
 export type OrderingMode = "foundational" | "market";
 export type CourseScope = "small" | "medium" | "large";
 export type LessonDepth = "light" | "normal" | "deep";
-export type AIProviderName = "openai" | "ollama" | "mock";
+export type AIProviderName = "openai" | "ollama";
 
 export type AISelection = {
   provider?: AIProviderName;

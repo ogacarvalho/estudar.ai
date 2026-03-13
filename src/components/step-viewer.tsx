@@ -204,7 +204,17 @@ export function StepViewer({
                     disabled={loadingNodes || generatingNodeId === node.id}
                     className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {generatingNodeId === node.id ? "Gerando..." : "Gerar"}
+                    {generatingNodeId === node.id ? (
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
+                          aria-hidden="true"
+                        />
+                        Gerando...
+                      </span>
+                    ) : (
+                      "Gerar"
+                    )}
                   </button>
                 ) : activeNodeId === node.id ? (
                   <button

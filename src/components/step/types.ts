@@ -1,6 +1,6 @@
 import type { LessonContent } from "@/lib/types/lesson";
 
-export type AIProviderName = "openai" | "ollama" | "mock";
+export type AIProviderName = "openai" | "ollama";
 
 export type LessonNodeItem = {
   id: string;
@@ -11,4 +11,3 @@ export type LessonNodeItem = {
   expectedConcepts: string[];
   content: LessonContent | null;
 };
-

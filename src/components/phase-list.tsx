@@ -41,6 +41,9 @@ export function PhaseList({
   const router = useRouter();
   const [activePhaseId, setActivePhaseId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [generatingStepId, setGeneratingStepId] = useState<string | null>(null);
+  const [generatedStepIds, setGeneratedStepIds] = useState<Record<string, boolean>>({});
+  const [error, setError] = useState<string | null>(null);
 
   function togglePhase(phaseId: string) {
     setActivePhaseId((current) => (current === phaseId ? null : phaseId));
@@ -89,6 +92,31 @@ export function PhaseList({
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [activePhaseId, router]);
+
+  async function handleGenerateStepSubsteps(stepId: string) {
+    if (generatingStepId) return;
+
+    setGeneratingStepId(stepId);
+    setError(null);
+
+    try {
+      const response = await fetch(`/api/steps/${stepId}/generate-substeps`, {
+        method: "POST"
+      });
+      const data = (await response.json()) as { error?: string };
+
+      if (!response.ok) {
+        throw new Error(data.error || "Falha ao gerar subetapas.");
+      }
+
+      setGeneratedStepIds((current) => ({ ...current, [stepId]: true }));
+      router.refresh();
+    } catch (generationError) {
+      setError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
+    } finally {
+      setGeneratingStepId(null);
+    }
+  }
 
   return (
     <div ref={containerRef} className="space-y-4">
@@ -142,7 +170,7 @@ export function PhaseList({
               <ul className="mt-4 space-y-2">
                 {phase.steps.map((step) => {
                   const disabled = !phase.isUnlocked;
-                  const hasGeneratedContent = step.lessonNodes.some((node) => Boolean(node.content?.contentJson));
+                  const hasGeneratedSubsteps = step.lessonNodes.length > 0 || Boolean(generatedStepIds[step.id]);
 
                   if (disabled) {
                     return (
@@ -161,7 +189,7 @@ export function PhaseList({
                     );
                   }
 
-                  if (hasGeneratedContent) {
+                  if (hasGeneratedSubsteps) {
                     return (
                       <li key={step.id}>
                         <Link
@@ -187,12 +215,26 @@ export function PhaseList({
                         </p>
                         <p className="text-xs text-muted">Conteudo pendente</p>
                       </div>
-                      <Link
-                        href={`/course/${courseId}/step/${step.id}`}
-                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void handleGenerateStepSubsteps(step.id);
+                        }}
+                        disabled={Boolean(generatingStepId)}
+                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-70"
                       >
-                        Gerar
-                      </Link>
+                        {generatingStepId === step.id ? (
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
+                              aria-hidden="true"
+                            />
+                            Gerando...
+                          </span>
+                        ) : (
+                          "Gerar"
+                        )}
+                      </button>
                     </li>
                   );
                 })}
@@ -201,6 +243,7 @@ export function PhaseList({
           </div>
         </section>
       ))}
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
     </div>
   );
 }
