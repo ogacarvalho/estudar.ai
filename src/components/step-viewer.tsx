@@ -543,7 +543,7 @@ export function StepViewer({
                     }}
                     aria-label="Abrir modo leitura"
                     title="Modo leitura"
-                    className={`rounded-full border border-zinc-200 bg-white p-2 text-zinc-500 transition-all duration-300 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-700 ${
+                    className={`p-1.5 text-zinc-500 transition-[opacity,color] duration-300 hover:text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 ${
                       readingCtaNodeId === node.id ? "opacity-100" : "pointer-events-none opacity-0"
                     }`}
                   >
@@ -555,12 +555,12 @@ export function StepViewer({
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="h-4 w-4"
+                      className="h-8 w-8"
                       aria-hidden="true"
                     >
-                      <path d="M2 15a3 3 0 0 0 3 3h3a3 3 0 0 0 3-3v-1a3 3 0 0 0-3-3H5a3 3 0 0 0-3 3Z" />
-                      <path d="M13 15a3 3 0 0 0 3 3h3a3 3 0 0 0 3-3v-1a3 3 0 0 0-3-3h-3a3 3 0 0 0-3 3Z" />
-                      <path d="M11 14h2" />
+                      <circle cx="6" cy="15" r="4" />
+                      <circle cx="18" cy="15" r="4" />
+                      <line x1="10" y1="15" x2="14" y2="15" />
                     </svg>
                   </button>
                 ) : null}
