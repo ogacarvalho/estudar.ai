@@ -135,29 +135,49 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
         throw new Error(data.error || "Falha ao gerar conteudo da subetapa.");
       }
 
-      setNodes((current) =>
-        current.map((node) =>
-          mergeGeneratedNodeData({
-            node,
-            targetNodeId: nodeId,
-            content: (data.content?.contentJson as LessonContent | null) ?? null,
-            imageAsset: data.imageAsset ?? null
-          })
-        )
-      );
+      const content = (data.content?.contentJson as LessonContent | null) ?? null;
 
       if (data.imagePlan?.shouldGenerate === true) {
-        void requestGenerateAsset(nodeId)
-          .then((payload) => {
-            if (!payload?.asset?.url) {
-              if (payload?.skipped && payload.skipped !== "no_pending_asset") onError(`Imagem nao gerada (${payload.skipped}).`);
-              return;
-            }
-            setNodes((current) => current.map((node) => (node.id === nodeId ? { ...node, imageAsset: payload.asset || null } : node)));
-          })
-          .catch(() => {
-            // Falha silenciosa: imagem e opcional.
-          });
+        try {
+          const payload = await requestGenerateAsset(nodeId);
+          if (!payload?.asset?.url && payload?.skipped && payload.skipped !== "no_pending_asset") {
+            onError(`Imagem nao gerada (${payload.skipped}).`);
+          }
+
+          setNodes((current) =>
+            current.map((node) =>
+              mergeGeneratedNodeData({
+                node,
+                targetNodeId: nodeId,
+                content,
+                imageAsset: payload?.asset ?? null
+              })
+            )
+          );
+        } catch {
+          // Falha de imagem nao bloqueia o conteudo da subetapa.
+          setNodes((current) =>
+            current.map((node) =>
+              mergeGeneratedNodeData({
+                node,
+                targetNodeId: nodeId,
+                content,
+                imageAsset: data.imageAsset ?? null
+              })
+            )
+          );
+        }
+      } else {
+        setNodes((current) =>
+          current.map((node) =>
+            mergeGeneratedNodeData({
+              node,
+              targetNodeId: nodeId,
+              content,
+              imageAsset: data.imageAsset ?? null
+            })
+          )
+        );
       }
     } catch (generationError) {
       onError(messageFromError(generationError));

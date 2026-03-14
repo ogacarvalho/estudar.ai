@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { LessonBlock, LessonContent, LessonImageAsset } from "@/lib/types/lesson";
 
 function BlockTitle({ title }: { title?: string }) {
   if (!title?.trim()) return null;
-  return <h3 className="text-base font-semibold">{title}</h3>;
+  return <h3 className="text-lg font-semibold tracking-tight text-zinc-900">{title}</h3>;
 }
 
 type RichPart =
@@ -66,11 +66,11 @@ function renderRichContent(input: { content: string; textClassName: string; code
 function renderBlock(block: LessonBlock, index: number) {
   if (block.type === "text") {
     return (
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50" key={`block-${index}`}>
+      <section className="rounded-2xl bg-white p-6" key={`block-${index}`}>
         <BlockTitle title={block.title} />
         {renderRichContent({
           content: block.content,
-          textClassName: "text-sm leading-relaxed text-zinc-700",
+          textClassName: "text-[15px] leading-7 text-zinc-800",
           codeClassName: "overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs text-zinc-100"
         })}
       </section>
@@ -79,9 +79,9 @@ function renderBlock(block: LessonBlock, index: number) {
 
   if (block.type === "list") {
     return (
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50" key={`block-${index}`}>
+      <section className="rounded-2xl bg-white p-6" key={`block-${index}`}>
         <BlockTitle title={block.title} />
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-7 text-zinc-800">
           {block.items.map((item, itemIndex) => (
             <li key={`block-${index}-item-${itemIndex}`}>{item}</li>
           ))}
@@ -95,11 +95,11 @@ function renderBlock(block: LessonBlock, index: number) {
     const shouldRenderExtraCode = Boolean(block.code?.trim()) && !contentHasCode;
 
     return (
-      <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 transition-colors duration-200 hover:border-amber-300" key={`block-${index}`}>
+      <section className="rounded-2xl bg-amber-50 p-6" key={`block-${index}`}>
         <BlockTitle title={block.title || "Exemplo"} />
         {renderRichContent({
           content: block.content,
-          textClassName: "text-sm text-amber-900",
+          textClassName: "text-[15px] leading-7 text-amber-900",
           codeClassName: "overflow-x-auto rounded-lg bg-amber-100 p-3 text-xs text-amber-950"
         })}
         {shouldRenderExtraCode ? (
@@ -113,20 +113,20 @@ function renderBlock(block: LessonBlock, index: number) {
 
   if (block.type === "practice") {
     return (
-      <section className="rounded-2xl border border-sky-200 bg-sky-50 p-5 transition-colors duration-200 hover:border-sky-300" key={`block-${index}`}>
+      <section className="rounded-2xl bg-sky-50 p-6" key={`block-${index}`}>
         <BlockTitle title={block.title || "Pratica"} />
-        <p className="mt-2 text-sm text-sky-900">{block.instruction}</p>
+        <p className="mt-3 text-[15px] leading-7 text-sky-900">{block.instruction}</p>
       </section>
     );
   }
 
   if (block.type === "tip") {
     return (
-      <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 transition-colors duration-200 hover:border-emerald-300" key={`block-${index}`}>
+      <section className="rounded-2xl bg-emerald-50 p-6" key={`block-${index}`}>
         <BlockTitle title={block.title || "Dica"} />
         {renderRichContent({
           content: block.content,
-          textClassName: "text-sm text-emerald-900",
+          textClassName: "text-[15px] leading-7 text-emerald-900",
           codeClassName: "overflow-x-auto rounded-lg bg-emerald-100 p-3 text-xs text-emerald-950"
         })}
       </section>
@@ -134,22 +134,64 @@ function renderBlock(block: LessonBlock, index: number) {
   }
 
   return (
-    <section className="rounded-2xl border border-rose-200 bg-rose-50 p-5 transition-colors duration-200 hover:border-rose-300" key={`block-${index}`}>
+    <section className="rounded-2xl bg-rose-50 p-6" key={`block-${index}`}>
       <BlockTitle title={block.title || "Atencao"} />
       {renderRichContent({
         content: block.content,
-        textClassName: "text-sm text-rose-900",
+        textClassName: "text-[15px] leading-7 text-rose-900",
         codeClassName: "overflow-x-auto rounded-lg bg-rose-100 p-3 text-xs text-rose-950"
       })}
     </section>
   );
 }
 
+function renderInlineImage(
+  imageAsset: LessonImageAsset,
+  onExpand: () => void,
+  mode: "hero" | "diagram"
+) {
+  return (
+    <figure className="rounded-2xl bg-white p-3 sm:p-4">
+      <button
+        type="button"
+        onClick={onExpand}
+        className="block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
+        aria-label="Expandir imagem"
+      >
+        <img
+          src={imageAsset.url}
+          alt={imageAsset.altText}
+          width={imageAsset.width}
+          height={imageAsset.height}
+          loading="lazy"
+          className={`mx-auto block w-full rounded-xl object-cover ${
+            mode === "hero" ? "max-h-[460px] sm:max-h-[540px]" : "max-h-[360px] sm:max-h-[420px]"
+          }`}
+        />
+      </button>
+      {imageAsset.caption ? (
+        <figcaption className="px-1 pt-2 text-xs leading-relaxed text-zinc-500">{imageAsset.caption}</figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
 export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent; imageAsset?: LessonImageAsset | null }) {
   const [expandedImage, setExpandedImage] = useState(false);
-  const firstTextBlockIndex = lesson.blocks.findIndex((block) => block.type === "text");
-  const firstTextBlock = firstTextBlockIndex >= 0 ? lesson.blocks[firstTextBlockIndex] : null;
-  const hasInlineImageWithText = Boolean(imageAsset?.url) && firstTextBlockIndex >= 0;
+  const blocks = lesson.blocks;
+  const firstTextBlockIndex = blocks.findIndex((block) => block.type === "text");
+  const firstExampleBlockIndex = blocks.findIndex((block) => block.type === "example");
+  const imageKind = (imageAsset as { kind?: string } | null | undefined)?.kind || "none";
+  const hasImage = Boolean(imageAsset?.url);
+  const isDiagram = imageKind === "diagram";
+
+  const imageAfterBlockIndex = !hasImage
+    ? -2
+    : isDiagram
+      ? (firstExampleBlockIndex >= 0 ? firstExampleBlockIndex : firstTextBlockIndex >= 0 ? firstTextBlockIndex : 0)
+      : firstTextBlockIndex;
+
+  const shouldRenderImageBeforeBlocks = hasImage && (blocks.length === 0 || imageAfterBlockIndex < 0);
 
   useEffect(() => {
     function onKeydown(event: KeyboardEvent) {
@@ -162,54 +204,25 @@ export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent
   }, []);
 
   return (
-    <div className="space-y-4">
-      <header className="rounded-2xl border border-zinc-200 bg-white p-5 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
+      <header className="rounded-2xl bg-white p-6">
         <p className="text-xs uppercase tracking-wide text-muted">Subetapa</p>
-        <h2 className="mt-1 text-2xl font-semibold">{lesson.title}</h2>
-        <p className="mt-3 text-sm text-zinc-700">{lesson.objective}</p>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">{lesson.title}</h2>
+        <p className="mt-3 text-[15px] leading-7 text-zinc-700">{lesson.objective}</p>
       </header>
 
-      {hasInlineImageWithText ? (
-        <section className="rounded-2xl border border-zinc-200 bg-white p-5 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50">
-          <div className="grid gap-5 md:grid-cols-[minmax(220px,320px)_1fr] md:items-start">
-            <figure className="rounded-xl border border-zinc-200 bg-zinc-50 p-2">
-              <button
-                type="button"
-                onClick={() => setExpandedImage(true)}
-                className="block w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
-                aria-label="Expandir imagem"
-              >
-                <img
-                  src={imageAsset!.url}
-                  alt={imageAsset!.altText}
-                  width={imageAsset!.width}
-                  height={imageAsset!.height}
-                  loading="lazy"
-                  className="mx-auto block h-auto max-h-[520px] w-auto max-w-full rounded-lg object-contain"
-                />
-              </button>
-              {imageAsset!.caption ? (
-                <figcaption className="px-1 pt-2 text-xs leading-relaxed text-zinc-500">{imageAsset!.caption}</figcaption>
-              ) : null}
-            </figure>
+      {shouldRenderImageBeforeBlocks && imageAsset
+        ? renderInlineImage(imageAsset, () => setExpandedImage(true), isDiagram ? "diagram" : "hero")
+        : null}
 
-            <div>
-              <BlockTitle title={firstTextBlock?.title} />
-              {firstTextBlock?.type === "text"
-                ? renderRichContent({
-                    content: firstTextBlock.content,
-                    textClassName: "text-sm leading-relaxed text-zinc-700",
-                    codeClassName: "overflow-x-auto rounded-lg bg-zinc-900 p-3 text-xs text-zinc-100"
-                  })
-                : null}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {lesson.blocks
-        .filter((_, index) => index !== firstTextBlockIndex || !hasInlineImageWithText)
-        .map((block, index) => renderBlock(block, index))}
+      {blocks.map((block, index) => (
+        <Fragment key={`block-flow-${index}`}>
+          {renderBlock(block, index)}
+          {hasImage && imageAsset && index === imageAfterBlockIndex
+            ? renderInlineImage(imageAsset, () => setExpandedImage(true), isDiagram ? "diagram" : "hero")
+            : null}
+        </Fragment>
+      ))}
 
       {expandedImage && imageAsset?.url ? (
         <div
