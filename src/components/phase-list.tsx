@@ -110,7 +110,7 @@ export function PhaseList({
       }
 
       setGeneratedStepIds((current) => ({ ...current, [stepId]: true }));
-      router.refresh();
+      router.push(`/course/${courseId}/step/${stepId}`);
     } catch (generationError) {
       setError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
     } finally {

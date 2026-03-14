@@ -35,6 +35,7 @@ export function StepViewer({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [pendingAutoOpenNodeId, setPendingAutoOpenNodeId] = useState<string | null>(null);
   const focusMode = useFocusMode();
 
   const {
@@ -77,6 +78,21 @@ export function StepViewer({
     const frame = requestAnimationFrame(() => setIsMounted(true));
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => {
+    if (!pendingAutoOpenNodeId) return;
+
+    const targetNode = nodes.find((node) => node.id === pendingAutoOpenNodeId);
+    if (targetNode?.content) {
+      setActiveNodeId(pendingAutoOpenNodeId);
+      setPendingAutoOpenNodeId(null);
+      return;
+    }
+
+    if (generatingNodeId !== pendingAutoOpenNodeId) {
+      setPendingAutoOpenNodeId(null);
+    }
+  }, [generatingNodeId, nodes, pendingAutoOpenNodeId, setActiveNodeId]);
 
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
@@ -199,6 +215,7 @@ export function StepViewer({
                     type="button"
                     onClick={(event) => {
                       event.stopPropagation();
+                      setPendingAutoOpenNodeId(node.id);
                       void handleGenerateNodeContent(node.id);
                     }}
                     disabled={loadingNodes || generatingNodeId === node.id}
