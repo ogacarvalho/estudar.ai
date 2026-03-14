@@ -19,11 +19,24 @@ type CourseItem = {
   };
 };
 
-export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
+type CourseLibraryProps = {
+  courses: CourseItem[];
+};
+
+function toProgressMap(courses: CourseItem[]): Record<string, number> {
+  const map: Record<string, number> = {};
+  courses.forEach((course) => {
+    map[course.id] = course.progress.percent;
+  });
+  return map;
+}
+
+export function CourseLibrary({ courses }: CourseLibraryProps) {
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openCourses, setOpenCourses] = useState<Record<string, boolean>>({});
+  const [animatedProgress, setAnimatedProgress] = useState<Record<string, number>>(() => toProgressMap(courses));
   const [focusMode, setFocusMode] = useState(false);
   const [focusReady, setFocusReady] = useState(false);
 
@@ -50,6 +63,20 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
       window.removeEventListener(FOCUS_MODE_EVENT, handleFocusModeEvent as EventListener);
     };
   }, []);
+
+  useEffect(() => {
+    const base: Record<string, number> = {};
+    courses.forEach((course) => {
+      base[course.id] = 0;
+    });
+    setAnimatedProgress(base);
+
+    const timeoutId = window.setTimeout(() => {
+      setAnimatedProgress(toProgressMap(courses));
+    }, 4000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [courses]);
 
   function toggleCourse(courseId: string) {
     setOpenCourses((current) => ({
@@ -103,8 +130,14 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
                 <div className="min-w-0">
                   <h3 className="truncate text-base font-semibold">{course.title}</h3>
                   <p className="mt-2 text-xs text-zinc-600">
-                    {course.progress.percent}% • {course.progress.completedSteps}/{course.progress.totalSteps}
+                    {animatedProgress[course.id] ?? 0}% • {course.progress.completedSteps}/{course.progress.totalSteps}
                   </p>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-[width] duration-[1400ms] ease-out"
+                      style={{ width: `${animatedProgress[course.id] ?? 0}%` }}
+                    />
+                  </div>
                 </div>
                 <span
                   className={`text-sm text-zinc-500 transition-transform duration-300 ${
