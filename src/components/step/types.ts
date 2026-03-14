@@ -12,3 +12,15 @@ export type LessonNodeItem = {
   content: LessonContent | null;
   imageAsset?: LessonImageAsset | null;
 };
+
+export type StepViewerProps = {
+  stepId: string;
+  courseId: string;
+  aiProvider: AIProviderName;
+  aiModel: string;
+  title: string;
+  description: string;
+  lessonNodes: LessonNodeItem[];
+  isCompleted: boolean;
+  isUnlocked: boolean;
+};

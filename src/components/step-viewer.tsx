@@ -1,27 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LessonNodeViewer } from "@/components/lesson/lesson-node-viewer";
+import {
+  STEP_CARD_WIDTH_TRANSITION_CLASS,
+  STEP_NODE_CONTENT_TRANSITION_CLASS,
+  STEP_PREMIUM_EASING_CLASS
+} from "@/components/step/animation.constants";
+import { NodeCardHeader } from "@/components/step/node-card-header";
+import { StepCompletionAction } from "@/components/step/step-completion-action";
+import { useNodeCardCompaction } from "@/components/step/hooks/use-node-card-compaction";
+import { StepHeader } from "@/components/step/step-header";
+import { StepStatusCard } from "@/components/step/step-status-card";
 import { useFocusMode } from "@/components/step/hooks/use-focus-mode";
 import { useReadingModeTts } from "@/components/step/hooks/use-reading-mode-tts";
 import { useStepLearningFlow } from "@/components/step/hooks/use-step-learning-flow";
 import { labelByBlockType } from "@/components/step/reading-utils";
-import type { AIProviderName, LessonNodeItem } from "@/components/step/types";
-
-type Props = {
-  stepId: string;
-  courseId: string;
-  aiProvider: AIProviderName;
-  aiModel: string;
-  title: string;
-  description: string;
-  lessonNodes: LessonNodeItem[];
-  isCompleted: boolean;
-  isUnlocked: boolean;
-};
-
-const ACTIVE_CARD_COMPACT_RESET_MS = 260;
+import type { StepViewerProps } from "@/components/step/types";
 
 export function StepViewer({
   stepId,
@@ -33,13 +29,11 @@ export function StepViewer({
   lessonNodes: initialNodes,
   isCompleted,
   isUnlocked
-}: Props) {
+}: StepViewerProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [pendingAutoOpenNodeId, setPendingAutoOpenNodeId] = useState<string | null>(null);
-  const [compactedNodeId, setCompactedNodeId] = useState<string | null>(null);
-  const compactTimeoutRef = useRef<number | null>(null);
   const focusMode = useFocusMode();
 
   const {
@@ -78,18 +72,23 @@ export function StepViewer({
     onError: setError
   });
 
+  const compactionNodes = useMemo(
+    () =>
+      nodes.map((node) => ({
+        id: node.id,
+        hasContent: Boolean(node.content)
+      })),
+    [nodes]
+  );
+
+  const { compactedNodeId, handleExpandedTransitionEnd } = useNodeCardCompaction({
+    activeNodeId,
+    nodes: compactionNodes
+  });
+
   useEffect(() => {
     const frame = requestAnimationFrame(() => setIsMounted(true));
     return () => cancelAnimationFrame(frame);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (compactTimeoutRef.current !== null) {
-        clearTimeout(compactTimeoutRef.current);
-        compactTimeoutRef.current = null;
-      }
-    };
   }, []);
 
   useEffect(() => {
@@ -106,32 +105,6 @@ export function StepViewer({
       setPendingAutoOpenNodeId(null);
     }
   }, [generatingNodeId, nodes, pendingAutoOpenNodeId, setActiveNodeId]);
-
-  useEffect(() => {
-    if (compactTimeoutRef.current !== null) {
-      clearTimeout(compactTimeoutRef.current);
-      compactTimeoutRef.current = null;
-    }
-
-    if (!activeNodeId) {
-      compactTimeoutRef.current = window.setTimeout(() => {
-        setCompactedNodeId(null);
-        compactTimeoutRef.current = null;
-      }, ACTIVE_CARD_COMPACT_RESET_MS);
-      return;
-    }
-
-    const activeNode = nodes.find((node) => node.id === activeNodeId);
-    if (!activeNode?.content) {
-      compactTimeoutRef.current = window.setTimeout(() => {
-        setCompactedNodeId(null);
-        compactTimeoutRef.current = null;
-      }, ACTIVE_CARD_COMPACT_RESET_MS);
-      return;
-    }
-
-    setCompactedNodeId(null);
-  }, [activeNodeId, nodes]);
 
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
@@ -187,28 +160,20 @@ export function StepViewer({
         setActiveNodeId(null);
       }}
     >
-      <header
-        className={`rounded-2xl border border-zinc-200 bg-white p-5 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50 ${blurClass}`}
-      >
-        <p className="text-xs uppercase tracking-wide text-muted">Etapa</p>
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        <p className="mt-2 text-sm text-muted">{description}</p>
-      </header>
+      <StepHeader title={title} description={description} className={blurClass} />
 
       {!isUnlocked ? (
-        <div
-          className={`rounded-2xl border border-zinc-200 bg-zinc-50 p-5 text-sm text-zinc-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)] ${blurClass}`}
-        >
-          Esta etapa esta bloqueada. Conclua todas as etapas da fase anterior.
-        </div>
+        <StepStatusCard
+          className={blurClass}
+          message="Esta etapa esta bloqueada. Conclua todas as etapas da fase anterior."
+        />
       ) : (
         <section className="space-y-4">
           {loadingNodes ? (
-            <div
-              className={`rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-muted transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)] ${blurClass}`}
-            >
-              Gerando subetapas desta etapa...
-            </div>
+            <StepStatusCard
+              className={`${blurClass} bg-white text-muted`}
+              message="Gerando subetapas desta etapa..."
+            />
           ) : null}
 
           {nodes.map((node) => {
@@ -221,7 +186,7 @@ export function StepViewer({
               key={node.id}
               data-node-card="true"
               data-node-card-id={node.id}
-              className={`w-full rounded-2xl border border-zinc-200 p-5 transition-[max-width,transform,box-shadow,border-color,background-color,opacity,filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+              className={`w-full rounded-2xl border border-zinc-200 p-5 transition-[max-width,transform,box-shadow,border-color,background-color,opacity,filter] ${STEP_CARD_WIDTH_TRANSITION_CLASS} ${STEP_PREMIUM_EASING_CLASS} hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
                 node.content ? "bg-white hover:bg-white" : "bg-zinc-100/60 hover:bg-zinc-100/80"
               } ${
                 focusMode && activeNodeId && node.id !== activeNodeId
@@ -235,99 +200,86 @@ export function StepViewer({
                   : ""
               }`}
             >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    if (!node.content) return;
-                    toggleNode(node.id);
-                  }}
-                  className="min-w-0 flex-1 text-left"
-                  aria-expanded={activeNodeId === node.id}
-                >
-                  <div className="flex items-center gap-2">
-                    <h2 className="truncate text-lg font-semibold">{node.title}</h2>
-                    {node.content ? (
-                      <span
-                        className={`text-sm text-zinc-500 transition-transform duration-300 ${
-                          activeNodeId === node.id ? "rotate-90" : ""
-                        }`}
-                      >
-                        ▸
-                      </span>
-                    ) : null}
-                  </div>
-                </button>
-
-                {!node.content ? (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setPendingAutoOpenNodeId(node.id);
-                      void handleGenerateNodeContent(node.id);
-                    }}
-                    disabled={loadingNodes || generatingNodeId === node.id}
-                    className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {generatingNodeId === node.id ? (
-                      <span className="inline-flex items-center gap-2">
-                        <span
-                          className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
-                          aria-hidden="true"
-                        />
-                        Abrindo...
-                      </span>
-                    ) : (
-                      "Abrir"
-                    )}
-                  </button>
-                ) : activeNodeId === node.id ? (
-                  <div className="flex items-center gap-2">
+              <NodeCardHeader
+                title={node.title}
+                hasContent={Boolean(node.content)}
+                isActive={activeNodeId === node.id}
+                onToggle={(event) => {
+                  event.stopPropagation();
+                  if (!node.content) return;
+                  toggleNode(node.id);
+                }}
+                action={
+                  !node.content ? (
                     <button
                       type="button"
                       onClick={(event) => {
                         event.stopPropagation();
-                        openReadingMode(node);
+                        setPendingAutoOpenNodeId(node.id);
+                        void handleGenerateNodeContent(node.id);
                       }}
-                      aria-label="Abrir modo leitura"
-                      title="Modo leitura"
-                      className={`p-1.5 text-zinc-500 transition-[opacity,color] duration-300 hover:text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 ${
-                        readingCtaNodeId === node.id ? "opacity-100" : "pointer-events-none opacity-0"
-                      }`}
+                      disabled={loadingNodes || generatingNodeId === node.id}
+                      className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="h-8 w-8"
-                        aria-hidden="true"
-                      >
-                        <circle cx="6" cy="15" r="4" />
-                        <circle cx="18" cy="15" r="4" />
-                        <line x1="10" y1="15" x2="14" y2="15" />
-                      </svg>
+                      {generatingNodeId === node.id ? (
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
+                            aria-hidden="true"
+                          />
+                          Abrindo...
+                        </span>
+                      ) : (
+                        "Abrir"
+                      )}
                     </button>
-                  </div>
-                ) : null}
-              </div>
+                  ) : activeNodeId === node.id ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openReadingMode(node);
+                        }}
+                        aria-label="Abrir modo leitura"
+                        title="Modo leitura"
+                        className={`p-1.5 text-zinc-500 transition-[opacity,color] duration-300 hover:text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 ${
+                          readingCtaNodeId === node.id ? "opacity-100" : "pointer-events-none opacity-0"
+                        }`}
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-8 w-8"
+                          aria-hidden="true"
+                        >
+                          <circle cx="6" cy="15" r="4" />
+                          <circle cx="18" cy="15" r="4" />
+                          <line x1="10" y1="15" x2="14" y2="15" />
+                        </svg>
+                      </button>
+                    </div>
+                  ) : null
+                }
+              />
 
               <div
-                className={`grid overflow-hidden transition-[grid-template-rows,opacity,margin,transform] duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                className={`grid overflow-hidden transition-[grid-template-rows,opacity,margin,transform] ${STEP_NODE_CONTENT_TRANSITION_CLASS} ${STEP_PREMIUM_EASING_CLASS} ${
                   activeNodeId === node.id
                     ? "mt-4 grid-rows-[1fr] translate-y-0 opacity-100"
                     : "grid-rows-[0fr] -translate-y-1 opacity-0"
                 }`}
                 onTransitionEnd={(event) => {
-                  if (event.propertyName !== "grid-template-rows") return;
-                  if (activeNodeId !== node.id) return;
-                  if (!node.content) return;
-                  setCompactedNodeId(node.id);
+                  handleExpandedTransitionEnd({
+                    event,
+                    nodeId: node.id,
+                    hasContent: Boolean(node.content)
+                  });
                 }}
               >
                 <div className="min-h-0 overflow-hidden">
@@ -342,16 +294,12 @@ export function StepViewer({
           )})}
 
           {allNodesHaveContent ? (
-            <div className={`flex items-center justify-center ${blurClass}`}>
-              <button
-                type="button"
-                onClick={handleComplete}
-                disabled={loadingNodes || completing || isCompleted}
-                className="rounded-xl bg-accent px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isCompleted ? "Etapa concluida" : completing ? "Concluindo..." : "Marcar como concluida"}
-              </button>
-            </div>
+            <StepCompletionAction
+              className={blurClass}
+              onComplete={handleComplete}
+              disabled={loadingNodes || completing || isCompleted}
+              label={isCompleted ? "Etapa concluida" : completing ? "Concluindo..." : "Marcar como concluida"}
+            />
           ) : null}
         </section>
       )}
