@@ -28,7 +28,6 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
   const [nodes, setNodes] = useState<LessonNodeItem[]>(input.initialNodes);
   const [loadingNodes, setLoadingNodes] = useState(false);
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
-  const [generatingAssetNodeId, setGeneratingAssetNodeId] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
 
   const allNodesHaveContent = useMemo(
@@ -167,28 +166,6 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
     }
   }
 
-  async function handleGenerateNodeAsset(nodeId: string) {
-    if (loadingNodes || generatingAssetNodeId === nodeId) return;
-    setGeneratingAssetNodeId(nodeId);
-    onError(null);
-
-    try {
-      const data = await requestGenerateAsset(nodeId);
-      if (!data.asset?.url) {
-        if (data.skipped) {
-          throw new Error(`Imagem nao gerada (${data.skipped}).`);
-        }
-        throw new Error("Imagem nao gerada.");
-      }
-
-      setNodes((current) => current.map((node) => (node.id === nodeId ? { ...node, imageAsset: data.asset || null } : node)));
-    } catch (assetError) {
-      onError(messageFromError(assetError));
-    } finally {
-      setGeneratingAssetNodeId(null);
-    }
-  }
-
   async function handleComplete() {
     if (loadingNodes || completing || isCompleted || !allNodesHaveContent) return;
     setCompleting(true);
@@ -214,11 +191,9 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
     nodes,
     loadingNodes,
     generatingNodeId,
-    generatingAssetNodeId,
     completing,
     allNodesHaveContent,
     handleGenerateNodeContent,
-    handleGenerateNodeAsset,
     handleComplete
   };
 }

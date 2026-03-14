@@ -41,11 +41,9 @@ export function StepViewer({
     nodes,
     loadingNodes,
     generatingNodeId,
-    generatingAssetNodeId,
     completing,
     allNodesHaveContent,
     handleGenerateNodeContent,
-    handleGenerateNodeAsset,
     handleComplete
   } = useStepLearningFlow({
     stepId,
@@ -212,28 +210,14 @@ export function StepViewer({
                           className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
                           aria-hidden="true"
                         />
-                        Gerando...
+                        Abrindo...
                       </span>
                     ) : (
-                      "Gerar"
+                      "Abrir"
                     )}
                   </button>
                 ) : activeNodeId === node.id ? (
                   <div className="flex items-center gap-2">
-                    {!node.imageAsset ? (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          void handleGenerateNodeAsset(node.id);
-                        }}
-                        disabled={generatingAssetNodeId === node.id}
-                        className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 transition-colors duration-200 hover:border-sky-500 hover:bg-sky-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {generatingAssetNodeId === node.id ? "Gerando imagem..." : "Gerar imagem"}
-                      </button>
-                    ) : null}
-
                     <button
                       type="button"
                       onClick={(event) => {
