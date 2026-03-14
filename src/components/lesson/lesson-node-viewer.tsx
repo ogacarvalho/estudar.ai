@@ -147,7 +147,6 @@ function renderBlock(block: LessonBlock, index: number) {
 
 function renderInlineImage(
   imageAsset: LessonImageAsset,
-  mode: "hero" | "diagram",
   expanded: boolean,
   onToggle: () => void,
   containerRef: RefObject<HTMLElement | null>
@@ -167,11 +166,7 @@ function renderInlineImage(
           height={imageAsset.height}
           loading="lazy"
           className={`mx-auto block w-full rounded-xl object-cover transition-[max-height,transform] duration-300 ease-out ${
-            expanded
-              ? "max-h-[86vh] sm:max-h-[88vh]"
-              : mode === "hero"
-                ? "max-h-[460px] sm:max-h-[540px]"
-                : "max-h-[360px] sm:max-h-[420px]"
+            expanded ? "max-h-[86vh] sm:max-h-[88vh]" : "max-h-[460px] sm:max-h-[540px]"
           }`}
         />
       </button>
@@ -187,16 +182,11 @@ export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent
   const imageContainerRef = useRef<HTMLElement | null>(null);
   const blocks = lesson.blocks;
   const firstTextBlockIndex = blocks.findIndex((block) => block.type === "text");
-  const firstExampleBlockIndex = blocks.findIndex((block) => block.type === "example");
-  const imageKind = (imageAsset as { kind?: string } | null | undefined)?.kind || "none";
   const hasImage = Boolean(imageAsset?.url);
-  const isDiagram = imageKind === "diagram";
 
   const imageAfterBlockIndex = !hasImage
     ? -2
-    : isDiagram
-      ? (firstExampleBlockIndex >= 0 ? firstExampleBlockIndex : firstTextBlockIndex >= 0 ? firstTextBlockIndex : 0)
-      : firstTextBlockIndex;
+    : firstTextBlockIndex;
 
   const shouldRenderImageBeforeBlocks = hasImage && (blocks.length === 0 || imageAfterBlockIndex < 0);
 
@@ -235,7 +225,6 @@ export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent
       {shouldRenderImageBeforeBlocks && imageAsset
         ? renderInlineImage(
             imageAsset,
-            isDiagram ? "diagram" : "hero",
             expandedImage,
             () => setExpandedImage((current) => !current),
             imageContainerRef
@@ -248,7 +237,6 @@ export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent
           {hasImage && imageAsset && index === imageAfterBlockIndex
             ? renderInlineImage(
                 imageAsset,
-                isDiagram ? "diagram" : "hero",
                 expandedImage,
                 () => setExpandedImage((current) => !current),
                 imageContainerRef

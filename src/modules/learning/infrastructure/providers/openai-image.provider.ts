@@ -1,4 +1,4 @@
-import { DEFAULT_IMAGE_GENERATION_CONFIG } from "@/lib/ai/image-config";
+import { DEFAULT_IMAGE_GENERATION_CONFIG, resolveImageSizeFromDimensions } from "@/lib/ai/image-config";
 import { logAiDebug } from "@/lib/ai/ai-logger";
 import type {
   ImageGenerationInput,
@@ -12,6 +12,27 @@ type ImageApiResponse = {
     url?: string;
   }>;
 };
+const OPENAI_IMAGES_API_URL = "https://api.openai.com/v1/images/generations";
+
+function defaultMimeType(): string {
+  return `image/${DEFAULT_IMAGE_GENERATION_CONFIG.outputFormat}`;
+}
+
+function resolveGenerationSize(input: { width: number; height: number }) {
+  return resolveImageSizeFromDimensions({
+    width: input.width,
+    height: input.height,
+    fallback: DEFAULT_IMAGE_GENERATION_CONFIG.size
+  });
+}
+
+function parseImageApiResponse(rawOutput: string): ImageApiResponse {
+  try {
+    return JSON.parse(rawOutput) as ImageApiResponse;
+  } catch {
+    throw new Error("OpenAI image retornou JSON invalido.");
+  }
+}
 
 function isTechnicalTheme(prompt: string): boolean {
   const normalized = prompt
@@ -94,7 +115,7 @@ export class OpenAIImageProvider implements ImageGenerationPort {
       model: input.model,
       prompt: buildImagePrompt({ prompt: input.prompt, kind: input.kind }),
       quality: input.quality,
-      size: DEFAULT_IMAGE_GENERATION_CONFIG.size,
+      size: resolveGenerationSize({ width: input.width, height: input.height }),
       output_format: DEFAULT_IMAGE_GENERATION_CONFIG.outputFormat,
       n: 1
     };
@@ -104,7 +125,7 @@ export class OpenAIImageProvider implements ImageGenerationPort {
       payload: imagesPayload
     });
 
-    const response = await fetch("https://api.openai.com/v1/images/generations", {
+    const response = await fetch(OPENAI_IMAGES_API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -126,7 +147,7 @@ export class OpenAIImageProvider implements ImageGenerationPort {
     }
 
     const rawOutput = await response.text();
-    const payload = JSON.parse(rawOutput) as ImageApiResponse;
+    const payload = parseImageApiResponse(rawOutput);
     const first = payload.data?.[0];
     logAiDebug("IMAGE_GENERATION.IMAGES_API.OUTPUT_TREATED", {
       model: input.model,
@@ -144,10 +165,10 @@ export class OpenAIImageProvider implements ImageGenerationPort {
       logAiDebug("IMAGE_GENERATION.OUTPUT_TREATED_FINAL", {
         model: input.model,
         source: "images_api_base64",
-        mimeType: `image/${DEFAULT_IMAGE_GENERATION_CONFIG.outputFormat}`,
+        mimeType: defaultMimeType(),
         bytes: bytes.byteLength
       });
-      return { bytes, mimeType: `image/${DEFAULT_IMAGE_GENERATION_CONFIG.outputFormat}` };
+      return { bytes, mimeType: defaultMimeType() };
     }
 
     if (first.url) {
@@ -156,7 +177,7 @@ export class OpenAIImageProvider implements ImageGenerationPort {
         throw new Error("Falha ao baixar imagem gerada.");
       }
       const arrayBuffer = await download.arrayBuffer();
-      const mimeType = download.headers.get("content-type") || `image/${DEFAULT_IMAGE_GENERATION_CONFIG.outputFormat}`;
+      const mimeType = download.headers.get("content-type") || defaultMimeType();
       logAiDebug("IMAGE_GENERATION.OUTPUT_TREATED_FINAL", {
         model: input.model,
         source: "images_api_url_download",

@@ -3,6 +3,7 @@ import type { LessonImageAsset } from "@/lib/types/lesson";
 import type { AssetStoragePort } from "@/modules/learning/application/ports/asset-storage.port";
 import type { ImageGenerationPort } from "@/modules/learning/application/ports/image-generation.port";
 import type { LessonAssetRepositoryPort } from "@/modules/learning/application/ports/lesson-asset-repository.port";
+import { IMAGE_ASSET_SKIP_REASONS } from "@/modules/learning/domain/constants/image-asset.constants";
 import { LEARNING_ERROR_CODES } from "@/modules/learning/domain/errors/learning-error-codes";
 import { decideImageGeneration } from "@/modules/learning/domain/policies/image-generation.policy";
 import { AppError } from "@/shared/kernel/app-error";
@@ -11,6 +12,10 @@ type Input = {
   lessonNodeId: string;
   assetId?: string;
 };
+
+function resolveProviderQuality(_quality: string): "low" {
+  return "low";
+}
 
 export class GenerateLessonAssetsUseCase {
   constructor(
@@ -34,7 +39,7 @@ export class GenerateLessonAssetsUseCase {
       : await this.repository.findNextPendingOrFailedByLessonNodeId(input.lessonNodeId);
 
     if (!candidate || candidate.lessonNodeId !== input.lessonNodeId) {
-      return { asset: null, skipped: "no_pending_asset" };
+      return { asset: null, skipped: IMAGE_ASSET_SKIP_REASONS.NO_PENDING_ASSET };
     }
 
     if (candidate.status === "succeeded" && candidate.url) {
@@ -78,7 +83,7 @@ export class GenerateLessonAssetsUseCase {
         prompt: candidate.prompt,
         kind: decision.kind,
         model: candidate.model,
-        quality: candidate.quality === "medium" ? "medium" : "low",
+        quality: resolveProviderQuality(candidate.quality),
         width: candidate.width,
         height: candidate.height
       });
@@ -109,7 +114,7 @@ export class GenerateLessonAssetsUseCase {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Erro ao gerar imagem.";
       await this.repository.markFailed(candidate.id, message);
-      return { asset: null, skipped: "provider_or_storage_failure" };
+      return { asset: null, skipped: IMAGE_ASSET_SKIP_REASONS.PROVIDER_OR_STORAGE_FAILURE };
     }
   }
 }

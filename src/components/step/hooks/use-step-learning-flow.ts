@@ -23,6 +23,10 @@ function messageFromError(error: unknown): string {
   return error instanceof Error ? error.message : UNEXPECTED_ERROR;
 }
 
+function logOptionalImageFailure(input: { nodeId: string; reason: string }) {
+  console.warn(`[optional-image] node=${input.nodeId} reason=${input.reason}`);
+}
+
 export function useStepLearningFlow(input: UseStepLearningFlowInput) {
   const router = useRouter();
   const [nodes, setNodes] = useState<LessonNodeItem[]>(input.initialNodes);
@@ -140,8 +144,8 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
       if (data.imagePlan?.shouldGenerate === true) {
         try {
           const payload = await requestGenerateAsset(nodeId);
-          if (!payload?.asset?.url && payload?.skipped && payload.skipped !== "no_pending_asset") {
-            onError(`Imagem nao gerada (${payload.skipped}).`);
+          if (!payload?.asset?.url && payload?.skipped) {
+            logOptionalImageFailure({ nodeId, reason: payload.skipped });
           }
 
           setNodes((current) =>
@@ -154,7 +158,8 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
               })
             )
           );
-        } catch {
+        } catch (assetError) {
+          logOptionalImageFailure({ nodeId, reason: messageFromError(assetError) });
           // Falha de imagem nao bloqueia o conteudo da subetapa.
           setNodes((current) =>
             current.map((node) =>

@@ -6,6 +6,7 @@ import type {
   LessonNodeForAssetGeneration,
   PersistableImagePlan
 } from "@/modules/learning/application/ports/lesson-asset-repository.port";
+import { IMAGE_ASSET_STATUSES_COUNTED_FOR_LIMIT } from "@/modules/learning/domain/constants/image-asset.constants";
 import { prisma } from "@/shared/infra/prisma/client";
 
 function hashPrompt(input: {
@@ -154,6 +155,32 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
     if (!node) return null;
 
     return { id: node.id };
+  }
+
+  async countQueuedOrGeneratedByLessonNodeId(lessonNodeId: string): Promise<number> {
+    return prisma.lessonAsset.count({
+      where: {
+        lessonNodeId,
+        type: "image",
+        status: { in: [...IMAGE_ASSET_STATUSES_COUNTED_FOR_LIMIT] }
+      }
+    });
+  }
+
+  async countQueuedOrGeneratedByCourseId(courseId: string): Promise<number> {
+    return prisma.lessonAsset.count({
+      where: {
+        type: "image",
+        status: { in: [...IMAGE_ASSET_STATUSES_COUNTED_FOR_LIMIT] },
+        lessonNode: {
+          step: {
+            phase: {
+              courseId
+            }
+          }
+        }
+      }
+    });
   }
 
   async tryStartProcessing(assetId: string): Promise<boolean> {

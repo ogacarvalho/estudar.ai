@@ -4,7 +4,7 @@ export type ImageGenerationInput = {
   prompt: string;
   kind: Exclude<LessonImageKind, "none">;
   model: string;
-  quality: "low" | "medium";
+  quality: "low";
   width: number;
   height: number;
 };

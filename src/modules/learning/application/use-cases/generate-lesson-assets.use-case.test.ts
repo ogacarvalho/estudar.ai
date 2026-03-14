@@ -7,6 +7,7 @@ import type {
   LessonAssetRepositoryPort,
   LessonNodeForAssetGeneration
 } from "@/modules/learning/application/ports/lesson-asset-repository.port";
+import { IMAGE_ASSET_SKIP_REASONS } from "@/modules/learning/domain/constants/image-asset.constants";
 import { AppError } from "@/shared/kernel/app-error";
 
 function makeNode(): LessonNodeForAssetGeneration {
@@ -45,6 +46,8 @@ function makeRepository(overrides?: Partial<LessonAssetRepositoryPort>): LessonA
     findNextPendingOrFailedByLessonNodeId: async () => null,
     findById: async () => null,
     findLessonNodeForAssetGeneration: async () => makeNode(),
+    countQueuedOrGeneratedByLessonNodeId: async () => 0,
+    countQueuedOrGeneratedByCourseId: async () => 0,
     tryStartProcessing: async () => true,
     markSucceeded: async () => makeAsset("succeeded"),
     markFailed: async () => {},
@@ -96,7 +99,7 @@ describe("GenerateLessonAssetsUseCase", () => {
     const result = await useCase.execute({ lessonNodeId: "node-1" });
 
     expect(result.asset).toBeNull();
-    expect(result.skipped).toBe("provider_or_storage_failure");
+    expect(result.skipped).toBe(IMAGE_ASSET_SKIP_REASONS.PROVIDER_OR_STORAGE_FAILURE);
     expect(failedCalled).toBe(true);
   });
 

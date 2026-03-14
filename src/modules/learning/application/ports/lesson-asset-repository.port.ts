@@ -48,6 +48,8 @@ export interface LessonAssetRepositoryPort {
   findNextPendingOrFailedByLessonNodeId(lessonNodeId: string): Promise<LessonAssetRecord | null>;
   findById(assetId: string): Promise<LessonAssetRecord | null>;
   findLessonNodeForAssetGeneration(lessonNodeId: string): Promise<LessonNodeForAssetGeneration | null>;
+  countQueuedOrGeneratedByLessonNodeId(lessonNodeId: string): Promise<number>;
+  countQueuedOrGeneratedByCourseId(courseId: string): Promise<number>;
   tryStartProcessing(assetId: string): Promise<boolean>;
   markSucceeded(input: {
     assetId: string;

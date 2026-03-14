@@ -34,6 +34,17 @@ function withImagePlanFallback(plan: LessonImagePlan, lesson: LessonContent): Le
   };
 }
 
+function disabledImagePlan(plan: LessonImagePlan): LessonImagePlan {
+  return {
+    ...plan,
+    shouldGenerate: false,
+    kind: "none",
+    prompt: "",
+    altText: "",
+    caption: null
+  };
+}
+
 function toImageAsset(
   input: {
     id: string;
@@ -162,7 +173,14 @@ export class GenerateLessonContentUseCase {
         raw: generated.raw
       });
 
-      if (this.lessonAssetRepository && imagePlan.shouldGenerate && imagePlan.kind !== "none") {
+      let responseImagePlan = imagePlan;
+      const shouldQueueAsset = await this.canQueueImageAsset({
+        imagePlan,
+        lessonNodeId: node.id,
+        courseId: node.step.phase.course.id
+      });
+
+      if (this.lessonAssetRepository && shouldQueueAsset) {
         await this.lessonAssetRepository.upsertPendingFromPlan({
           lessonNodeId: node.id,
           plan: imagePlan,
@@ -171,6 +189,8 @@ export class GenerateLessonContentUseCase {
           width: DEFAULT_IMAGE_GENERATION_CONFIG.width,
           height: DEFAULT_IMAGE_GENERATION_CONFIG.height
         });
+      } else if (imagePlan.shouldGenerate) {
+        responseImagePlan = disabledImagePlan(imagePlan);
       }
 
       await this.repository.markLessonContentGenerationSucceeded(node.id);
@@ -178,11 +198,32 @@ export class GenerateLessonContentUseCase {
       const latestAsset = this.lessonAssetRepository
         ? await this.lessonAssetRepository.findLatestSucceededByLessonNodeId(node.id)
         : null;
-      return { content, imagePlan, imageAsset: toImageAsset(latestAsset) };
+      return { content, imagePlan: responseImagePlan, imageAsset: toImageAsset(latestAsset) };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Erro ao gerar conteudo.";
       await this.repository.markLessonContentGenerationFailed(node.id, message);
       throw error;
     }
+  }
+
+  private async canQueueImageAsset(input: {
+    imagePlan: LessonImagePlan;
+    lessonNodeId: string;
+    courseId: string;
+  }): Promise<boolean> {
+    if (!this.lessonAssetRepository) return false;
+    if (!input.imagePlan.shouldGenerate || input.imagePlan.kind === "none") return false;
+
+    const lessonNodeCount = await this.lessonAssetRepository.countQueuedOrGeneratedByLessonNodeId(input.lessonNodeId);
+    if (lessonNodeCount >= DEFAULT_IMAGE_GENERATION_CONFIG.maxImagesPerLessonNode) {
+      return false;
+    }
+
+    const courseCount = await this.lessonAssetRepository.countQueuedOrGeneratedByCourseId(input.courseId);
+    if (courseCount >= DEFAULT_IMAGE_GENERATION_CONFIG.maxImagesPerCourse) {
+      return false;
+    }
+
+    return true;
   }
 }
