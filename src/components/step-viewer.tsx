@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LessonNodeViewer } from "@/components/lesson/lesson-node-viewer";
 import { useFocusMode } from "@/components/step/hooks/use-focus-mode";
@@ -21,6 +21,8 @@ type Props = {
   isUnlocked: boolean;
 };
 
+const ACTIVE_CARD_COMPACT_RESET_MS = 260;
+
 export function StepViewer({
   stepId,
   courseId,
@@ -36,6 +38,8 @@ export function StepViewer({
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [pendingAutoOpenNodeId, setPendingAutoOpenNodeId] = useState<string | null>(null);
+  const [compactedNodeId, setCompactedNodeId] = useState<string | null>(null);
+  const compactTimeoutRef = useRef<number | null>(null);
   const focusMode = useFocusMode();
 
   const {
@@ -80,6 +84,15 @@ export function StepViewer({
   }, []);
 
   useEffect(() => {
+    return () => {
+      if (compactTimeoutRef.current !== null) {
+        clearTimeout(compactTimeoutRef.current);
+        compactTimeoutRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (!pendingAutoOpenNodeId) return;
 
     const targetNode = nodes.find((node) => node.id === pendingAutoOpenNodeId);
@@ -93,6 +106,32 @@ export function StepViewer({
       setPendingAutoOpenNodeId(null);
     }
   }, [generatingNodeId, nodes, pendingAutoOpenNodeId, setActiveNodeId]);
+
+  useEffect(() => {
+    if (compactTimeoutRef.current !== null) {
+      clearTimeout(compactTimeoutRef.current);
+      compactTimeoutRef.current = null;
+    }
+
+    if (!activeNodeId) {
+      compactTimeoutRef.current = window.setTimeout(() => {
+        setCompactedNodeId(null);
+        compactTimeoutRef.current = null;
+      }, ACTIVE_CARD_COMPACT_RESET_MS);
+      return;
+    }
+
+    const activeNode = nodes.find((node) => node.id === activeNodeId);
+    if (!activeNode?.content) {
+      compactTimeoutRef.current = window.setTimeout(() => {
+        setCompactedNodeId(null);
+        compactTimeoutRef.current = null;
+      }, ACTIVE_CARD_COMPACT_RESET_MS);
+      return;
+    }
+
+    setCompactedNodeId(null);
+  }, [activeNodeId, nodes]);
 
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
@@ -172,16 +211,27 @@ export function StepViewer({
             </div>
           ) : null}
 
-          {nodes.map((node) => (
+          {nodes.map((node) => {
+            const isActiveNode = activeNodeId === node.id;
+            const shouldCompactCard = isActiveNode && compactedNodeId === node.id && Boolean(node.content);
+            const shouldAnimateCardWidth = isActiveNode && Boolean(node.content);
+
+            return (
             <article
               key={node.id}
               data-node-card="true"
               data-node-card-id={node.id}
-              className={`rounded-2xl border border-zinc-200 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
+              className={`w-full rounded-2xl border border-zinc-200 p-5 transition-[max-width,transform,box-shadow,border-color,background-color,opacity,filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)] ${
                 node.content ? "bg-white hover:bg-white" : "bg-zinc-100/60 hover:bg-zinc-100/80"
               } ${
                 focusMode && activeNodeId && node.id !== activeNodeId
                   ? "scale-[0.995] blur-sm opacity-35"
+                  : ""
+              } ${
+                shouldAnimateCardWidth
+                  ? shouldCompactCard
+                    ? "mx-auto max-w-[66.5rem]"
+                    : "mx-auto max-w-[120rem]"
                   : ""
               }`}
             >
@@ -268,9 +318,17 @@ export function StepViewer({
               </div>
 
               <div
-                className={`grid overflow-hidden transition-all duration-300 ease-out ${
-                  activeNodeId === node.id ? "mt-4 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                className={`grid overflow-hidden transition-[grid-template-rows,opacity,margin,transform] duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  activeNodeId === node.id
+                    ? "mt-4 grid-rows-[1fr] translate-y-0 opacity-100"
+                    : "grid-rows-[0fr] -translate-y-1 opacity-0"
                 }`}
+                onTransitionEnd={(event) => {
+                  if (event.propertyName !== "grid-template-rows") return;
+                  if (activeNodeId !== node.id) return;
+                  if (!node.content) return;
+                  setCompactedNodeId(node.id);
+                }}
               >
                 <div className="min-h-0 overflow-hidden">
                   {node.content ? (
@@ -281,7 +339,7 @@ export function StepViewer({
                 </div>
               </div>
             </article>
-          ))}
+          )})}
 
           {allNodesHaveContent ? (
             <div className={`flex items-center justify-center ${blurClass}`}>

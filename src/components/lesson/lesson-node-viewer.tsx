@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useState } from "react";
 import type { LessonBlock, LessonContent, LessonImageAsset } from "@/lib/types/lesson";
 
 function BlockTitle({ title }: { title?: string }) {
@@ -148,16 +148,16 @@ function renderBlock(block: LessonBlock, index: number) {
 function renderInlineImage(
   imageAsset: LessonImageAsset,
   expanded: boolean,
-  onHoverStart: () => void,
-  onHoverEnd: () => void
+  onToggle: () => void
 ) {
   return (
-    <figure
-      className="rounded-2xl bg-white p-3 sm:p-4"
-      onMouseEnter={onHoverStart}
-      onMouseLeave={onHoverEnd}
-    >
-      <div className="block w-full rounded-xl text-left">
+    <figure className="rounded-2xl bg-white p-3 sm:p-4">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300"
+        aria-label={expanded ? "Recolher imagem" : "Expandir imagem"}
+      >
         <img
           src={imageAsset.url}
           alt={imageAsset.altText}
@@ -168,7 +168,7 @@ function renderInlineImage(
             expanded ? "max-h-[86vh] sm:max-h-[88vh]" : "max-h-[460px] sm:max-h-[540px]"
           }`}
         />
-      </div>
+      </button>
       {imageAsset.caption ? (
         <figcaption className="px-1 pt-2 text-xs leading-relaxed text-zinc-500">{imageAsset.caption}</figcaption>
       ) : null}
@@ -178,7 +178,6 @@ function renderInlineImage(
 
 export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent; imageAsset?: LessonImageAsset | null }) {
   const [expandedImage, setExpandedImage] = useState(false);
-  const hoverTimeoutRef = useRef<number | null>(null);
   const blocks = lesson.blocks;
   const firstTextBlockIndex = blocks.findIndex((block) => block.type === "text");
   const hasImage = Boolean(imageAsset?.url);
@@ -188,34 +187,6 @@ export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent
     : firstTextBlockIndex;
 
   const shouldRenderImageBeforeBlocks = hasImage && (blocks.length === 0 || imageAfterBlockIndex < 0);
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimeoutRef.current !== null) {
-        clearTimeout(hoverTimeoutRef.current);
-        hoverTimeoutRef.current = null;
-      }
-    };
-  }, []);
-
-  function handleImageHoverStart() {
-    if (hoverTimeoutRef.current !== null) {
-      clearTimeout(hoverTimeoutRef.current);
-    }
-
-    hoverTimeoutRef.current = window.setTimeout(() => {
-      setExpandedImage(true);
-      hoverTimeoutRef.current = null;
-    }, 300);
-  }
-
-  function handleImageHoverEnd() {
-    if (hoverTimeoutRef.current !== null) {
-      clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
-    }
-    setExpandedImage(false);
-  }
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
@@ -229,8 +200,7 @@ export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent
         ? renderInlineImage(
             imageAsset,
             expandedImage,
-            handleImageHoverStart,
-            handleImageHoverEnd
+            () => setExpandedImage((current) => !current)
           )
         : null}
 
@@ -241,8 +211,7 @@ export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent
             ? renderInlineImage(
                 imageAsset,
                 expandedImage,
-                handleImageHoverStart,
-                handleImageHoverEnd
+                () => setExpandedImage((current) => !current)
               )
             : null}
         </Fragment>
