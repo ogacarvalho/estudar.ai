@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { LessonContent } from "@/lib/types/lesson";
+import type { LessonContent, LessonImageAsset } from "@/lib/types/lesson";
 import type { AIProviderName, LessonNodeItem } from "@/components/step/types";
+import { mergeGeneratedNodeData } from "@/components/step/hooks/step-learning-flow.mapper";
 
 type UseStepLearningFlowInput = {
   stepId: string;
@@ -16,11 +17,18 @@ type UseStepLearningFlowInput = {
   onError: (message: string | null) => void;
 };
 
+const UNEXPECTED_ERROR = "Erro inesperado.";
+
+function messageFromError(error: unknown): string {
+  return error instanceof Error ? error.message : UNEXPECTED_ERROR;
+}
+
 export function useStepLearningFlow(input: UseStepLearningFlowInput) {
   const router = useRouter();
   const [nodes, setNodes] = useState<LessonNodeItem[]>(input.initialNodes);
   const [loadingNodes, setLoadingNodes] = useState(false);
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
+  const [generatingAssetNodeId, setGeneratingAssetNodeId] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
 
   const allNodesHaveContent = useMemo(
@@ -37,6 +45,19 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
     isUnlocked,
     onError
   } = input;
+
+  async function requestGenerateAsset(nodeId: string): Promise<{ asset?: LessonImageAsset; skipped?: string; error?: string }> {
+    const response = await fetch(`/api/lesson-nodes/${nodeId}/generate-asset`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({})
+    });
+    const data = (await response.json()) as { asset?: LessonImageAsset; skipped?: string; error?: string };
+    if (!response.ok) {
+      throw new Error(data.error || "Falha ao gerar imagem.");
+    }
+    return data;
+  }
 
   useEffect(() => {
     async function ensureLessonNodes() {
@@ -59,6 +80,7 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
             depth: "light" | "normal" | "deep";
             expectedConcepts?: unknown;
             content?: { contentJson?: LessonContent | null } | null;
+            imageAsset?: LessonImageAsset | null;
           }>;
           error?: string;
         };
@@ -77,11 +99,12 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
             expectedConcepts: Array.isArray(node.expectedConcepts)
               ? node.expectedConcepts.map((item) => String(item))
               : [],
-            content: (node.content?.contentJson as LessonContent | null) ?? null
+            content: (node.content?.contentJson as LessonContent | null) ?? null,
+            imageAsset: node.imageAsset ?? null
           }))
         );
       } catch (generationError) {
-        onError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
+        onError(messageFromError(generationError));
       } finally {
         setLoadingNodes(false);
       }
@@ -104,6 +127,8 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
 
       const data = (await response.json()) as {
         content?: { contentJson?: LessonContent | null };
+        imageAsset?: LessonImageAsset | null;
+        imagePlan?: { shouldGenerate?: boolean };
         error?: string;
       };
 
@@ -113,13 +138,54 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
 
       setNodes((current) =>
         current.map((node) =>
-          node.id === nodeId ? { ...node, content: (data.content?.contentJson as LessonContent | null) ?? null } : node
+          mergeGeneratedNodeData({
+            node,
+            targetNodeId: nodeId,
+            content: (data.content?.contentJson as LessonContent | null) ?? null,
+            imageAsset: data.imageAsset ?? null
+          })
         )
       );
+
+      if (data.imagePlan?.shouldGenerate === true) {
+        void requestGenerateAsset(nodeId)
+          .then((payload) => {
+            if (!payload?.asset?.url) {
+              if (payload?.skipped && payload.skipped !== "no_pending_asset") onError(`Imagem nao gerada (${payload.skipped}).`);
+              return;
+            }
+            setNodes((current) => current.map((node) => (node.id === nodeId ? { ...node, imageAsset: payload.asset || null } : node)));
+          })
+          .catch(() => {
+            // Falha silenciosa: imagem e opcional.
+          });
+      }
     } catch (generationError) {
-      onError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
+      onError(messageFromError(generationError));
     } finally {
       setGeneratingNodeId(null);
+    }
+  }
+
+  async function handleGenerateNodeAsset(nodeId: string) {
+    if (loadingNodes || generatingAssetNodeId === nodeId) return;
+    setGeneratingAssetNodeId(nodeId);
+    onError(null);
+
+    try {
+      const data = await requestGenerateAsset(nodeId);
+      if (!data.asset?.url) {
+        if (data.skipped) {
+          throw new Error(`Imagem nao gerada (${data.skipped}).`);
+        }
+        throw new Error("Imagem nao gerada.");
+      }
+
+      setNodes((current) => current.map((node) => (node.id === nodeId ? { ...node, imageAsset: data.asset || null } : node)));
+    } catch (assetError) {
+      onError(messageFromError(assetError));
+    } finally {
+      setGeneratingAssetNodeId(null);
     }
   }
 
@@ -138,7 +204,7 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
       router.push(`/course/${courseId}`);
       router.refresh();
     } catch (completeError) {
-      onError(completeError instanceof Error ? completeError.message : "Erro inesperado.");
+      onError(messageFromError(completeError));
     } finally {
       setCompleting(false);
     }
@@ -148,9 +214,11 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
     nodes,
     loadingNodes,
     generatingNodeId,
+    generatingAssetNodeId,
     completing,
     allNodesHaveContent,
     handleGenerateNodeContent,
+    handleGenerateNodeAsset,
     handleComplete
   };
 }

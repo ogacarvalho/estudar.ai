@@ -41,9 +41,11 @@ export function StepViewer({
     nodes,
     loadingNodes,
     generatingNodeId,
+    generatingAssetNodeId,
     completing,
     allNodesHaveContent,
     handleGenerateNodeContent,
+    handleGenerateNodeAsset,
     handleComplete
   } = useStepLearningFlow({
     stepId,
@@ -217,34 +219,50 @@ export function StepViewer({
                     )}
                   </button>
                 ) : activeNodeId === node.id ? (
-                  <button
-                    type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      openReadingMode(node);
-                    }}
-                    aria-label="Abrir modo leitura"
-                    title="Modo leitura"
-                    className={`p-1.5 text-zinc-500 transition-[opacity,color] duration-300 hover:text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 ${
-                      readingCtaNodeId === node.id ? "opacity-100" : "pointer-events-none opacity-0"
-                    }`}
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-8 w-8"
-                      aria-hidden="true"
+                  <div className="flex items-center gap-2">
+                    {!node.imageAsset ? (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void handleGenerateNodeAsset(node.id);
+                        }}
+                        disabled={generatingAssetNodeId === node.id}
+                        className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 transition-colors duration-200 hover:border-sky-500 hover:bg-sky-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {generatingAssetNodeId === node.id ? "Gerando imagem..." : "Gerar imagem"}
+                      </button>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openReadingMode(node);
+                      }}
+                      aria-label="Abrir modo leitura"
+                      title="Modo leitura"
+                      className={`p-1.5 text-zinc-500 transition-[opacity,color] duration-300 hover:text-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300 ${
+                        readingCtaNodeId === node.id ? "opacity-100" : "pointer-events-none opacity-0"
+                      }`}
                     >
-                      <circle cx="6" cy="15" r="4" />
-                      <circle cx="18" cy="15" r="4" />
-                      <line x1="10" y1="15" x2="14" y2="15" />
-                    </svg>
-                  </button>
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-8 w-8"
+                        aria-hidden="true"
+                      >
+                        <circle cx="6" cy="15" r="4" />
+                        <circle cx="18" cy="15" r="4" />
+                        <line x1="10" y1="15" x2="14" y2="15" />
+                      </svg>
+                    </button>
+                  </div>
                 ) : null}
               </div>
 
@@ -256,7 +274,7 @@ export function StepViewer({
                 <div className="min-h-0 overflow-hidden">
                   {node.content ? (
                     <div>
-                      <LessonNodeViewer lesson={node.content} />
+                      <LessonNodeViewer lesson={node.content} imageAsset={node.imageAsset ?? null} />
                     </div>
                   ) : null}
                 </div>
