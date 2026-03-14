@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { LessonContent } from "@/lib/types/lesson";
+import type { LessonContent, LessonImageAsset } from "@/lib/types/lesson";
 import type { AIProviderName, LessonNodeItem } from "@/components/step/types";
+import { mergeGeneratedNodeData } from "@/components/step/hooks/step-learning-flow.mapper";
 
 type UseStepLearningFlowInput = {
   stepId: string;
@@ -15,6 +16,16 @@ type UseStepLearningFlowInput = {
   isUnlocked: boolean;
   onError: (message: string | null) => void;
 };
+
+const UNEXPECTED_ERROR = "Erro inesperado.";
+
+function messageFromError(error: unknown): string {
+  return error instanceof Error ? error.message : UNEXPECTED_ERROR;
+}
+
+function logOptionalImageFailure(input: { nodeId: string; reason: string }) {
+  console.warn(`[optional-image] node=${input.nodeId} reason=${input.reason}`);
+}
 
 export function useStepLearningFlow(input: UseStepLearningFlowInput) {
   const router = useRouter();
@@ -38,6 +49,19 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
     onError
   } = input;
 
+  async function requestGenerateAsset(nodeId: string): Promise<{ asset?: LessonImageAsset; skipped?: string; error?: string }> {
+    const response = await fetch(`/api/lesson-nodes/${nodeId}/generate-asset`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({})
+    });
+    const data = (await response.json()) as { asset?: LessonImageAsset; skipped?: string; error?: string };
+    if (!response.ok) {
+      throw new Error(data.error || "Falha ao gerar imagem.");
+    }
+    return data;
+  }
+
   useEffect(() => {
     async function ensureLessonNodes() {
       if (!isUnlocked || nodes.length > 0) return;
@@ -59,6 +83,7 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
             depth: "light" | "normal" | "deep";
             expectedConcepts?: unknown;
             content?: { contentJson?: LessonContent | null } | null;
+            imageAsset?: LessonImageAsset | null;
           }>;
           error?: string;
         };
@@ -77,11 +102,12 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
             expectedConcepts: Array.isArray(node.expectedConcepts)
               ? node.expectedConcepts.map((item) => String(item))
               : [],
-            content: (node.content?.contentJson as LessonContent | null) ?? null
+            content: (node.content?.contentJson as LessonContent | null) ?? null,
+            imageAsset: node.imageAsset ?? null
           }))
         );
       } catch (generationError) {
-        onError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
+        onError(messageFromError(generationError));
       } finally {
         setLoadingNodes(false);
       }
@@ -104,6 +130,8 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
 
       const data = (await response.json()) as {
         content?: { contentJson?: LessonContent | null };
+        imageAsset?: LessonImageAsset | null;
+        imagePlan?: { shouldGenerate?: boolean };
         error?: string;
       };
 
@@ -111,13 +139,53 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
         throw new Error(data.error || "Falha ao gerar conteudo da subetapa.");
       }
 
-      setNodes((current) =>
-        current.map((node) =>
-          node.id === nodeId ? { ...node, content: (data.content?.contentJson as LessonContent | null) ?? null } : node
-        )
-      );
+      const content = (data.content?.contentJson as LessonContent | null) ?? null;
+
+      if (data.imagePlan?.shouldGenerate === true) {
+        try {
+          const payload = await requestGenerateAsset(nodeId);
+          if (!payload?.asset?.url && payload?.skipped) {
+            logOptionalImageFailure({ nodeId, reason: payload.skipped });
+          }
+
+          setNodes((current) =>
+            current.map((node) =>
+              mergeGeneratedNodeData({
+                node,
+                targetNodeId: nodeId,
+                content,
+                imageAsset: payload?.asset ?? null
+              })
+            )
+          );
+        } catch (assetError) {
+          logOptionalImageFailure({ nodeId, reason: messageFromError(assetError) });
+          // Falha de imagem nao bloqueia o conteudo da subetapa.
+          setNodes((current) =>
+            current.map((node) =>
+              mergeGeneratedNodeData({
+                node,
+                targetNodeId: nodeId,
+                content,
+                imageAsset: data.imageAsset ?? null
+              })
+            )
+          );
+        }
+      } else {
+        setNodes((current) =>
+          current.map((node) =>
+            mergeGeneratedNodeData({
+              node,
+              targetNodeId: nodeId,
+              content,
+              imageAsset: data.imageAsset ?? null
+            })
+          )
+        );
+      }
     } catch (generationError) {
-      onError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
+      onError(messageFromError(generationError));
     } finally {
       setGeneratingNodeId(null);
     }
@@ -138,7 +206,7 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
       router.push(`/course/${courseId}`);
       router.refresh();
     } catch (completeError) {
-      onError(completeError instanceof Error ? completeError.message : "Erro inesperado.");
+      onError(messageFromError(completeError));
     } finally {
       setCompleting(false);
     }

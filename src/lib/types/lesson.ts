@@ -37,3 +37,23 @@ export type LessonContent = {
   objective: string;
   blocks: LessonBlock[];
 };
+
+export type LessonImageKind = "photo" | "illustration" | "none";
+
+export type LessonImagePlan = {
+  shouldGenerate: boolean;
+  kind: LessonImageKind;
+  prompt: string;
+  altText: string;
+  caption: string | null;
+};
+
+export type LessonImageAsset = {
+  id: string;
+  kind: Exclude<LessonImageKind, "none">;
+  url: string;
+  altText: string;
+  caption: string | null;
+  width: number;
+  height: number;
+};

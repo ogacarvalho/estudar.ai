@@ -6,7 +6,7 @@ import type {
   AISelection,
   LessonDepth
 } from "@/lib/types/course";
-import type { LessonContent } from "@/lib/types/lesson";
+import type { LessonContent, LessonImagePlan } from "@/lib/types/lesson";
 
 export interface AIProvider {
   generateCoursePlan(input: {
@@ -44,7 +44,7 @@ export interface AIProvider {
     lessonNodeObjective: string;
     expectedConcepts: string[];
     lessonDepth: LessonDepth;
-  }): Promise<{ lesson: LessonContent; raw?: string }>;
+  }): Promise<{ lesson: LessonContent; imagePlan?: LessonImagePlan; raw?: string }>;
 }
 
 const cache = new Map<string, AIProvider>();

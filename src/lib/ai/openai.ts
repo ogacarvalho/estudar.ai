@@ -5,7 +5,9 @@ import {
   buildStructuredLessonPrompt
 } from "@/lib/ai/prompt-center";
 import type { CoursePlan, CourseScope, OrderingMode, LessonDepth } from "@/lib/types/course";
-import type { LessonContent } from "@/lib/types/lesson";
+import type { LessonContent, LessonImagePlan } from "@/lib/types/lesson";
+import { logAiDebug } from "@/lib/ai/ai-logger";
+import { normalizeLessonImagePlan } from "@/modules/learning/domain/services/lesson-image-plan";
 
 type OpenAIResponse = {
   output_text?: string;
@@ -88,13 +90,11 @@ export class OpenAIProvider implements AIProvider {
   }): Promise<CoursePlan> {
     const prompt = buildCoursePlanPrompt(input);
 
-    console.log(`[${this.model}][COURSE_PLAN][INPUT_PROMPT]`);
-    console.log(prompt);
+    logAiDebug("COURSE_PLAN.INPUT_PROMPT", { model: this.model, prompt });
 
     const raw = await callOpenAI(prompt, this.model);
 
-    console.log(`[${this.model}][COURSE_PLAN][OUTPUT_RAW]`);
-    console.log(raw);
+    logAiDebug("COURSE_PLAN.OUTPUT_RAW", { model: this.model, raw });
 
     const parsed = extractJson<CoursePlan>(raw);
     return {
@@ -130,13 +130,11 @@ export class OpenAIProvider implements AIProvider {
   > {
     const prompt = buildStepSubstepsPrompt(input);
 
-    console.log(`[${this.model}][STEP_SUBSTEPS][INPUT_PROMPT]`);
-    console.log(prompt);
+    logAiDebug("STEP_SUBSTEPS.INPUT_PROMPT", { model: this.model, prompt });
 
     const raw = await callOpenAI(prompt, this.model);
 
-    console.log(`[${this.model}][STEP_SUBSTEPS][OUTPUT_RAW]`);
-    console.log(raw);
+    logAiDebug("STEP_SUBSTEPS.OUTPUT_RAW", { model: this.model, raw });
 
     const parsed = extractJson<{
       substeps: Array<{ title: string; objective: string; depth?: LessonDepth; expectedConcepts?: string[] }>;
@@ -160,18 +158,21 @@ export class OpenAIProvider implements AIProvider {
     lessonNodeObjective: string;
     expectedConcepts: string[];
     lessonDepth: LessonDepth;
-  }): Promise<{ lesson: LessonContent; raw?: string }> {
+  }): Promise<{ lesson: LessonContent; imagePlan?: LessonImagePlan; raw?: string }> {
     const prompt = buildStructuredLessonPrompt(input);
 
-    console.log(`[${this.model}][STEP_CONTENT][INPUT_PROMPT]`);
-    console.log(prompt);
+    logAiDebug("STEP_CONTENT.INPUT_PROMPT", { model: this.model, prompt });
 
     const raw = await callOpenAI(prompt, this.model);
 
-    console.log(`[${this.model}][STEP_CONTENT][OUTPUT_RAW]`);
-    console.log(raw);
+    logAiDebug("STEP_CONTENT.OUTPUT_RAW", { model: this.model, raw });
 
-    const lesson = extractJson<LessonContent>(raw);
-    return { lesson, raw };
+    const parsed = extractJson<{ title: string; objective: string; blocks: LessonContent["blocks"]; imagePlan?: unknown }>(raw);
+    const lesson: LessonContent = {
+      title: String(parsed.title || "").trim(),
+      objective: String(parsed.objective || "").trim(),
+      blocks: Array.isArray(parsed.blocks) ? parsed.blocks : []
+    };
+    return { lesson, imagePlan: normalizeLessonImagePlan(parsed.imagePlan), raw };
   }
 }

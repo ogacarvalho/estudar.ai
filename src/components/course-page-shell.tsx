@@ -76,8 +76,8 @@ export function CoursePageShell({ courseId, courseTitle, courseSummary, phases, 
 
   return (
     <div
-      className={`space-y-6 transition-all duration-300 ease-out ${
-        isMounted ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
+      className={`space-y-6 transition-all duration-500 ease-out ${
+        isMounted ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
       }`}
     >
       <div className={blurClass}>

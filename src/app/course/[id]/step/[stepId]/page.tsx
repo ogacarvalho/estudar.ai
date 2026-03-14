@@ -21,7 +21,16 @@ export default async function StepPage({ params }: Props) {
       lessonNodes: {
         orderBy: { order: "asc" },
         include: {
-          content: true
+          content: true,
+          assets: {
+            where: {
+              type: "image",
+              status: "succeeded",
+              url: { not: null }
+            },
+            orderBy: { updatedAt: "desc" },
+            take: 1
+          }
         }
       },
       phase: {
@@ -74,7 +83,18 @@ export default async function StepPage({ params }: Props) {
           expectedConcepts: Array.isArray(node.expectedConcepts)
             ? node.expectedConcepts.map((item) => String(item))
             : [],
-          content: (node.content?.contentJson as LessonContent | null) ?? null
+          content: (node.content?.contentJson as LessonContent | null) ?? null,
+          imageAsset: node.assets[0]?.url
+            ? {
+                id: node.assets[0].id,
+                kind: node.assets[0].kind,
+                url: node.assets[0].url,
+                altText: node.assets[0].altText,
+                caption: node.assets[0].caption,
+                width: node.assets[0].width,
+                height: node.assets[0].height
+              }
+            : null
         }))}
         isCompleted={step.isCompleted}
         isUnlocked={isUnlocked}

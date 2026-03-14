@@ -108,6 +108,13 @@ Formato obrigatorio:
 {
   "title": "string",
   "objective": "string",
+  "imagePlan": {
+    "shouldGenerate": "boolean",
+    "kind": "photo|illustration|none",
+    "prompt": "string",
+    "altText": "string",
+    "caption": "string|null"
+  },
   "blocks": [
     {
       "type": "text|list|example|practice|tip|warning",
@@ -138,6 +145,49 @@ Regras:
 - use exemplos quando fizer sentido
 - evite definicoes genericas de livro
 - prefira aplicacoes praticas
+- permitido solicitar imagem desde que seja altamente relevante para o conteudo da subetapa
+- proibido gerar imagens com texto visual
+- se o tema puder ser bem explicado apenas com texto, use shouldGenerate=false
+- responder apenas JSON valido (sem markdown, sem texto extra)
+- nao adicionar chaves fora do formato especificado
+
+Contrato de imagePlan (obrigatorio):
+1) Sem imagem:
+- shouldGenerate=false
+- kind="none"
+- prompt=""
+- altText=""
+- caption=null
+
+2) Com imagem:
+- shouldGenerate=true
+- kind deve ser "photo" ou "illustration"
+- prompt e altText obrigatorios
+
+Criterio de kind:
+- use "illustration" por padrao para explicacao didatica
+- use "photo" apenas quando realismo visual for essencial para o entendimento
+
+Regra global fixa para imagem:
+- proibido adicionar textos, palavras ou rotulos dentro da imagem
+- proibido letras, numeros, legendas, placas, tipografia, watermark ou qualquer caractere visivel
+
+Regras de prompt (imagePlan.prompt):
+- descrever somente o assunto visual central
+- tamanho entre 8 e 22 palavras
+- sem regras de renderizacao (nao citar estilo, fundo, legibilidade, formato)
+- sem adjetivos vagos ou superlativos
+
+Regras de altText:
+- obrigatorio quando shouldGenerate=true
+- escrever em portugues do Brasil (pt-BR)
+- tamanho entre 8 e 20 palavras
+- objetivo e descritivo para acessibilidade
+
+Regras de caption:
+- escrever em portugues do Brasil (pt-BR) quando nao for null
+- curta (ate 12 palavras) ou null
+
 
 Contexto:
 Curso: ${input.courseTitle}

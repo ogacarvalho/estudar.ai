@@ -1,0 +1,2 @@
+-- RenameIndex
+ALTER INDEX "LessonAsset_lessonNodeId_promptHash_model_quality_width_height_" RENAME TO "LessonAsset_lessonNodeId_promptHash_model_quality_width_hei_key";
