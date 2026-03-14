@@ -66,9 +66,9 @@ export function NewCourseInput() {
             aria-label="Objetivo de estudo"
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
-            rows={6}
+            rows={4}
             placeholder="Eu quero aprender sobre planadores!"
-            className="w-full rounded-2xl border border-zinc-200 bg-white p-4 text-sm outline-none ring-accent placeholder:text-zinc-400 focus:ring-2"
+            className="w-full min-h-[7.5rem] max-h-[12rem] resize-y rounded-3xl border border-zinc-200 bg-white p-4 text-sm leading-relaxed outline-none ring-accent placeholder:text-zinc-400 focus:ring-2"
             required
             minLength={4}
           />
