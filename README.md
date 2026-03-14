@@ -59,10 +59,11 @@ make up
 - Conteudo da subetapa: `gpt-4.1-mini` (fluxo atual).
 - `OPENAI_API_KEY` e a unica chave obrigatoria para o fluxo default.
 - `OLLAMA_BASE_URL` e opcional (apenas quando `provider=ollama`).
+- `AI_DEBUG_LOGS=1` habilita logs tecnicos de entrada/saida dos providers de IA.
 
 ## Estrutura de conteudo da aula
 - A aula nao e mais markdown bruto.
-- O backend salva em `StepContent.contentJson`.
+- O backend salva em `LessonContent.contentJson`.
 - O frontend renderiza em blocos:
   - cabecalho + objetivo
   - secoes com explicacao
@@ -74,8 +75,13 @@ make up
 ## Endpoints principais
 - `POST /api/courses`
 - `GET /api/courses/:id`
-- `POST /api/steps/:id/generate-content`
+- `POST /api/lesson-nodes/:id/generate-content`
+- `POST /api/lesson-nodes/:id/generate-asset`
 - `POST /api/steps/:id/complete`
+
+Fluxo de imagem (opcional):
+- `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.
+- `generate-asset` processa esse plano de forma assíncrona/idempotente.
 
 Exemplo de parametro de IA:
 ```json
@@ -90,6 +96,7 @@ Exemplo de parametro de IA:
 ## Observacoes
 - Arquitetura propositalmente simples para entrega rapida de MVP.
 - Sem filas, workers, Redis, microservicos ou multiagente real.
+- Assets visuais ficam em `public/generated-assets` (storage local desta versao).
 
 ## Fluxo de desenvolvimento (GitFlow basico)
 - Guia completo em `docs/GITFLOW.md`.

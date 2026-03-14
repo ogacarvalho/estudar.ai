@@ -1,6 +1,6 @@
 import { getAIProvider } from "@/lib/ai/provider";
 import type { AISelection, LessonDepth } from "@/lib/types/course";
-import type { LessonContent } from "@/lib/types/lesson";
+import type { LessonContent, LessonImagePlan } from "@/lib/types/lesson";
 
 export async function generateStructuredLesson(input: {
   ai?: AISelection;
@@ -19,7 +19,7 @@ export async function generateStructuredLesson(input: {
     objective: string;
     expectedConcepts: string[];
   };
-}): Promise<{ lesson: LessonContent; raw: string }> {
+}): Promise<{ lesson: LessonContent; imagePlan?: LessonImagePlan; raw: string }> {
   const provider = await getAIProvider(input.ai);
 
   const result = await provider.generateStructuredLesson({
@@ -34,6 +34,7 @@ export async function generateStructuredLesson(input: {
 
   return {
     lesson: result.lesson,
+    imagePlan: result.imagePlan,
     raw: result.raw || JSON.stringify(result.lesson)
   };
 }

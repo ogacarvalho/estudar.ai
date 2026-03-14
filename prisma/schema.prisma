@@ -37,6 +37,22 @@ enum GenerationStatus {
   failed
 }
 
+enum LessonAssetType {
+  image
+}
+
+enum LessonAssetStatus {
+  pending
+  processing
+  succeeded
+  failed
+}
+
+enum LessonImageKind {
+  photo
+  illustration
+}
+
 model Course {
   id                   String       @id @default(cuid())
   title                String
@@ -104,9 +120,38 @@ model LessonNode {
 
   step    Step           @relation(fields: [stepId], references: [id], onDelete: Cascade)
   content LessonContent?
+  assets  LessonAsset[]
 
   @@unique([stepId, order])
   @@index([stepId, order])
+}
+
+model LessonAsset {
+  id         String           @id @default(cuid())
+  lessonNodeId String
+  type       LessonAssetType
+  status     LessonAssetStatus @default(pending)
+  kind       LessonImageKind
+  prompt     String
+  promptHash String
+  model      String
+  quality    String
+  width      Int
+  height     Int
+  altText    String
+  caption    String?
+  storageKey String?
+  url        String?
+  error      String?
+  generatedAt DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  lessonNode LessonNode @relation(fields: [lessonNodeId], references: [id], onDelete: Cascade)
+
+  @@index([lessonNodeId, createdAt])
+  @@index([lessonNodeId, status])
+  @@unique([lessonNodeId, promptHash, model, quality, width, height])
 }
 
 model LessonContent {

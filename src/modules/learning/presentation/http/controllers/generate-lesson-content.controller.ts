@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { GenerateLessonContentUseCase } from "@/modules/learning/application/use-cases/generate-lesson-content.use-case";
 import { parseGenerateLessonContentInput } from "@/modules/learning/presentation/http/dto/generate-lesson-content.input";
 import { PrismaLearningRepository } from "@/modules/learning/infrastructure/persistence/prisma-learning.repository";
+import { PrismaLessonAssetRepository } from "@/modules/learning/infrastructure/persistence/prisma-lesson-asset.repository";
 import { mapErrorToHttpResponse } from "@/shared/kernel/http-error-mapper";
 
 const repository = new PrismaLearningRepository();
-const useCase = new GenerateLessonContentUseCase(repository);
+const assetRepository = new PrismaLessonAssetRepository();
+const useCase = new GenerateLessonContentUseCase(repository, assetRepository);
 
 export async function generateLessonContentController(request: Request, nodeId: string): Promise<NextResponse> {
   try {

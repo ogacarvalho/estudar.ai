@@ -110,7 +110,7 @@ export function PhaseList({
       }
 
       setGeneratedStepIds((current) => ({ ...current, [stepId]: true }));
-      router.refresh();
+      router.push(`/course/${courseId}/step/${stepId}`);
     } catch (generationError) {
       setError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
     } finally {
@@ -229,10 +229,10 @@ export function PhaseList({
                               className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
                               aria-hidden="true"
                             />
-                            Gerando...
+                            Abrindo...
                           </span>
                         ) : (
-                          "Gerar"
+                          "Abrir"
                         )}
                       </button>
                     </li>
