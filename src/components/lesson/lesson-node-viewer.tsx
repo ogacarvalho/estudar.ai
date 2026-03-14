@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import type { LessonBlock, LessonContent, LessonImageAsset } from "@/lib/types/lesson";
 
 function BlockTitle({ title }: { title?: string }) {
@@ -147,16 +147,18 @@ function renderBlock(block: LessonBlock, index: number) {
 
 function renderInlineImage(
   imageAsset: LessonImageAsset,
-  onExpand: () => void,
-  mode: "hero" | "diagram"
+  mode: "hero" | "diagram",
+  expanded: boolean,
+  onToggle: () => void,
+  containerRef: RefObject<HTMLElement | null>
 ) {
   return (
-    <figure className="rounded-2xl bg-white p-3 sm:p-4">
+    <figure ref={containerRef} className="rounded-2xl bg-white p-3 sm:p-4">
       <button
         type="button"
-        onClick={onExpand}
+        onClick={onToggle}
         className="block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
-        aria-label="Expandir imagem"
+        aria-label={expanded ? "Recolher imagem" : "Expandir imagem"}
       >
         <img
           src={imageAsset.url}
@@ -164,8 +166,12 @@ function renderInlineImage(
           width={imageAsset.width}
           height={imageAsset.height}
           loading="lazy"
-          className={`mx-auto block w-full rounded-xl object-cover ${
-            mode === "hero" ? "max-h-[460px] sm:max-h-[540px]" : "max-h-[360px] sm:max-h-[420px]"
+          className={`mx-auto block w-full rounded-xl object-cover transition-[max-height,transform] duration-300 ease-out ${
+            expanded
+              ? "max-h-[86vh] sm:max-h-[88vh]"
+              : mode === "hero"
+                ? "max-h-[460px] sm:max-h-[540px]"
+                : "max-h-[360px] sm:max-h-[420px]"
           }`}
         />
       </button>
@@ -178,6 +184,7 @@ function renderInlineImage(
 
 export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent; imageAsset?: LessonImageAsset | null }) {
   const [expandedImage, setExpandedImage] = useState(false);
+  const imageContainerRef = useRef<HTMLElement | null>(null);
   const blocks = lesson.blocks;
   const firstTextBlockIndex = blocks.findIndex((block) => block.type === "text");
   const firstExampleBlockIndex = blocks.findIndex((block) => block.type === "example");
@@ -192,6 +199,20 @@ export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent
       : firstTextBlockIndex;
 
   const shouldRenderImageBeforeBlocks = hasImage && (blocks.length === 0 || imageAfterBlockIndex < 0);
+
+  useEffect(() => {
+    if (!expandedImage) return;
+
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (imageContainerRef.current?.contains(target)) return;
+      setExpandedImage(false);
+    }
+
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [expandedImage]);
 
   useEffect(() => {
     function onKeydown(event: KeyboardEvent) {
@@ -212,43 +233,29 @@ export function LessonNodeViewer({ lesson, imageAsset }: { lesson: LessonContent
       </header>
 
       {shouldRenderImageBeforeBlocks && imageAsset
-        ? renderInlineImage(imageAsset, () => setExpandedImage(true), isDiagram ? "diagram" : "hero")
+        ? renderInlineImage(
+            imageAsset,
+            isDiagram ? "diagram" : "hero",
+            expandedImage,
+            () => setExpandedImage((current) => !current),
+            imageContainerRef
+          )
         : null}
 
       {blocks.map((block, index) => (
         <Fragment key={`block-flow-${index}`}>
           {renderBlock(block, index)}
           {hasImage && imageAsset && index === imageAfterBlockIndex
-            ? renderInlineImage(imageAsset, () => setExpandedImage(true), isDiagram ? "diagram" : "hero")
+            ? renderInlineImage(
+                imageAsset,
+                isDiagram ? "diagram" : "hero",
+                expandedImage,
+                () => setExpandedImage((current) => !current),
+                imageContainerRef
+              )
             : null}
         </Fragment>
       ))}
-
-      {expandedImage && imageAsset?.url ? (
-        <div
-          className="fixed inset-0 z-[70] bg-black/80 p-4 sm:p-8"
-          onClick={() => setExpandedImage(false)}
-          role="presentation"
-        >
-          <div className="relative mx-auto flex h-full w-full max-w-6xl items-center justify-center">
-            <button
-              type="button"
-              onClick={() => setExpandedImage(false)}
-              className="absolute right-2 top-2 rounded-md bg-black/50 px-3 py-1 text-sm text-white"
-            >
-              Fechar
-            </button>
-            <img
-              src={imageAsset.url}
-              alt={imageAsset.altText}
-              width={imageAsset.width}
-              height={imageAsset.height}
-              className="max-h-full max-w-full object-contain"
-              onClick={(event) => event.stopPropagation()}
-            />
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
