@@ -113,11 +113,11 @@ export function CourseLibrary({ courses }: CourseLibraryProps) {
                   </div>
                 </div>
                 <span
-                  className={`text-sm text-zinc-500 transition-transform duration-300 ${
+                  className={`text-sm font-semibold text-zinc-500 transition-transform duration-300 ${
                     openCourses[course.id] ? "rotate-90" : ""
                   }`}
                 >
-                  ▸
+                  ›
                 </span>
               </button>
 

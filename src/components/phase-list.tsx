@@ -151,11 +151,11 @@ export function PhaseList({
                 {phase.isUnlocked ? "Liberada" : "Bloqueada"}
               </span>
               <span
-                className={`text-sm text-zinc-500 transition-transform duration-300 ${
+                className={`text-sm font-semibold text-zinc-500 transition-transform duration-300 ${
                   activePhaseId === phase.id ? "rotate-90" : ""
                 }`}
               >
-                ▸
+                ›
               </span>
             </div>
           </button>

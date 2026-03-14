@@ -21,8 +21,8 @@ export function NodeCardHeader({
         <div className="flex items-center gap-2">
           <h2 className="truncate text-lg font-semibold">{title}</h2>
           {hasContent ? (
-            <span className={`text-sm text-zinc-500 transition-transform duration-300 ${isActive ? "rotate-90" : ""}`}>
-              ▸
+            <span className={`text-sm font-semibold text-zinc-500 transition-transform duration-300 ${isActive ? "rotate-90" : ""}`}>
+              ›
             </span>
           ) : null}
         </div>
