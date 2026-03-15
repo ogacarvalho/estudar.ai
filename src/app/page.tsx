@@ -32,7 +32,16 @@ export default async function HomePage() {
             select: {
               lessons: {
                 where: { status: { not: "archived" } },
-                select: { id: true }
+                select: {
+                  id: true,
+                  lessonNodes: {
+                    select: {
+                      content: {
+                        select: { id: true }
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -42,11 +51,11 @@ export default async function HomePage() {
         where: { userId: LEGACY_FRONT_USER_ID },
         select: {
           lessonProgress: {
-            where: {
-              status: "completed",
-              lesson: { status: { not: "archived" } }
-            },
-            select: { lessonId: true }
+            where: { lesson: { status: { not: "archived" } } },
+            select: {
+              lessonId: true,
+              status: true
+            }
           }
         },
         take: 1
@@ -55,9 +64,22 @@ export default async function HomePage() {
   });
 
   const coursesWithProgress = variants.map((variant) => {
-    const totalSteps = variant.currentVersion?.modules.reduce((sum, module) => sum + module.lessons.length, 0) ?? 0;
-    const completedSteps = variant.enrollments[0]?.lessonProgress.length ?? 0;
-    const progressPercent = totalSteps === 0 ? 0 : Math.round((completedSteps / totalSteps) * 100);
+    const lessons = variant.currentVersion?.modules.flatMap((module) => module.lessons) ?? [];
+    const totalSteps = lessons.length;
+    const completedLessonIds = new Set(
+      (variant.enrollments[0]?.lessonProgress ?? [])
+        .filter((item) => item.status === "completed")
+        .map((item) => item.lessonId)
+    );
+    const completedSteps = completedLessonIds.size;
+    const progressValue = lessons.reduce((sum, lesson) => {
+      if (completedLessonIds.has(lesson.id)) return sum + 1;
+      const nodes = lesson.lessonNodes ?? [];
+      if (!nodes.length) return sum;
+      const generatedNodes = nodes.filter((node) => Boolean(node.content?.id)).length;
+      return sum + generatedNodes / nodes.length;
+    }, 0);
+    const progressPercent = totalSteps === 0 ? 0 : Math.round((progressValue / totalSteps) * 100);
 
     return {
       id: variant.id,
