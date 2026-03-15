@@ -115,6 +115,14 @@ enum UserLessonProgressStatus {
   completed
 }
 
+enum CatalogSeedStatus {
+  pending
+  queued
+  generated
+  skipped_duplicate
+  failed
+}
+
 model Category {
   id                String                 @id @default(cuid())
   parentId          String?
@@ -129,6 +137,7 @@ model Category {
   primaryFamilies   CourseFamily[]         @relation("PrimaryCategory")
   familyLinks       CourseFamilyCategory[]
   generationPrompts GenerationPrompt[]
+  seedItems         CatalogSeedItem[]
 
   @@unique([slug])
   @@unique([path])
@@ -167,6 +176,7 @@ model CourseVariant {
   currentVersion   CourseVersion?          @relation("VariantCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
   versions         CourseVersion[]         @relation("VariantVersions")
   enrollments      UserCourseEnrollment[]
+  seedItems        CatalogSeedItem[]
 
   @@unique([familyId, language, level])
   @@index([status, language, level, createdAt])
@@ -487,4 +497,33 @@ model UserLessonProgress {
   @@unique([enrollmentId, lessonId])
   @@index([status, updatedAt])
   @@map("user_lesson_progress")
+}
+
+model CatalogSeedItem {
+  id              String           @id @default(cuid())
+  roundKey        String
+  categoryId      String
+  title           String
+  titleNormalized String
+  prompt          String
+  promptHash      String
+  language        CourseLanguage   @default(pt)
+  level           CourseLevel      @default(basic)
+  scope           String           @default("small")
+  rank            Int?
+  sourceModel     String?
+  status          CatalogSeedStatus @default(pending)
+  failureReason   String?
+  courseVariantId String?
+  metadata        Json?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  courseVariant   CourseVariant?   @relation(fields: [courseVariantId], references: [id], onDelete: SetNull)
+
+  @@unique([categoryId, language, level, titleNormalized])
+  @@unique([promptHash, language, level, categoryId])
+  @@index([roundKey, status, createdAt])
+  @@index([categoryId, status, createdAt])
+  @@map("catalog_seed_item")
 }
