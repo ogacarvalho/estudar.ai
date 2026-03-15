@@ -42,6 +42,11 @@ npm run prisma:migrate -- --name init
 npm run dev
 ```
 
+6. Em outro terminal, rode o worker de geracao assincrona (quando `ASYNC_GENERATION_ENABLED=1`):
+```bash
+npm run worker:generation
+```
+
 Ou rode tudo de uma vez (sobe PostgreSQL Docker + migrate + dev):
 ```bash
 npm run dev:up
@@ -61,6 +66,8 @@ make up
 - `OLLAMA_BASE_URL` e opcional (apenas quando `provider=ollama`).
 - `AI_DEBUG_LOGS=1` habilita logs tecnicos de entrada/saida dos providers de IA.
 - `ASYNC_GENERATION_ENABLED=1` ativa enfileiramento para geracao de subetapas e conteudo de aula (retorno `202` com `job`).
+- `ASSET_STORAGE_PROVIDER=s3` ativa upload de novos assets em storage S3-compatible.
+- Para `ASSET_STORAGE_PROVIDER=s3`, configure: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
 
 ## Estrutura de conteudo da aula
 - A aula nao e mais markdown bruto.

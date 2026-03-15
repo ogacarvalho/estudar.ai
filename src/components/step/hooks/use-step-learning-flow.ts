@@ -19,6 +19,8 @@ type UseStepLearningFlowInput = {
 const UNEXPECTED_ERROR = "Erro inesperado.";
 const JOB_POLL_INTERVAL_MS = 1500;
 const JOB_POLL_TIMEOUT_MS = 10 * 60 * 1000;
+const IMAGE_POLL_INTERVAL_MS = 2000;
+const IMAGE_POLL_TIMEOUT_MS = 60 * 1000;
 
 function messageFromError(error: unknown): string {
   return error instanceof Error ? error.message : UNEXPECTED_ERROR;
@@ -63,6 +65,32 @@ async function pollGenerationJob(jobId: string): Promise<void> {
     }
 
     await new Promise((resolve) => setTimeout(resolve, JOB_POLL_INTERVAL_MS));
+  }
+}
+
+async function pollLessonNodeImageAsset(nodeId: string): Promise<LessonImageAsset | null> {
+  const startedAt = Date.now();
+
+  for (;;) {
+    const response = await fetch(`/api/lesson-nodes/${nodeId}/content`, { cache: "no-store" });
+    const data = (await response.json()) as {
+      imageAsset?: LessonImageAsset | null;
+      error?: string;
+    };
+
+    if (!response.ok) {
+      throw new Error(data.error || "Falha ao consultar asset da subetapa.");
+    }
+
+    if (data.imageAsset?.url) {
+      return data.imageAsset;
+    }
+
+    if (Date.now() - startedAt > IMAGE_POLL_TIMEOUT_MS) {
+      return null;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, IMAGE_POLL_INTERVAL_MS));
   }
 }
 
@@ -230,6 +258,24 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
             })
           )
         );
+
+        void pollLessonNodeImageAsset(nodeId)
+          .then((imageAsset) => {
+            if (!imageAsset) return;
+            setNodes((current) =>
+              current.map((node) =>
+                mergeGeneratedNodeData({
+                  node,
+                  targetNodeId: nodeId,
+                  content: node.content,
+                  imageAsset
+                })
+              )
+            );
+          })
+          .catch((assetPollError) => {
+            logOptionalImageFailure({ nodeId, reason: messageFromError(assetPollError) });
+          });
         return;
       }
 

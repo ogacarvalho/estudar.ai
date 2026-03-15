@@ -1,9 +1,13 @@
 import { prisma } from "../src/shared/infra/prisma/client";
+import { Prisma } from "@prisma/client";
 import type { GenerationJobStatus, GenerationStage } from "@prisma/client";
 import { GenerateSubstepsUseCase } from "../src/modules/learning/application/use-cases/generate-substeps.use-case";
 import { GenerateLessonContentUseCase } from "../src/modules/learning/application/use-cases/generate-lesson-content.use-case";
+import { GenerateLessonAssetsUseCase } from "../src/modules/learning/application/use-cases/generate-lesson-assets.use-case";
 import { PrismaLearningRepository } from "../src/modules/learning/infrastructure/persistence/prisma-learning.repository";
 import { PrismaLessonAssetRepository } from "../src/modules/learning/infrastructure/persistence/prisma-lesson-asset.repository";
+import { OpenAIImageProvider } from "../src/modules/learning/infrastructure/providers/openai-image.provider";
+import { createAssetStorage } from "../src/modules/learning/infrastructure/storage/create-asset-storage";
 import type { AISelection, AIProviderName } from "../src/lib/types/course";
 
 type GenerationJobRow = {
@@ -76,6 +80,30 @@ async function claimNextJob(): Promise<GenerationJobRow | null> {
   });
 }
 
+async function enqueueCoverJob(input: { lessonNodeId: string }): Promise<void> {
+  const idempotencyKey = `cover:lesson_node:${input.lessonNodeId}`;
+
+  try {
+    await prisma.generationJob.create({
+      data: {
+        targetType: "lesson_node",
+        targetId: input.lessonNodeId,
+        stage: "cover",
+        status: "pending",
+        maxAttempts: 5,
+        priority: 0,
+        idempotencyKey
+      }
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      // Job ja existe e permanece idempotente.
+      return;
+    }
+    throw error;
+  }
+}
+
 function parseAISelection(input: { provider: string | null; model: string | null }): AISelection | undefined {
   const provider =
     input.provider === "openai" || input.provider === "ollama"
@@ -105,15 +133,28 @@ async function processByStage(job: Pick<GenerationJobRow, "stage" | "targetType"
       const repository = new PrismaLearningRepository();
       const assetRepository = new PrismaLessonAssetRepository();
       const useCase = new GenerateLessonContentUseCase(repository, assetRepository);
-      await useCase.execute({
+      const output = await useCase.execute({
         nodeId: job.targetId,
         selection: parseAISelection({ provider: job.provider, model: job.model })
       });
+      if (output.imagePlan.shouldGenerate) {
+        await enqueueCoverJob({ lessonNodeId: job.targetId });
+      }
+      return;
+    }
+    case "cover": {
+      if (job.targetType !== "lesson_node") {
+        throw new Error(`Stage cover requer targetType=lesson_node. Recebido: ${job.targetType}`);
+      }
+      const repository = new PrismaLessonAssetRepository();
+      const provider = new OpenAIImageProvider();
+      const storage = createAssetStorage();
+      const useCase = new GenerateLessonAssetsUseCase(repository, provider, storage);
+      await useCase.execute({ lessonNodeId: job.targetId });
       return;
     }
     case "outline":
     case "tts":
-    case "cover":
       throw new Error(`Stage ainda nao implementado no worker: ${job.stage}`);
     default:
       throw new Error(`Stage nao suportado: ${String(job.stage)}`);
