@@ -17,9 +17,53 @@ type UseStepLearningFlowInput = {
 };
 
 const UNEXPECTED_ERROR = "Erro inesperado.";
+const JOB_POLL_INTERVAL_MS = 1500;
+const JOB_POLL_TIMEOUT_MS = 10 * 60 * 1000;
 
 function messageFromError(error: unknown): string {
   return error instanceof Error ? error.message : UNEXPECTED_ERROR;
+}
+
+function getAcceptedJobId(response: Response, data: { job?: { id?: string } } | null | undefined): string | null {
+  if (response.status !== 202) return null;
+  return typeof data?.job?.id === "string" ? data.job.id : null;
+}
+
+async function pollGenerationJob(jobId: string): Promise<void> {
+  const startedAt = Date.now();
+
+  for (;;) {
+    const response = await fetch(`/api/generation-jobs/${jobId}`, { cache: "no-store" });
+    const data = (await response.json()) as {
+      job?: {
+        status: "pending" | "running" | "succeeded" | "failed" | "canceled";
+        error?: string | null;
+        lastError?: string | null;
+      };
+      error?: string;
+    };
+
+    if (!response.ok) {
+      throw new Error(data.error || "Falha ao consultar job de geracao.");
+    }
+
+    const status = data.job?.status;
+    if (!status) {
+      throw new Error("Job de geracao retornou status invalido.");
+    }
+
+    if (status === "succeeded") return;
+
+    if (status === "failed" || status === "canceled") {
+      throw new Error(data.job?.lastError || data.job?.error || "Job de geracao falhou.");
+    }
+
+    if (Date.now() - startedAt > JOB_POLL_TIMEOUT_MS) {
+      throw new Error("Tempo limite ao aguardar job de geracao.");
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, JOB_POLL_INTERVAL_MS));
+  }
 }
 
 function logOptionalImageFailure(input: { nodeId: string; reason: string }) {
@@ -83,10 +127,36 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
             imageAsset?: LessonImageAsset | null;
           }>;
           error?: string;
+          job?: { id: string };
         };
 
         if (!response.ok) {
           throw new Error(data.error || "Falha ao gerar subetapas.");
+        }
+
+        const acceptedJobId = getAcceptedJobId(response, data);
+        if (acceptedJobId) {
+          await pollGenerationJob(acceptedJobId);
+          const refreshed = await fetch(`/api/steps/${stepId}/lesson-nodes`, { cache: "no-store" });
+          const refreshedData = (await refreshed.json()) as typeof data;
+          if (!refreshed.ok) {
+            throw new Error(refreshedData.error || "Falha ao carregar subetapas geradas.");
+          }
+          setNodes(
+            (refreshedData.lessonNodes || []).map((node) => ({
+              id: node.id,
+              title: node.title,
+              objective: node.objective,
+              order: node.order,
+              depth: node.depth,
+              expectedConcepts: Array.isArray(node.expectedConcepts)
+                ? node.expectedConcepts.map((item) => String(item))
+                : [],
+              content: (node.content?.contentJson as LessonContent | null) ?? null,
+              imageAsset: node.imageAsset ?? null
+            }))
+          );
+          return;
         }
 
         setNodes(
@@ -129,11 +199,38 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
         content?: { contentJson?: LessonContent | null };
         imageAsset?: LessonImageAsset | null;
         imagePlan?: { shouldGenerate?: boolean };
+        job?: { id: string };
         error?: string;
       };
 
       if (!response.ok) {
         throw new Error(data.error || "Falha ao gerar conteudo da subetapa.");
+      }
+
+      const acceptedJobId = getAcceptedJobId(response, data);
+      if (acceptedJobId) {
+        await pollGenerationJob(acceptedJobId);
+        const refreshed = await fetch(`/api/lesson-nodes/${nodeId}/content`, { cache: "no-store" });
+        const refreshedData = (await refreshed.json()) as {
+          content?: { contentJson?: LessonContent | null } | null;
+          imageAsset?: LessonImageAsset | null;
+          error?: string;
+        };
+        if (!refreshed.ok) {
+          throw new Error(refreshedData.error || "Falha ao carregar conteudo gerado.");
+        }
+        const refreshedContent = (refreshedData.content?.contentJson as LessonContent | null) ?? null;
+        setNodes((current) =>
+          current.map((node) =>
+            mergeGeneratedNodeData({
+              node,
+              targetNodeId: nodeId,
+              content: refreshedContent,
+              imageAsset: refreshedData.imageAsset ?? null
+            })
+          )
+        );
+        return;
       }
 
       const content = (data.content?.contentJson as LessonContent | null) ?? null;
