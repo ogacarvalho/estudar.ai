@@ -194,11 +194,22 @@ export function PhaseList({
                       <li key={step.id}>
                         <Link
                           href={`/course/${courseId}/step/${step.id}`}
-                          className="block rounded-xl border border-zinc-200 bg-white p-3 text-ink transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:bg-white hover:text-ink hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)]"
+                          className={`block rounded-xl border p-3 text-ink transition-all duration-200 hover:-translate-y-0.5 hover:text-ink hover:shadow-[0_10px_24px_rgba(15,23,42,0.08)] ${
+                            step.isCompleted
+                              ? "border-emerald-200 bg-emerald-50/70 hover:border-emerald-300 hover:bg-emerald-50/85"
+                              : "border-zinc-200 bg-white hover:border-zinc-300 hover:bg-white"
+                          }`}
                         >
-                          <p className="text-sm font-medium">
-                            {phase.order}.{step.order} {step.title}
-                          </p>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-medium">
+                              {phase.order}.{step.order} {step.title}
+                            </p>
+                            {step.isCompleted ? (
+                              <span className="rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                                Concluida
+                              </span>
+                            ) : null}
+                          </div>
                         </Link>
                       </li>
                     );
@@ -221,12 +232,12 @@ export function PhaseList({
                           void handleGenerateStepSubsteps(step.id);
                         }}
                         disabled={Boolean(generatingStepId)}
-                        className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-70"
+                        className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-600 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-70"
                       >
                         {generatingStepId === step.id ? (
                           <span className="inline-flex items-center gap-2">
                             <span
-                              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
+                              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-600"
                               aria-hidden="true"
                             />
                             Abrindo...

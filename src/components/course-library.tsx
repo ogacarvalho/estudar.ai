@@ -162,7 +162,7 @@ export function CourseLibrary({ courses }: CourseLibraryProps) {
                   <div className="mt-3 flex shrink-0 items-center gap-2">
                     <Link
                       href={`/course/${course.id}`}
-                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
+                      className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50"
                     >
                       Abrir
                     </Link>
