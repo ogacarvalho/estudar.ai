@@ -1,9 +1,18 @@
 import { prisma } from "../src/shared/infra/prisma/client";
 import type { GenerationJobStatus, GenerationStage } from "@prisma/client";
+import { GenerateSubstepsUseCase } from "../src/modules/learning/application/use-cases/generate-substeps.use-case";
+import { GenerateLessonContentUseCase } from "../src/modules/learning/application/use-cases/generate-lesson-content.use-case";
+import { PrismaLearningRepository } from "../src/modules/learning/infrastructure/persistence/prisma-learning.repository";
+import { PrismaLessonAssetRepository } from "../src/modules/learning/infrastructure/persistence/prisma-lesson-asset.repository";
+import type { AISelection, AIProviderName } from "../src/lib/types/course";
 
 type GenerationJobRow = {
   id: string;
+  targetType: string;
+  targetId: string;
   stage: GenerationStage;
+  provider: string | null;
+  model: string | null;
   attempts: number;
   maxAttempts: number;
 };
@@ -40,7 +49,7 @@ async function claimNextJob(): Promise<GenerationJobRow | null> {
   return prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRawUnsafe<GenerationJobRow[]>(
       `
-      SELECT "id", "stage", "attempts", "maxAttempts"
+      SELECT "id", "targetType", "targetId", "stage", "provider", "model", "attempts", "maxAttempts"
       FROM generation_job
       WHERE "status" = 'pending'::"GenerationJobStatus" AND "availableAt" <= now()
       ORDER BY "priority" DESC, "createdAt" ASC
@@ -67,17 +76,47 @@ async function claimNextJob(): Promise<GenerationJobRow | null> {
   });
 }
 
-async function processByStage(stage: GenerationStage): Promise<void> {
-  switch (stage) {
+function parseAISelection(input: { provider: string | null; model: string | null }): AISelection | undefined {
+  const provider =
+    input.provider === "openai" || input.provider === "ollama"
+      ? (input.provider as AIProviderName)
+      : undefined;
+  const model = input.model?.trim() || undefined;
+
+  if (!provider && !model) return undefined;
+  return { provider, model };
+}
+
+async function processByStage(job: Pick<GenerationJobRow, "stage" | "targetType" | "targetId" | "provider" | "model">): Promise<void> {
+  switch (job.stage) {
+    case "substeps": {
+      if (job.targetType !== "step") {
+        throw new Error(`Stage substeps requer targetType=step. Recebido: ${job.targetType}`);
+      }
+      const repository = new PrismaLearningRepository();
+      const useCase = new GenerateSubstepsUseCase(repository);
+      await useCase.execute(job.targetId);
+      return;
+    }
+    case "lesson_content": {
+      if (job.targetType !== "lesson_node") {
+        throw new Error(`Stage lesson_content requer targetType=lesson_node. Recebido: ${job.targetType}`);
+      }
+      const repository = new PrismaLearningRepository();
+      const assetRepository = new PrismaLessonAssetRepository();
+      const useCase = new GenerateLessonContentUseCase(repository, assetRepository);
+      await useCase.execute({
+        nodeId: job.targetId,
+        selection: parseAISelection({ provider: job.provider, model: job.model })
+      });
+      return;
+    }
     case "outline":
-    case "substeps":
-    case "lesson_content":
     case "tts":
     case "cover":
-      // TODO: conectar use-cases reais por stage.
-      return;
+      throw new Error(`Stage ainda nao implementado no worker: ${job.stage}`);
     default:
-      throw new Error(`Stage nao suportado: ${String(stage)}`);
+      throw new Error(`Stage nao suportado: ${String(job.stage)}`);
   }
 }
 
@@ -105,7 +144,7 @@ async function processJob(job: GenerationJobRow): Promise<void> {
   const nextAttempts = job.attempts + 1;
 
   try {
-    await processByStage(job.stage);
+    await processByStage(job);
     await finishJob({ id: job.id, status: "succeeded" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erro desconhecido no worker.";

@@ -60,6 +60,7 @@ make up
 - `OPENAI_API_KEY` e a unica chave obrigatoria para o fluxo default.
 - `OLLAMA_BASE_URL` e opcional (apenas quando `provider=ollama`).
 - `AI_DEBUG_LOGS=1` habilita logs tecnicos de entrada/saida dos providers de IA.
+- `ASYNC_GENERATION_ENABLED=1` ativa enfileiramento para geracao de subetapas e conteudo de aula (retorno `202` com `job`).
 
 ## Estrutura de conteudo da aula
 - A aula nao e mais markdown bruto.
