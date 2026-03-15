@@ -103,6 +103,11 @@ export default async function HomePage() {
     })
     .sort((a, b) => Date.parse(b.lastViewedAt) - Date.parse(a.lastViewedAt))
     .map(({ lastViewedAt: _lastViewedAt, ...course }) => course);
+  const latestCatalogCourses = variants.slice(0, 20).map((variant) => ({
+    id: variant.id,
+    title: variant.currentVersion?.generatedTitle || variant.title,
+    summary: variant.currentVersion?.generatedSummary || variant.description
+  }));
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4 lg:min-h-[calc(100vh-4rem)]">
@@ -118,7 +123,7 @@ export default async function HomePage() {
       <CourseSidebar courses={coursesWithProgress} />
 
       <section className="mx-auto w-full max-w-3xl lg:flex lg:min-h-[calc(100vh-4rem)] lg:flex-col lg:justify-center">
-        <NewCourseInput />
+        <NewCourseInput catalogCourses={latestCatalogCourses} />
       </section>
     </div>
   );
