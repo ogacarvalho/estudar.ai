@@ -30,6 +30,8 @@ export default async function CoursePage({ params }: Props) {
       description: true,
       currentVersion: {
         select: {
+          generatedTitle: true,
+          generatedSummary: true,
           modules: {
             orderBy: { sortOrder: "asc" },
             select: {
@@ -125,12 +127,14 @@ export default async function CoursePage({ params }: Props) {
 
   const unlockedOrder = getUnlockedPhaseOrder(phases);
   const progress = calculateProgress(phases);
+  const displayTitle = variant.currentVersion.generatedTitle || variant.title;
+  const displaySummary = variant.currentVersion.generatedSummary || variant.description;
 
   return (
     <CoursePageShell
       courseId={variant.id}
-      courseTitle={variant.title}
-      courseSummary={variant.description}
+      courseTitle={displayTitle}
+      courseSummary={displaySummary}
       progress={progress}
       phases={phases.map((phase) => ({
         ...phase,

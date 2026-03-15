@@ -97,6 +97,8 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
             select: {
               status: true,
               publishedAt: true,
+              generatedTitle: true,
+              generatedSummary: true,
               modules: {
                 select: {
                   id: true,
@@ -140,8 +142,8 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
       return {
         variantId: variant.id,
         familySlug: variant.family.slug,
-        title: variant.title,
-        description: variant.description,
+        title: variant.currentVersion?.generatedTitle || variant.title,
+        description: variant.currentVersion?.generatedSummary || variant.description,
         language: variant.language,
         level: variant.level,
         status: variant.status,
@@ -210,6 +212,8 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           select: {
             status: true,
             publishedAt: true,
+            generatedTitle: true,
+            generatedSummary: true,
             modules: {
               orderBy: { sortOrder: "asc" },
               select: {
@@ -313,8 +317,8 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
     return {
       variantId: variant.id,
       familySlug: variant.family.slug,
-      title: variant.title,
-      description: variant.description,
+      title: variant.currentVersion.generatedTitle || variant.title,
+      description: variant.currentVersion.generatedSummary || variant.description,
       language: variant.language,
       level: variant.level,
       status: variant.status,

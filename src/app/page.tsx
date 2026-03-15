@@ -26,6 +26,8 @@ export default async function HomePage() {
       createdAt: true,
       currentVersion: {
         select: {
+          generatedTitle: true,
+          generatedSummary: true,
           modules: {
             select: {
               lessons: {
@@ -53,8 +55,8 @@ export default async function HomePage() {
 
     return {
       id: variant.id,
-      title: variant.title,
-      summary: variant.description,
+      title: variant.currentVersion?.generatedTitle || variant.title,
+      summary: variant.currentVersion?.generatedSummary || variant.description,
       orderingMode: "foundational" as const,
       scope: "medium" as const,
       createdAt: variant.createdAt.toISOString(),

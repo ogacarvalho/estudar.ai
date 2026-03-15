@@ -468,13 +468,15 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
       }
     },
     orderBy: { versionNumber: "desc" },
-    select: { id: true }
+    select: { id: true, generatedTitle: true, generatedSummary: true }
   });
 
-  if (duplicateByPrompt) {
+  if (duplicateByPrompt?.generatedTitle && duplicateByPrompt?.generatedSummary) {
     await prisma.courseVariant.update({
       where: { id: variant.id },
       data: {
+        title: duplicateByPrompt.generatedTitle || variant.title,
+        description: duplicateByPrompt.generatedSummary || variant.description,
         currentVersionId: duplicateByPrompt.id,
         status: "active"
       }
@@ -511,13 +513,15 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
       status: { in: ["partial", "published"] }
     },
     orderBy: { versionNumber: "desc" },
-    select: { id: true }
+    select: { id: true, generatedTitle: true, generatedSummary: true }
   });
 
-  if (duplicateByOutline) {
+  if (duplicateByOutline?.generatedTitle && duplicateByOutline?.generatedSummary) {
     await prisma.courseVariant.update({
       where: { id: variant.id },
       data: {
+        title: duplicateByOutline.generatedTitle || variant.title,
+        description: duplicateByOutline.generatedSummary || variant.description,
         currentVersionId: duplicateByOutline.id,
         status: "active"
       }
@@ -551,6 +555,8 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
         data: {
           generationJobId: job.id,
           sourcePromptId: generationPrompt.id,
+          generatedTitle: plan.title,
+          generatedSummary: plan.summary,
           outlineHash,
           status: "partial",
           generationStage: "substeps",
@@ -576,6 +582,8 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
           versionNumber: 1,
           generationJobId: job.id,
           sourcePromptId: generationPrompt.id,
+          generatedTitle: plan.title,
+          generatedSummary: plan.summary,
           outlineHash,
           status: "partial",
           generationStage: "substeps",
@@ -598,6 +606,8 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
   await prisma.courseVariant.update({
     where: { id: variant.id },
     data: {
+      title: plan.title,
+      description: plan.summary,
       currentVersionId: created.id,
       status: "active"
     }
@@ -1126,6 +1136,7 @@ async function processJob(job: GenerationJobRow): Promise<void> {
 
 async function run(): Promise<void> {
   logWorkerEvent("worker.started", { pollIntervalMs: POLL_INTERVAL_MS, lockTimeoutMs: LOCK_TIMEOUT_MS });
+  let idleLoops = 0;
 
   setInterval(() => {
     void requeueStuckJobs()
@@ -1144,10 +1155,19 @@ async function run(): Promise<void> {
     const job = await claimNextJob();
 
     if (!job) {
+      idleLoops += 1;
+      if (idleLoops % 20 === 0) {
+        const [pending, running] = await Promise.all([
+          prisma.generationJob.count({ where: { status: "pending" } }),
+          prisma.generationJob.count({ where: { status: "running" } })
+        ]);
+        logWorkerEvent("worker.idle", { pending, running, idleLoops });
+      }
       await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
       continue;
     }
 
+    idleLoops = 0;
     await processJob(job);
   }
 }

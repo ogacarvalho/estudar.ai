@@ -10,6 +10,7 @@
     "migrate:assets:s3": "node --import tsx scripts/migrate-unified-assets-to-s3.ts",
     "report:phases": "node --import tsx scripts/report-phase-readiness.ts",
     "smoke:phase5": "node --import tsx scripts/smoke-catalog-progress.ts",
+    "refresh:course-metadata": "node --import tsx scripts/refresh-legacy-course-metadata.ts",
     "audit:assets": "node --import tsx scripts/audit-unified-assets.ts",
     "build": "next build",
     "start": "next start",

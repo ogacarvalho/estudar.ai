@@ -80,7 +80,10 @@ export class PrismaLearningRepository implements LearningRepositoryPort {
 
     if (!lesson || lesson.status === "archived") return null;
 
-    const variant = lesson.module.courseVersion.variant;
+    const courseVersion = lesson.module.courseVersion;
+    const variant = courseVersion.variant;
+    const courseTitle = courseVersion.generatedTitle || variant.title;
+    const courseSummary = courseVersion.generatedSummary || variant.description;
     const enrollment = await prisma.userCourseEnrollment.upsert({
       where: {
         userId_courseVariantId: {
@@ -134,8 +137,8 @@ export class PrismaLearningRepository implements LearningRepositoryPort {
         estimatedDepth: "normal" as LessonDepth,
         course: {
           id: variant.id,
-          title: variant.title,
-          summary: variant.description,
+          title: courseTitle,
+          summary: courseSummary,
           orderingMode: "foundational" as const,
           scope: levelToScope(variant.level),
           phases
@@ -251,7 +254,9 @@ export class PrismaLearningRepository implements LearningRepositoryPort {
 
     if (!node) return null;
 
-    const variant = node.lesson.module.courseVersion.variant;
+    const courseVersion = node.lesson.module.courseVersion;
+    const variant = courseVersion.variant;
+    const courseTitle = courseVersion.generatedTitle || variant.title;
     const enrollment = await prisma.userCourseEnrollment.upsert({
       where: {
         userId_courseVariantId: {
@@ -296,7 +301,7 @@ export class PrismaLearningRepository implements LearningRepositoryPort {
           title: node.lesson.module.title,
           course: {
             id: variant.id,
-            title: variant.title,
+            title: courseTitle,
             phases
           }
         }

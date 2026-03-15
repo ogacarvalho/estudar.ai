@@ -179,6 +179,8 @@ model CourseVersion {
   versionNumber      Int
   generationJobId    String?
   sourcePromptId     String?
+  generatedTitle     String?
+  generatedSummary   String?
   outlineHash        String?
   contentHash        String?
   status             CourseVersionStatus     @default(draft)

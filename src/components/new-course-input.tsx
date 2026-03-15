@@ -7,6 +7,66 @@ import { DEFAULT_AI_MODEL, DEFAULT_AI_PROVIDER } from "@/lib/ai/config";
 import type { CourseScope } from "@/lib/types/course";
 
 const EXIT_ANIMATION_MS = 320;
+const JOB_POLL_INTERVAL_MS = 1500;
+const JOB_POLL_TIMEOUT_MS = 10 * 60 * 1000;
+
+async function waitForGenerationJob(jobId: string): Promise<void> {
+  const startedAt = Date.now();
+  let pendingPolls = 0;
+
+  for (;;) {
+    const response = await fetch(`/api/generation-jobs/${jobId}`, { cache: "no-store" });
+    const data = (await response.json()) as {
+      job?: { status: "pending" | "running" | "succeeded" | "failed" | "canceled"; error?: string | null; lastError?: string | null };
+      diagnostics?: {
+        pendingJobs: number;
+        runningJobs: number;
+        stuckRunningOver10m: number;
+        workerLikelyOffline: boolean;
+      };
+      error?: string;
+    };
+
+    if (!response.ok) {
+      throw new Error(data.error || "Falha ao consultar geracao do curso.");
+    }
+
+    const status = data.job?.status;
+    if (status === "succeeded") return;
+    if (status === "failed" || status === "canceled") {
+      throw new Error(data.job?.lastError || data.job?.error || "Geracao do curso falhou.");
+    }
+    if (!status) {
+      throw new Error("Status de geracao invalido.");
+    }
+
+    console.log(
+      JSON.stringify({
+        event: "course.create.job_poll",
+        jobId,
+        status,
+        diagnostics: data.diagnostics
+      })
+    );
+
+    if (status === "pending") {
+      pendingPolls += 1;
+      if (data.diagnostics?.workerLikelyOffline && pendingPolls >= 5) {
+        throw new Error("Worker de geracao parece offline. Rode npm run worker:generation e tente novamente.");
+      }
+      if (pendingPolls >= 40) {
+        throw new Error("Fila de geracao ainda pendente. Inicie o worker (npm run worker:generation) e tente novamente.");
+      }
+    } else {
+      pendingPolls = 0;
+    }
+    if (Date.now() - startedAt > JOB_POLL_TIMEOUT_MS) {
+      throw new Error("Tempo limite aguardando geracao da trilha do curso.");
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, JOB_POLL_INTERVAL_MS));
+  }
+}
 
 export function NewCourseInput() {
   const formId = "new-course-form";
@@ -27,23 +87,36 @@ export function NewCourseInput() {
     let keepLoading = false;
 
     try {
+      const payload = {
+        prompt,
+        scope,
+        ai: {
+          provider: DEFAULT_AI_PROVIDER,
+          model: DEFAULT_AI_MODEL
+        }
+      };
+
+      console.log(
+        JSON.stringify({
+          event: "course.create.input_payload",
+          payload
+        })
+      );
+
       const response = await fetch("/api/courses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt,
-          scope,
-          ai: {
-            provider: DEFAULT_AI_PROVIDER,
-            model: DEFAULT_AI_MODEL
-          }
-        })
+        body: JSON.stringify(payload)
       });
 
-      const data = (await response.json()) as { course?: { id: string }; error?: string };
+      const data = (await response.json()) as { course?: { id: string }; job?: { id: string } | null; error?: string };
 
       if (!response.ok || !data.course) {
         throw new Error(data.error || "Nao foi possivel gerar o curso.");
+      }
+
+      if (data.job?.id) {
+        await waitForGenerationJob(data.job.id);
       }
 
       setIsExiting(true);
@@ -121,7 +194,7 @@ export function NewCourseInput() {
                   className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700"
                   aria-hidden="true"
                 />
-                Gerando...
+                Gerando trilha...
               </span>
             ) : (
               "Gerar"

@@ -20,6 +20,8 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
         updatedAt: true,
         currentVersion: {
           select: {
+            generatedTitle: true,
+            generatedSummary: true,
             modules: {
               orderBy: { sortOrder: "asc" },
               select: {
@@ -46,7 +48,13 @@ export async function GET(_: Request, context: { params: Promise<{ id: string }>
       return Response.json({ error: "Curso nao encontrado." }, { status: 404 });
     }
 
-    return Response.json({ course: variant });
+    return Response.json({
+      course: {
+        ...variant,
+        title: variant.currentVersion?.generatedTitle || variant.title,
+        description: variant.currentVersion?.generatedSummary || variant.description
+      }
+    });
   } catch (error) {
     return mapErrorToHttpResponse(error);
   }

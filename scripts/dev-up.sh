@@ -11,6 +11,7 @@ KOKORO_START_SCRIPT="$KOKORO_PROJECT_DIR/start_kokoro.sh"
 KOKORO_HOST="${KOKORO_HOST:-127.0.0.1}"
 KOKORO_PORT="${KOKORO_PORT:-8880}"
 KOKORO_LOG_FILE="${KOKORO_LOG_FILE:-/tmp/ai-course-kokoro.log}"
+WORKER_LOG_FILE="${WORKER_LOG_FILE:-/tmp/ai-course-generation-worker.log}"
 
 is_kokoro_up() {
   if ! command -v curl >/dev/null 2>&1; then
@@ -71,6 +72,36 @@ start_kokoro() {
 }
 
 start_kokoro
+
+is_generation_worker_up() {
+  pgrep -f "worker/generation-worker.ts" >/dev/null 2>&1
+}
+
+start_generation_worker() {
+  if is_generation_worker_up; then
+    echo "Generation worker ja esta ativo."
+    return
+  fi
+
+  echo "Iniciando generation worker..."
+  (
+    cd "$PROJECT_ROOT"
+    nohup npm run worker:generation >"$WORKER_LOG_FILE" 2>&1 &
+  )
+
+  for _ in $(seq 1 10); do
+    if is_generation_worker_up; then
+      echo "Generation worker ativo. Log: $WORKER_LOG_FILE"
+      return
+    fi
+    sleep 1
+  done
+
+  echo "Aviso: nao foi possivel confirmar o generation worker em execucao."
+  echo "Verifique o log: $WORKER_LOG_FILE"
+}
+
+start_generation_worker
 
 if docker info >/dev/null 2>&1; then
   USE_SUDO_DOCKER=0
