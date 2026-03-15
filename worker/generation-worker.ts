@@ -160,6 +160,10 @@ function sha256(input: string | Uint8Array): string {
   return hasher.digest("hex");
 }
 
+function shortHash(input: string): string {
+  return sha256(input).slice(0, 12);
+}
+
 function markdownToTtsText(markdown: string): string {
   return normalizeText(
     markdown
@@ -566,7 +570,7 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
   });
 }
 
-async function processTtsStage(job: Pick<GenerationJobRow, "targetType" | "targetId">): Promise<void> {
+async function processLessonTtsStage(job: Pick<GenerationJobRow, "targetType" | "targetId">): Promise<void> {
   if (job.targetType !== "lesson") {
     throw new Error(`Stage tts requer targetType=lesson. Recebido: ${job.targetType}`);
   }
@@ -637,6 +641,315 @@ async function processTtsStage(job: Pick<GenerationJobRow, "targetType" | "targe
   });
 }
 
+function markdownToPlainText(markdown: string): string {
+  return normalizeText(
+    markdown
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/^#{1,6}\s+/gm, "")
+      .replace(/[*_~>-]/g, " ")
+  );
+}
+
+function escapePdfText(input: string): string {
+  return input.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+function buildSimplePdfBytes(input: { title: string; text: string }): Uint8Array {
+  const lines = [input.title, ...input.text.split(/\n+/)].map((line) => line.trim()).filter(Boolean).slice(0, 120);
+  let y = 800;
+  const contentLines: string[] = ["BT", "/F1 11 Tf"];
+
+  for (const line of lines) {
+    const trimmed = line.slice(0, 110);
+    contentLines.push(`72 ${y} Td (${escapePdfText(trimmed)}) Tj`);
+    y -= 14;
+    if (y < 72) break;
+  }
+  contentLines.push("ET");
+  const stream = contentLines.join("\n");
+
+  const objects = [
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n",
+    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    `5 0 obj\n<< /Length ${Buffer.byteLength(stream, "utf8")} >>\nstream\n${stream}\nendstream\nendobj\n`
+  ];
+
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(Buffer.byteLength(pdf, "utf8"));
+    pdf += obj;
+  }
+
+  const xrefOffset = Buffer.byteLength(pdf, "utf8");
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += "0000000000 65535 f \n";
+  for (let i = 1; i <= objects.length; i += 1) {
+    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+  return new Uint8Array(Buffer.from(pdf, "utf8"));
+}
+
+function crc32(input: Uint8Array): number {
+  let crc = 0 ^ -1;
+  for (let i = 0; i < input.length; i += 1) {
+    crc ^= input[i];
+    for (let j = 0; j < 8; j += 1) {
+      const mask = -(crc & 1);
+      crc = (crc >>> 1) ^ (0xedb88320 & mask);
+    }
+  }
+  return (crc ^ -1) >>> 0;
+}
+
+function u16(value: number): Buffer {
+  const b = Buffer.alloc(2);
+  b.writeUInt16LE(value & 0xffff, 0);
+  return b;
+}
+
+function u32(value: number): Buffer {
+  const b = Buffer.alloc(4);
+  b.writeUInt32LE(value >>> 0, 0);
+  return b;
+}
+
+function createZipNoCompression(entries: Array<{ name: string; data: Uint8Array; storeUncompressed?: boolean }>): Uint8Array {
+  const localParts: Buffer[] = [];
+  const centralParts: Buffer[] = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const fileName = Buffer.from(entry.name, "utf8");
+    const data = Buffer.from(entry.data);
+    const checksum = crc32(entry.data);
+    const method = 0;
+
+    const localHeader = Buffer.concat([
+      u32(0x04034b50),
+      u16(20),
+      u16(0),
+      u16(method),
+      u16(0),
+      u16(0),
+      u32(checksum),
+      u32(data.length),
+      u32(data.length),
+      u16(fileName.length),
+      u16(0),
+      fileName
+    ]);
+
+    localParts.push(localHeader, data);
+
+    const centralHeader = Buffer.concat([
+      u32(0x02014b50),
+      u16(20),
+      u16(20),
+      u16(0),
+      u16(method),
+      u16(0),
+      u16(0),
+      u32(checksum),
+      u32(data.length),
+      u32(data.length),
+      u16(fileName.length),
+      u16(0),
+      u16(0),
+      u16(0),
+      u16(0),
+      u32(0),
+      u32(offset),
+      fileName
+    ]);
+    centralParts.push(centralHeader);
+
+    offset += localHeader.length + data.length;
+  }
+
+  const centralDirectory = Buffer.concat(centralParts);
+  const endOfCentralDirectory = Buffer.concat([
+    u32(0x06054b50),
+    u16(0),
+    u16(0),
+    u16(entries.length),
+    u16(entries.length),
+    u32(centralDirectory.length),
+    u32(offset),
+    u16(0)
+  ]);
+
+  return new Uint8Array(Buffer.concat([...localParts, centralDirectory, endOfCentralDirectory]));
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function markdownToSimpleHtml(markdown: string): string {
+  const lines = markdown
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => `<p>${escapeHtml(line)}</p>`);
+  return lines.join("\n");
+}
+
+function buildEpubBytes(input: { title: string; markdown: string; language: "pt" | "en" | "es" }): Uint8Array {
+  const title = escapeHtml(input.title);
+  const htmlBody = markdownToSimpleHtml(input.markdown);
+  const mimetype = Buffer.from("application/epub+zip", "utf8");
+  const containerXml = Buffer.from(
+    `<?xml version="1.0" encoding="UTF-8"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>`,
+    "utf8"
+  );
+  const contentOpf = Buffer.from(
+    `<?xml version="1.0" encoding="utf-8"?>
+<package version="3.0" xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">urn:uuid:${shortHash(title + input.language)}</dc:identifier>
+    <dc:title>${title}</dc:title>
+    <dc:language>${input.language}</dc:language>
+  </metadata>
+  <manifest>
+    <item id="nav" href="toc.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="chapter1" href="text/chapter1.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine>
+    <itemref idref="chapter1"/>
+  </spine>
+</package>`,
+    "utf8"
+  );
+  const toc = Buffer.from(
+    `<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head><title>TOC</title></head>
+  <body>
+    <nav epub:type="toc" xmlns:epub="http://www.idpf.org/2007/ops">
+      <ol><li><a href="text/chapter1.xhtml">${title}</a></li></ol>
+    </nav>
+  </body>
+</html>`,
+    "utf8"
+  );
+  const chapter = Buffer.from(
+    `<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head><title>${title}</title></head>
+  <body>
+    <h1>${title}</h1>
+    ${htmlBody}
+  </body>
+</html>`,
+    "utf8"
+  );
+
+  return createZipNoCompression([
+    { name: "mimetype", data: new Uint8Array(mimetype) },
+    { name: "META-INF/container.xml", data: new Uint8Array(containerXml) },
+    { name: "OEBPS/content.opf", data: new Uint8Array(contentOpf) },
+    { name: "OEBPS/toc.xhtml", data: new Uint8Array(toc) },
+    { name: "OEBPS/text/chapter1.xhtml", data: new Uint8Array(chapter) }
+  ]);
+}
+
+async function processLessonExportStage(job: Pick<GenerationJobRow, "id" | "targetType" | "targetId" | "model">): Promise<void> {
+  if (job.targetType !== "lesson_export") {
+    throw new Error(`Stage tts (export) requer targetType=lesson_export. Recebido: ${job.targetType}`);
+  }
+
+  const format = job.model === "epub" ? "epub" : "pdf";
+  const lesson = await prisma.catalogLesson.findUnique({
+    where: { id: job.targetId },
+    include: {
+      content: true,
+      module: {
+        include: {
+          courseVersion: {
+            include: {
+              variant: true
+            }
+          }
+        }
+      }
+    }
+  });
+
+  if (!lesson?.content?.markdown?.trim()) {
+    throw new Error("Licao sem markdown para geracao de export.");
+  }
+
+  const kind = format === "pdf" ? "pdf" : "epub";
+  const existing = await prisma.asset.findFirst({
+    where: {
+      kind,
+      status: "succeeded",
+      createdByJob: {
+        is: {
+          stage: "tts",
+          targetType: "lesson_export",
+          targetId: lesson.id,
+          model: format,
+          status: "succeeded"
+        }
+      }
+    },
+    select: { id: true }
+  });
+  if (existing) return;
+
+  const bytes =
+    format === "pdf"
+      ? buildSimplePdfBytes({
+          title: lesson.title,
+          text: markdownToPlainText(lesson.content.markdown)
+        })
+      : buildEpubBytes({
+          title: lesson.title,
+          markdown: lesson.content.markdown,
+          language: lesson.module.courseVersion.variant.language
+        });
+  const mimeType = format === "pdf" ? "application/pdf" : "application/epub+zip";
+  const storage = createAssetStorage();
+  const uploaded = await storage.uploadImage({
+    keyHint: `lesson-${lesson.id}-${format}`,
+    bytes,
+    mimeType
+  });
+
+  await prisma.asset.create({
+    data: {
+      kind,
+      storageProvider: resolveAssetStorageProvider(),
+      path: uploaded.storageKey,
+      publicUrl: uploaded.url,
+      mimeType,
+      sizeBytes: bytes.byteLength,
+      checksum: sha256(bytes),
+      status: "succeeded",
+      createdByJobId: job.id
+    }
+  });
+}
+
 async function processByStage(job: Pick<GenerationJobRow, "id" | "stage" | "targetType" | "targetId" | "provider" | "model">): Promise<void> {
   switch (job.stage) {
     case "outline": {
@@ -685,7 +998,11 @@ async function processByStage(job: Pick<GenerationJobRow, "id" | "stage" | "targ
       return;
     }
     case "tts": {
-      await processTtsStage(job);
+      if (job.targetType === "lesson_export") {
+        await processLessonExportStage(job);
+        return;
+      }
+      await processLessonTtsStage(job);
       return;
     }
     default:

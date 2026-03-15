@@ -11,6 +11,8 @@ type LessonView = {
   markdownPreview: string | null;
   ttsStatus: "idle" | "running" | "succeeded" | "failed" | null;
   audioUrl: string | null;
+  pdfUrl: string | null;
+  epubUrl: string | null;
 };
 
 type ModuleView = {
@@ -48,6 +50,7 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
   const [actionLoadingLessonId, setActionLoadingLessonId] = useState<string | null>(null);
   const [generationLoadingLessonId, setGenerationLoadingLessonId] = useState<string | null>(null);
   const [ttsLoadingLessonId, setTtsLoadingLessonId] = useState<string | null>(null);
+  const [exportLoadingKey, setExportLoadingKey] = useState<string | null>(null);
   const [enrollLoading, setEnrollLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -250,6 +253,52 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
     }
   }
 
+  async function handleGenerateExport(lessonId: string, format: "pdf" | "epub") {
+    const key = `${lessonId}:${format}`;
+    setExportLoadingKey(key);
+    setError(null);
+    setInfo(null);
+    try {
+      const response = await fetch(`/api/catalog/lessons/${lessonId}/generate-export`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ format })
+      });
+      const data = (await response.json()) as {
+        status?: string;
+        job?: { id: string };
+        error?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(data.error || `Falha ao enfileirar geracao de ${format}.`);
+      }
+
+      if (data.status === "already_generated") {
+        setInfo(`${format.toUpperCase()} ja estava gerado para esta licao.`);
+        router.refresh();
+        return;
+      }
+
+      const jobId = data.job?.id;
+      if (!jobId) {
+        throw new Error(`Job de ${format} nao retornado.`);
+      }
+
+      const status = await waitForJobToFinish(jobId);
+      if (status !== "succeeded") {
+        throw new Error(`Falha na geracao de ${format}.`);
+      }
+
+      setInfo(`${format.toUpperCase()} gerado com sucesso.`);
+      router.refresh();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Erro inesperado.");
+    } finally {
+      setExportLoadingKey(null);
+    }
+  }
+
   return (
     <section className="space-y-4">
       <div className="rounded-2xl border border-zinc-200 bg-white p-4">
@@ -333,6 +382,28 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
                           </button>
                         ) : null}
 
+                        {lesson.markdownPreview && !lesson.pdfUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => handleGenerateExport(lesson.id, "pdf")}
+                            disabled={exportLoadingKey === `${lesson.id}:pdf`}
+                            className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 hover:border-sky-500 hover:bg-sky-500 hover:text-white disabled:opacity-60"
+                          >
+                            {exportLoadingKey === `${lesson.id}:pdf` ? "Gerando PDF..." : "Gerar PDF"}
+                          </button>
+                        ) : null}
+
+                        {lesson.markdownPreview && !lesson.epubUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => handleGenerateExport(lesson.id, "epub")}
+                            disabled={exportLoadingKey === `${lesson.id}:epub`}
+                            className="rounded-lg border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700 hover:border-violet-500 hover:bg-violet-500 hover:text-white disabled:opacity-60"
+                          >
+                            {exportLoadingKey === `${lesson.id}:epub` ? "Gerando EPUB..." : "Gerar EPUB"}
+                          </button>
+                        ) : null}
+
                         <button
                           type="button"
                           onClick={() => handleCompleteLesson(lesson.id)}
@@ -347,6 +418,20 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
                       <audio controls preload="none" className="mt-3 w-full" src={lesson.audioUrl}>
                         Seu navegador nao suporta audio.
                       </audio>
+                    ) : null}
+                    {lesson.pdfUrl || lesson.epubUrl ? (
+                      <div className="mt-3 flex items-center gap-3 text-xs">
+                        {lesson.pdfUrl ? (
+                          <a href={lesson.pdfUrl} target="_blank" rel="noreferrer" className="text-sky-700 hover:underline">
+                            Baixar PDF
+                          </a>
+                        ) : null}
+                        {lesson.epubUrl ? (
+                          <a href={lesson.epubUrl} target="_blank" rel="noreferrer" className="text-violet-700 hover:underline">
+                            Baixar EPUB
+                          </a>
+                        ) : null}
+                      </div>
                     ) : null}
                   </li>
                 );

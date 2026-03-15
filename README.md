@@ -116,9 +116,13 @@ make up
 - `POST /api/catalog/enrollments/:enrollmentId/progress` (atualizar progresso por licao)
 - `POST /api/catalog/lessons/:lessonId/generate-content` (geracao sob demanda de conteudo de licao no catalogo)
 - `POST /api/catalog/lessons/:lessonId/generate-tts` (geracao sob demanda de audio/TTS da licao)
+- `POST /api/catalog/lessons/:lessonId/generate-export` (geracao sob demanda de export `pdf|epub` da licao)
 - `GET /api/catalog/ops/lazy-stats?hours=24` (metricas operacionais da geracao lazy)
 - `POST /api/catalog/admin/batch-outline-jobs` (enqueue interno em lote de jobs `outline`, requer `x-admin-token`)
 - `GET /api/catalog/admin/dedup-report?maxGroups=30` (relatorio admin de duplicidade por `prompt_hash` e `outline_hash`, requer `x-admin-token`)
+- `POST /api/catalog/admin/seed-catalog` (seed em lote de `course_family`/`course_variant` com enqueue opcional de `outline`, requer `x-admin-token`)
+- `POST /api/catalog/admin/publish-variants` (publicacao em lote de `current_version` para `partial|published`, requer `x-admin-token`)
+- `GET /api/catalog/admin/catalog-overview` (visao executiva de catalogo e pipeline de jobs, requer `x-admin-token`)
 
 Fluxo de imagem (opcional):
 - `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.

@@ -267,6 +267,51 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
       });
     }
 
+    const lessonIds = variant.currentVersion.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id));
+
+    const exportAssets = lessonIds.length
+      ? await prisma.asset.findMany({
+          where: {
+            kind: { in: ["pdf", "epub"] },
+            status: "succeeded",
+            createdByJob: {
+              is: {
+                targetType: "lesson_export",
+                targetId: { in: lessonIds },
+                stage: "tts",
+                status: "succeeded"
+              }
+            }
+          },
+          select: {
+            kind: true,
+            publicUrl: true,
+            path: true,
+            createdByJob: {
+              select: {
+                targetId: true
+              }
+            },
+            createdAt: true
+          },
+          orderBy: { createdAt: "desc" }
+        })
+      : [];
+
+    const exportByLesson = new Map<string, { pdfUrl: string | null; epubUrl: string | null }>();
+    for (const asset of exportAssets) {
+      const lessonId = asset.createdByJob?.targetId;
+      if (!lessonId) continue;
+      if (!exportByLesson.has(lessonId)) {
+        exportByLesson.set(lessonId, { pdfUrl: null, epubUrl: null });
+      }
+      const current = exportByLesson.get(lessonId)!;
+      const url = asset.publicUrl || asset.path || null;
+      if (!url) continue;
+      if (asset.kind === "pdf" && !current.pdfUrl) current.pdfUrl = url;
+      if (asset.kind === "epub" && !current.epubUrl) current.epubUrl = url;
+    }
+
     return {
       variantId: variant.id,
       familySlug: variant.family.slug,
@@ -289,7 +334,9 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           status: lesson.status,
           markdownPreview: lesson.content?.markdown?.slice(0, 220) || null,
           ttsStatus: lesson.content?.ttsStatus ?? null,
-          audioUrl: lesson.content?.audioAsset?.publicUrl || lesson.content?.audioAsset?.path || null
+          audioUrl: lesson.content?.audioAsset?.publicUrl || lesson.content?.audioAsset?.path || null,
+          pdfUrl: exportByLesson.get(lesson.id)?.pdfUrl || null,
+          epubUrl: exportByLesson.get(lesson.id)?.epubUrl || null
         }))
       }))
     };

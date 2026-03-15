@@ -67,6 +67,8 @@ export type CatalogCourseDetail = {
       markdownPreview: string | null;
       ttsStatus: "idle" | "running" | "succeeded" | "failed" | null;
       audioUrl: string | null;
+      pdfUrl: string | null;
+      epubUrl: string | null;
     }>;
   }>;
 };

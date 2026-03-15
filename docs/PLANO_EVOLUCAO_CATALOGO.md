@@ -64,13 +64,16 @@ Objetivo de negocio:
   Pendente: finalizar cutover de leitura/escrita 100% em `asset/public_url` e runbook operacional de migracao para bucket em ambiente alvo.
 - `Fase 4`: **iniciada (primeira entrega)**  
   APIs `GET /api/catalog/courses` e `GET /api/catalog/courses/:variantId`, home em modo catalogo por `CATALOG_MODE_ENABLED=1` e pagina de detalhe `/catalog/[variantId]`.  
-  Entregue endpoint interno de lote `POST /api/catalog/admin/batch-outline-jobs` para acelerar publicacao parcial em escala.
+  Entregue endpoint interno de lote `POST /api/catalog/admin/batch-outline-jobs` para acelerar publicacao parcial em escala.  
+  Entregue endpoint admin `POST /api/catalog/admin/seed-catalog` para criar familias/variantes em massa (multi-idioma e niveis) com enqueue opcional de `outline`.  
+  Entregues endpoints admin de operacao de publicacao (`POST /api/catalog/admin/publish-variants`) e visao executiva (`GET /api/catalog/admin/catalog-overview`).
 - `Fase 5`: **iniciada (backend base)**  
   APIs de matricula/progresso (`POST/GET /api/catalog/enrollments`, `GET /api/catalog/enrollments/by-variant`, `POST /api/catalog/enrollments/:enrollmentId/progress`) com calculo de `progress_percent` e `last_lesson_id`, e tela de detalhe `/catalog/[variantId]` integrada com acoes de "iniciar curso" e "concluir licao".
 - `Fase 6`: **iniciada (base tecnica)**  
   endpoint `POST /api/catalog/lessons/:lessonId/generate-content` para lazy generation por consumo, com processamento assíncrono em `generation_job` (`stage=lesson_content`, `targetType=lesson`), polling no frontend, prefetch controlado das proximas licoes e guardrails de throughput/custo (limites por variante e globais + retorno 429 em alta carga).  
   Observabilidade operacional adicionada via `GET /api/catalog/ops/lazy-stats` (taxa de sucesso/falha/retry, fila em voo e latencia media).  
-  Derivado sob demanda entregue para audio via `POST /api/catalog/lessons/:lessonId/generate-tts` (stage `tts` no worker).
+  Derivado sob demanda entregue para audio via `POST /api/catalog/lessons/:lessonId/generate-tts` (stage `tts` no worker).  
+  Derivados sob demanda de export entregues via `POST /api/catalog/lessons/:lessonId/generate-export` (`pdf|epub`) com registro em `asset` e links de download na UI.
 - `Fase 7`: **iniciada (deduplicacao base)**  
   deduplicacao deterministica no worker de `outline`: reutilizacao de versao por `prompt_hash + title_normalized + category_id + language + level` e por `outline_hash` (no mesmo variant), evitando criar versoes duplicadas.  
   pre-checagem tambem aplicada no endpoint admin de batch (`outline`) para nao enfileirar variantes com job em voo ou prompt equivalente ja atendido.  
