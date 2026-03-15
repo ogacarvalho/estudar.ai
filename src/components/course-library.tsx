@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  BACKGROUND_THEME_EVENT,
+  BACKGROUND_THEME_STORAGE_KEY,
+  readBackgroundThemeEnabled,
+  writeBackgroundThemeEnabled
+} from "@/lib/background-theme";
 
 type CourseItem = {
   id: string;
@@ -36,6 +42,31 @@ export function CourseLibrary({ courses }: CourseLibraryProps) {
   const [error, setError] = useState<string | null>(null);
   const [openCourses, setOpenCourses] = useState<Record<string, boolean>>({});
   const [animatedProgress, setAnimatedProgress] = useState<Record<string, number>>(() => toProgressMap(courses));
+  const [themeEnabled, setThemeEnabled] = useState(true);
+  const [themeReady, setThemeReady] = useState(false);
+
+  useEffect(() => {
+    setThemeEnabled(readBackgroundThemeEnabled());
+    setThemeReady(true);
+
+    function handleStorage(event: StorageEvent) {
+      if (event.key === BACKGROUND_THEME_STORAGE_KEY) {
+        setThemeEnabled(event.newValue !== "0");
+      }
+    }
+
+    function handleThemeEvent(event: Event) {
+      const custom = event as CustomEvent<{ enabled?: boolean }>;
+      setThemeEnabled(custom.detail?.enabled !== false);
+    }
+
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener(BACKGROUND_THEME_EVENT, handleThemeEvent as EventListener);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener(BACKGROUND_THEME_EVENT, handleThemeEvent as EventListener);
+    };
+  }, []);
 
   useEffect(() => {
     const base: Record<string, number> = {};
@@ -150,6 +181,32 @@ export function CourseLibrary({ courses }: CourseLibraryProps) {
           ))}
         </div>
       )}
+
+      <div className="rounded-xl border border-zinc-200 bg-white p-2">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Tema de fundo</p>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={themeEnabled}
+            disabled={!themeReady}
+            onClick={() => {
+              const next = !themeEnabled;
+              setThemeEnabled(next);
+              writeBackgroundThemeEnabled(next);
+            }}
+            className={`relative inline-flex h-6 w-11 items-center rounded-full p-0.5 transition-colors duration-200 ${
+              themeEnabled ? "bg-emerald-500" : "bg-zinc-300"
+            } ${themeReady ? "opacity-100" : "opacity-0"} disabled:cursor-default`}
+          >
+            <span
+              className={`h-5 w-5 rounded-full bg-white shadow-sm ${themeReady ? "transition-transform duration-200" : ""} ${
+                themeEnabled ? "translate-x-5" : "translate-x-0"
+              }`}
+            />
+          </button>
+        </div>
+      </div>
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
     </section>
