@@ -62,20 +62,6 @@ function toRecord(asset: {
   return asset;
 }
 
-async function resolveUnifiedAssetUrl(storageKey: string | null): Promise<string | null> {
-  if (!storageKey) return null;
-  const unified = await prisma.asset.findFirst({
-    where: {
-      path: storageKey,
-      status: "succeeded",
-      publicUrl: { not: null }
-    },
-    orderBy: { updatedAt: "desc" },
-    select: { publicUrl: true }
-  });
-  return unified?.publicUrl ?? null;
-}
-
 export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
   async upsertPendingFromPlan(input: {
     lessonNodeId: string;
@@ -154,19 +140,8 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
     });
 
     if (!found) return null;
-
-    if (found.unifiedAsset?.publicUrl) {
-      return toRecord(found);
-    }
-
-    const unifiedUrl = await resolveUnifiedAssetUrl(found.storageKey);
-    if (!unifiedUrl && !found.url) return null;
-    if (!unifiedUrl) return toRecord(found);
-
-    return toRecord({
-      ...found,
-      unifiedAsset: { publicUrl: unifiedUrl }
-    });
+    if (!found.unifiedAsset?.publicUrl) return null;
+    return toRecord(found);
   }
 
   async findNextPendingOrFailedByLessonNodeId(lessonNodeId: string): Promise<LessonAssetRecord | null> {

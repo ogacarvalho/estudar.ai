@@ -49,6 +49,7 @@ export function CatalogAdminConsole() {
   const [adminToken, setAdminToken] = useState("");
 
   const [overview, setOverview] = useRequestState();
+  const [phaseReadiness, setPhaseReadiness] = useRequestState();
   const [dedup, setDedup] = useRequestState();
   const [seedCatalog, setSeedCatalog] = useRequestState();
   const [batchOutline, setBatchOutline] = useRequestState();
@@ -57,6 +58,7 @@ export function CatalogAdminConsole() {
   const [qaSample, setQaSample] = useRequestState();
   const [lazyStats, setLazyStats] = useRequestState();
   const [requeueFailedJobs, setRequeueFailedJobs] = useRequestState();
+  const [requeueStuckJobs, setRequeueStuckJobs] = useRequestState();
 
   const [dedupMaxGroups, setDedupMaxGroups] = useState("30");
   const [lazyHours, setLazyHours] = useState("24");
@@ -97,6 +99,10 @@ export function CatalogAdminConsole() {
   const [requeueErrorLike, setRequeueErrorLike] = useState("");
   const [requeueIncludeCanceled, setRequeueIncludeCanceled] = useState(false);
   const [requeueResetAttempts, setRequeueResetAttempts] = useState(true);
+  const [stuckStage, setStuckStage] = useState("");
+  const [stuckTargetType, setStuckTargetType] = useState("");
+  const [stuckLimit, setStuckLimit] = useState("200");
+  const [stuckLockTimeoutMinutes, setStuckLockTimeoutMinutes] = useState("30");
 
   useEffect(() => {
     const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -177,6 +183,28 @@ export function CatalogAdminConsole() {
         {overview.data ? (
           <pre className="mt-3 max-h-[260px] overflow-auto rounded-xl bg-zinc-950 p-3 text-xs text-zinc-100">
             {pretty(overview.data)}
+          </pre>
+        ) : null}
+      </section>
+
+      <section className="rounded-2xl border border-zinc-200 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">Prontidao de Fases</h2>
+          <button
+            type="button"
+            onClick={() =>
+              run(setPhaseReadiness, () => requestJson({ url: "/api/catalog/admin/phase-readiness" }))
+            }
+            disabled={!canRun || phaseReadiness.loading}
+            className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+          >
+            {phaseReadiness.loading ? "Atualizando..." : "Atualizar prontidao"}
+          </button>
+        </div>
+        {phaseReadiness.error ? <p className="mt-2 text-xs text-red-600">{phaseReadiness.error}</p> : null}
+        {phaseReadiness.data ? (
+          <pre className="mt-3 max-h-[260px] overflow-auto rounded-xl bg-zinc-950 p-3 text-xs text-zinc-100">
+            {pretty(phaseReadiness.data)}
           </pre>
         ) : null}
       </section>
@@ -428,6 +456,45 @@ export function CatalogAdminConsole() {
         {requeueFailedJobs.data ? (
           <pre className="mt-3 max-h-[220px] overflow-auto rounded-xl bg-zinc-950 p-3 text-xs text-zinc-100">
             {pretty(requeueFailedJobs.data)}
+          </pre>
+        ) : null}
+      </section>
+
+      <section className="rounded-2xl border border-zinc-200 bg-white p-4">
+        <h2 className="text-base font-semibold">Recovery de Jobs Travados (running)</h2>
+        <div className="mt-3 grid gap-2 md:grid-cols-4">
+          <input value={stuckStage} onChange={(event) => setStuckStage(event.target.value)} placeholder="stage (opcional)" className="rounded-lg border border-zinc-200 px-2 py-1.5 text-xs" />
+          <input value={stuckTargetType} onChange={(event) => setStuckTargetType(event.target.value)} placeholder="targetType (opcional)" className="rounded-lg border border-zinc-200 px-2 py-1.5 text-xs" />
+          <input value={stuckLockTimeoutMinutes} onChange={(event) => setStuckLockTimeoutMinutes(event.target.value)} placeholder="lockTimeoutMinutes" className="rounded-lg border border-zinc-200 px-2 py-1.5 text-xs" />
+          <input value={stuckLimit} onChange={(event) => setStuckLimit(event.target.value)} placeholder="limit" className="rounded-lg border border-zinc-200 px-2 py-1.5 text-xs" />
+        </div>
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() =>
+              run(setRequeueStuckJobs, () =>
+                requestJson({
+                  url: "/api/catalog/admin/requeue-stuck-jobs",
+                  method: "POST",
+                  body: {
+                    stage: stuckStage || undefined,
+                    targetType: stuckTargetType || undefined,
+                    lockTimeoutMinutes: Number(stuckLockTimeoutMinutes || "30"),
+                    limit: Number(stuckLimit || "200")
+                  }
+                })
+              )
+            }
+            disabled={!canRun || requeueStuckJobs.loading}
+            className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+          >
+            {requeueStuckJobs.loading ? "Executando..." : "Requeue stuck jobs"}
+          </button>
+        </div>
+        {requeueStuckJobs.error ? <p className="mt-2 text-xs text-red-600">{requeueStuckJobs.error}</p> : null}
+        {requeueStuckJobs.data ? (
+          <pre className="mt-3 max-h-[220px] overflow-auto rounded-xl bg-zinc-950 p-3 text-xs text-zinc-100">
+            {pretty(requeueStuckJobs.data)}
           </pre>
         ) : null}
       </section>

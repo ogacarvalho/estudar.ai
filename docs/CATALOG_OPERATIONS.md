@@ -39,6 +39,25 @@ curl -s "$BASE_URL/api/catalog/admin/dedup-report?maxGroups=30" \
   -H "x-admin-token: $ADMIN_TOKEN" | jq
 ```
 
+4. Prontidao de fases (3/4/5/7/8):
+
+```bash
+npm run report:phases
+```
+
+Para validar rapidamente a Fase 5 (matricula + progresso), execute:
+
+```bash
+npm run smoke:phase5
+```
+
+Opcional via endpoint admin:
+
+```bash
+curl -s "$BASE_URL/api/catalog/admin/phase-readiness" \
+  -H "x-admin-token: $ADMIN_TOKEN" | jq
+```
+
 ## 3. Seed de novos topicos
 
 Use para adicionar novos temas ao catalogo (multi-idioma/nivel):
@@ -138,6 +157,22 @@ curl -s -X POST "$BASE_URL/api/catalog/admin/requeue-failed-jobs" \
   }' | jq
 ```
 
+## 8.1 Recovery de jobs travados (running)
+
+Reencaminhar jobs presos em `running` quando `locked_at` expirar:
+
+```bash
+curl -s -X POST "$BASE_URL/api/catalog/admin/requeue-stuck-jobs" \
+  -H "Content-Type: application/json" \
+  -H "x-admin-token: $ADMIN_TOKEN" \
+  -d '{
+    "stage": "lesson_content",
+    "targetType": "lesson",
+    "lockTimeoutMinutes": 30,
+    "limit": 300
+  }' | jq
+```
+
 ## 9. Rotina recomendada
 
 Diario:
@@ -153,6 +188,7 @@ Semanal:
 2. `seed-catalog`
 3. `batch-outline-jobs`
 4. `requeue-failed-jobs` (se houver backlog de falhas)
+5. `requeue-stuck-jobs` (se houver jobs `running` antigos)
 
 ## 10. Alertas operacionais sugeridos
 
@@ -160,3 +196,56 @@ Semanal:
 - `inFlight` muito alto por periodo prolongado.
 - crescimento continuo de grupos no `dedup-report`.
 - queda abrupta de cobertura em QA sample.
+
+## 11. Cutover de assets local para S3-compatible
+
+Use este fluxo para concluir migracao de assets legados (`asset.storage_provider=local`) para bucket.
+
+Pre-requisitos:
+
+- `ASSET_STORAGE_PROVIDER=s3`
+- `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` configurados
+- `S3_STORAGE_VENDOR` definido (`r2|supabase|b2`)
+- Opcional: `S3_PUBLIC_BASE_URL` para URL publica canonica
+
+1. Dry-run (sem upload e sem update em banco):
+
+```bash
+npm run migrate:assets:s3 -- --dry-run
+```
+
+2. Execucao real:
+
+```bash
+npm run migrate:assets:s3
+```
+
+3. Auditoria final:
+
+```bash
+npm run audit:assets
+```
+
+Saida esperada:
+
+- `audit:assets` com `missingUnified=0`
+- assets novos apontando para `public_url` remota
+
+## 12. Seed de catalogo em escala (1000+ cursos)
+
+Quando houver meta de expansao rapida, use o script local de seed por arquivo:
+
+```bash
+npm run seed:catalog:scale -- \
+  --topics-file=scripts/data/catalog-topics.example.txt \
+  --max-topics=1000 \
+  --languages=pt,en,es \
+  --levels=basic \
+  --enqueue-outline=1 \
+  --only-without-current-version=1
+```
+
+Opcoes uteis:
+
+- `--category-slug=tecnologia-linguagens` para associar familias em uma categoria.
+- `--enqueue-outline=0` para apenas criar familias/variantes sem carga de jobs.

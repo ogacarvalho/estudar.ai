@@ -59,9 +59,11 @@ Objetivo de negocio:
   schema Prisma com catalog layer + jobs + assets + progresso por usuario; migration aplicada; backfill catalogo executado (`npm run backfill:catalog`).
 - `Fase 2`: **concluida (MVP funcional)**  
   `worker/generation-worker.ts` ativo com `SKIP LOCKED`, retry/backoff, watchdog e APIs de job (`POST /api/generation-jobs`, `GET /api/generation-jobs/:id`); fluxo assincrono habilitavel por `ASYNC_GENERATION_ENABLED=1`.
-- `Fase 3`: **em andamento (parcialmente concluida)**  
-  adapter S3-compatible implementado, tabela `asset` ativa, backfill de assets executado (`npm run backfill:assets`), vinculacao `lesson_asset.unified_asset_id` aplicada.  
-  Pendente: finalizar cutover de leitura/escrita 100% em `asset/public_url` e runbook operacional de migracao para bucket em ambiente alvo.
+- `Fase 3`: **em andamento (quase concluida)**  
+  adapter S3-compatible implementado, tabela `asset` ativa, backfill de assets executado (`npm run backfill:assets`), vinculacao `lesson_asset.unified_asset_id` aplicada e runbook operacional atualizado (`docs/CATALOG_OPERATIONS.md`).  
+  Entregue script de cutover `npm run migrate:assets:s3` (com `--dry-run`) para migrar assets `local -> S3-compatible` e atualizar `asset.public_url/storage_provider`.  
+  Leitura do catalogo e derivados ajustada para consumir URL publica via `asset.public_url` (sem fallback em `asset.path`).  
+  Pendente: executar cutover no ambiente alvo e validar auditoria final pos-migracao.
 - `Fase 4`: **iniciada (primeira entrega)**  
   APIs `GET /api/catalog/courses` e `GET /api/catalog/courses/:variantId`, home em modo catalogo por `CATALOG_MODE_ENABLED=1` e pagina de detalhe `/catalog/[variantId]`.  
   Entregue endpoint interno de lote `POST /api/catalog/admin/batch-outline-jobs` para acelerar publicacao parcial em escala.  
@@ -69,7 +71,9 @@ Objetivo de negocio:
   Entregues endpoints admin de operacao de publicacao (`POST /api/catalog/admin/publish-variants`), promocao por prontidao de conteudo (`POST /api/catalog/admin/promote-ready-variants`), amostragem QA (`GET /api/catalog/admin/qa-sample`) e visao executiva (`GET /api/catalog/admin/catalog-overview`).  
   Entregue painel operacional `/catalog/admin` para operacao dos fluxos de seed, batch, publicacao, QA, overview e dedupe.  
   Entregue endpoint de recovery `POST /api/catalog/admin/requeue-failed-jobs` para reprocessar falhas de pipeline com filtros operacionais.  
-  Entregue runbook operacional `docs/CATALOG_OPERATIONS.md` com rotinas diaria/semanal e playbooks de recovery/publicacao.
+  Entregue endpoint admin `POST /api/catalog/admin/requeue-stuck-jobs` para recuperar jobs travados em `running` por timeout de lock.  
+  Entregue runbook operacional `docs/CATALOG_OPERATIONS.md` com rotinas diaria/semanal e playbooks de recovery/publicacao.  
+  Entregue script de seed em escala `npm run seed:catalog:scale` (arquivo de topicos, 1000+ entradas, multi-idioma/nivel e enqueue idempotente de `outline`).
 - `Fase 5`: **iniciada (backend base)**  
   APIs de matricula/progresso (`POST/GET /api/catalog/enrollments`, `GET /api/catalog/enrollments/by-variant`, `POST /api/catalog/enrollments/:enrollmentId/progress`) com calculo de `progress_percent` e `last_lesson_id`, tela de detalhe `/catalog/[variantId]` integrada com acoes de "iniciar curso" e "concluir licao", e dashboard `/catalog/me` para continuidade por usuario.
 - `Fase 6`: **iniciada (base tecnica)**  
@@ -81,7 +85,11 @@ Objetivo de negocio:
   deduplicacao deterministica no worker de `outline`: reutilizacao de versao por `prompt_hash + title_normalized + category_id + language + level` e por `outline_hash` (no mesmo variant), evitando criar versoes duplicadas.  
   pre-checagem tambem aplicada no endpoint admin de batch (`outline`) para nao enfileirar variantes com job em voo ou prompt equivalente ja atendido.  
   endpoint admin de auditoria `GET /api/catalog/admin/dedup-report` entregue para visibilidade de duplicidade (grupos por `prompt_hash` e `outline_hash`).
-- `Fase 8`: **nao iniciada**.
+- `Fase 8`: **iniciada (hardening de transicao)**  
+  guard de desativacao do fluxo legado `POST /api/courses` entregue (por default desabilita legado quando `CATALOG_MODE_ENABLED=1`, com override `LEGACY_COURSE_CREATION_ENABLED`).  
+  script de prontidao de fases entregue (`npm run report:phases`) para consolidar decisao de fechamento operacional de 3/4/5/7/8.  
+  endpoint admin `GET /api/catalog/admin/phase-readiness` e painel `/catalog/admin` agora exibem prontidao operacional consolidada das fases.  
+  janela de observacao de desligamento do legado pode ser marcada por `LEGACY_COURSE_DISABLE_OBSERVED_AT` (ISO8601).
 
 Proxima fase recomendada: **fechar Fase 3** e iniciar **Fase 4 (catalogo publico)**.
 

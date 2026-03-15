@@ -229,8 +229,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
                         ttsStatus: true,
                         audioAsset: {
                           select: {
-                            publicUrl: true,
-                            path: true
+                            publicUrl: true
                           }
                         }
                       }
@@ -286,7 +285,6 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           select: {
             kind: true,
             publicUrl: true,
-            path: true,
             createdByJob: {
               select: {
                 targetId: true
@@ -306,7 +304,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         exportByLesson.set(lessonId, { pdfUrl: null, epubUrl: null });
       }
       const current = exportByLesson.get(lessonId)!;
-      const url = asset.publicUrl || asset.path || null;
+      const url = asset.publicUrl || null;
       if (!url) continue;
       if (asset.kind === "pdf" && !current.pdfUrl) current.pdfUrl = url;
       if (asset.kind === "epub" && !current.epubUrl) current.epubUrl = url;
@@ -334,7 +332,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           status: lesson.status,
           markdownPreview: lesson.content?.markdown?.slice(0, 220) || null,
           ttsStatus: lesson.content?.ttsStatus ?? null,
-          audioUrl: lesson.content?.audioAsset?.publicUrl || lesson.content?.audioAsset?.path || null,
+          audioUrl: lesson.content?.audioAsset?.publicUrl || null,
           pdfUrl: exportByLesson.get(lesson.id)?.pdfUrl || null,
           epubUrl: exportByLesson.get(lesson.id)?.epubUrl || null
         }))

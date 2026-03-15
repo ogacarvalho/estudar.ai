@@ -42,6 +42,7 @@ export async function POST(request: Request, context: { params: Promise<{ lesson
       where: {
         kind,
         status: "succeeded",
+        publicUrl: { not: null },
         createdByJob: {
           is: {
             stage: "tts",
@@ -55,8 +56,7 @@ export async function POST(request: Request, context: { params: Promise<{ lesson
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
-        publicUrl: true,
-        path: true
+        publicUrl: true
       }
     });
 
@@ -66,7 +66,7 @@ export async function POST(request: Request, context: { params: Promise<{ lesson
           status: "already_generated",
           lessonId: parsedLessonId,
           format,
-          assetUrl: existingAsset.publicUrl || existingAsset.path
+          assetUrl: existingAsset.publicUrl
         },
         { status: 200 }
       );

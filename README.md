@@ -82,12 +82,21 @@ make up
 - `AI_DEBUG_LOGS=1` habilita logs tecnicos de entrada/saida dos providers de IA.
 - `ASYNC_GENERATION_ENABLED=1` ativa enfileiramento para geracao de subetapas e conteudo de aula (retorno `202` com `job`).
 - `CATALOG_MODE_ENABLED=1` troca a home para modo catalogo (listagem + filtros por idioma/nivel/categoria).
+- `LEGACY_COURSE_CREATION_ENABLED` controla `POST /api/courses`:
+  - vazio: comportamento por modo (desliga legado quando `CATALOG_MODE_ENABLED=1`)
+  - `1`: permite legado mesmo em modo catalogo
+  - `0`: bloqueia legado sempre
+- `LEGACY_COURSE_DISABLE_OBSERVED_AT` (ISO8601) define inicio da janela de observacao para fechamento da Fase 8 no `report:phases`.
 - `CATALOG_LESSON_MAX_IN_FLIGHT_PER_VARIANT` limita jobs `lesson_content` simultaneos por curso/variante (default `8`).
 - `CATALOG_LESSON_MAX_IN_FLIGHT_GLOBAL` limita jobs `lesson_content` simultaneos globais (default `80`).
 - `CATALOG_ADMIN_TOKEN` protege endpoints internos de operacao em lote.
 - `ASSET_STORAGE_PROVIDER=s3` ativa upload de novos assets em storage S3-compatible.
 - Para `ASSET_STORAGE_PROVIDER=s3`, configure: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
 - `S3_STORAGE_VENDOR` define metadado do provider no banco (`r2|supabase|b2`, default `r2`).
+- Para cutover de assets legados `local -> S3-compatible` use `npm run migrate:assets:s3 -- --dry-run` e depois execute sem `--dry-run`.
+- Para seed em escala (arquivo de topicos), use `npm run seed:catalog:scale -- --topics-file=scripts/data/catalog-topics.example.txt --max-topics=1000 --languages=pt,en,es --levels=basic --enqueue-outline=1`.
+- Para avaliar prontidao de fechamento das fases (3/4/5/7/8), rode `npm run report:phases`.
+- Para gerar evidencia minima de progresso (Fase 5), rode `npm run smoke:phase5`.
 
 ## Estrutura de conteudo da aula
 - A aula nao e mais markdown bruto.
@@ -123,9 +132,11 @@ make up
 - `POST /api/catalog/admin/seed-catalog` (seed em lote de `course_family`/`course_variant` com enqueue opcional de `outline`, requer `x-admin-token`)
 - `POST /api/catalog/admin/publish-variants` (publicacao em lote de `current_version` para `partial|published`, requer `x-admin-token`)
 - `GET /api/catalog/admin/catalog-overview` (visao executiva de catalogo e pipeline de jobs, requer `x-admin-token`)
+- `GET /api/catalog/admin/phase-readiness` (relatorio de prontidao operacional das fases 3/4/5/7/8, requer `x-admin-token`)
 - `POST /api/catalog/admin/promote-ready-variants` (promove `partial -> published` por cobertura minima de conteudo, com `dryRun`, requer `x-admin-token`)
 - `GET /api/catalog/admin/qa-sample` (amostragem QA estratificada de variantes para revisao de qualidade, requer `x-admin-token`)
 - `POST /api/catalog/admin/requeue-failed-jobs` (reencaminha jobs falhos/cancelados com filtros e opcional reset de tentativas, requer `x-admin-token`)
+- `POST /api/catalog/admin/requeue-stuck-jobs` (reencaminha jobs `running` com `lockedAt` expirado, com filtros por stage/targetType, requer `x-admin-token`)
 
 Painel operacional:
 - `GET /catalog/admin` (UI para operar seed/batch/publicacao/QA/overview/dedupe)

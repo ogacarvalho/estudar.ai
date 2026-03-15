@@ -1,0 +1,53 @@
+# Exemplo de topicos para seed de catalogo em escala
+# Uma linha por topico
+
+TypeScript
+Node.js
+React
+Next.js
+Python
+Django
+FastAPI
+Flask
+Java
+Spring Boot
+Kotlin
+Android
+Swift
+iOS Development
+C#
+.NET
+ASP.NET Core
+Go
+Rust
+C++
+Data Structures and Algorithms
+SQL
+PostgreSQL
+MongoDB
+Redis
+Docker
+Kubernetes
+Linux
+Git and GitHub
+CI/CD
+Software Testing
+Clean Architecture
+Design Patterns
+System Design
+Cloud Computing
+AWS Fundamentals
+Azure Fundamentals
+Google Cloud Fundamentals
+Machine Learning
+Deep Learning
+Prompt Engineering
+Generative AI
+Computer Vision
+NLP
+Cybersecurity Fundamentals
+Network Security
+DevOps Foundations
+Site Reliability Engineering
+Product Management for Engineers
+Technical Writing
