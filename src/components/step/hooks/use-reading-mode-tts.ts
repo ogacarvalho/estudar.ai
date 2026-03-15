@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { synthesizeKokoroSpeech } from "@/lib/tts/kokoro-reader";
-import { labelByBlockType, toBlockReadingText, toReadingText } from "@/components/step/reading-utils";
+import { labelByBlockType, toBlockReadingText } from "@/components/step/reading-utils";
 import type { LessonNodeItem } from "@/components/step/types";
 
 type TtsState = "idle" | "loading" | "playing" | "paused";
@@ -18,15 +18,17 @@ export function useReadingModeTts(input: UseReadingModeTtsInput) {
   const [readingNode, setReadingNode] = useState<LessonNodeItem | null>(null);
   const [readingVisible, setReadingVisible] = useState(false);
   const [ttsState, setTtsState] = useState<TtsState>("idle");
-  const [ttsProgress, setTtsProgress] = useState(0);
+  const [activeReadingSegmentIndex, setActiveReadingSegmentIndex] = useState(-1);
 
   const readingCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ttsAbortRef = useRef<AbortController | null>(null);
   const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
   const ttsUrlRef = useRef<string>("");
   const ttsNodeIdRef = useRef<string | null>(null);
   const ttsInFlightRef = useRef(false);
   const ttsCooldownUntilRef = useRef(0);
+  const ttsSessionRef = useRef(0);
+  const ttsAbortControllersRef = useRef<Set<AbortController>>(new Set());
+  const ttsPrefetchInFlightRef = useRef<Map<string, Promise<void>>>(new Map());
   const ttsCacheRef = useRef<Map<string, string>>(new Map());
 
   const readingSegments = useMemo(() => {
@@ -40,25 +42,6 @@ export function useReadingModeTts(input: UseReadingModeTtsInput) {
       }))
     ];
   }, [readingNode]);
-
-  const activeReadingSegmentIndex = useMemo(() => {
-    const canHighlight = ttsState === "playing" || ttsState === "paused";
-    if (!canHighlight || readingSegments.length === 0) return -1;
-
-    const weights = readingSegments.map((segment) => Math.max(segment.text.trim().length, 1));
-    const totalWeight = weights.reduce((sum, current) => sum + current, 0);
-    if (totalWeight <= 0) return -1;
-
-    const target = Math.min(Math.max(ttsProgress, 0), 1) * totalWeight;
-    let cumulative = 0;
-    for (let index = 0; index < weights.length; index += 1) {
-      cumulative += weights[index];
-      if (target <= cumulative) {
-        return index;
-      }
-    }
-    return weights.length - 1;
-  }, [readingSegments, ttsProgress, ttsState]);
 
   useEffect(() => {
     setReadingCtaNodeId(null);
@@ -80,17 +63,13 @@ export function useReadingModeTts(input: UseReadingModeTtsInput) {
     return () => cancelAnimationFrame(frame);
   }, [readingNode]);
 
-  function cleanupTtsResources() {
+  function cleanupTtsResources(options?: { keepState?: boolean }) {
     if (ttsAudioRef.current) {
       ttsAudioRef.current.onended = null;
-      ttsAudioRef.current.ontimeupdate = null;
+      ttsAudioRef.current.onerror = null;
       ttsAudioRef.current.pause();
       ttsAudioRef.current.currentTime = 0;
       ttsAudioRef.current = null;
-    }
-    if (ttsAbortRef.current) {
-      ttsAbortRef.current.abort();
-      ttsAbortRef.current = null;
     }
     if (ttsUrlRef.current) {
       const isCached = Array.from(ttsCacheRef.current.values()).includes(ttsUrlRef.current);
@@ -101,11 +80,187 @@ export function useReadingModeTts(input: UseReadingModeTtsInput) {
     }
     ttsNodeIdRef.current = null;
     ttsInFlightRef.current = false;
-    setTtsProgress(0);
-    setTtsState("idle");
+    if (!options?.keepState) {
+      setTtsState("idle");
+      setActiveReadingSegmentIndex(-1);
+    }
+  }
+
+  function abortAllSynthesisRequests() {
+    ttsAbortControllersRef.current.forEach((controller) => controller.abort());
+    ttsAbortControllersRef.current.clear();
+    ttsPrefetchInFlightRef.current.clear();
+  }
+
+  function cacheKey(nodeId: string, segmentIndex: number): string {
+    return `${nodeId}:${segmentIndex}`;
+  }
+
+  function cacheSegmentUrl(key: string, url: string) {
+    const previous = ttsCacheRef.current.get(key);
+    if (previous && previous !== url) {
+      URL.revokeObjectURL(previous);
+    }
+    ttsCacheRef.current.set(key, url);
+
+    while (ttsCacheRef.current.size > 30) {
+      const oldestKey = ttsCacheRef.current.keys().next().value;
+      if (!oldestKey) break;
+      const oldestUrl = ttsCacheRef.current.get(oldestKey);
+      if (oldestUrl) {
+        URL.revokeObjectURL(oldestUrl);
+      }
+      ttsCacheRef.current.delete(oldestKey);
+    }
+  }
+
+  async function getSegmentAudioUrl(inputData: {
+    nodeId: string;
+    segmentIndex: number;
+    text: string;
+    sessionId: number;
+  }): Promise<string> {
+    const key = cacheKey(inputData.nodeId, inputData.segmentIndex);
+    const cachedUrl = ttsCacheRef.current.get(key);
+    if (cachedUrl) return cachedUrl;
+
+    const controller = new AbortController();
+    ttsAbortControllersRef.current.add(controller);
+    let url = "";
+    try {
+      url = await synthesizeKokoroSpeech({
+        text: inputData.text,
+        signal: controller.signal,
+        timeoutMs: 180000
+      });
+    } finally {
+      ttsAbortControllersRef.current.delete(controller);
+    }
+
+    if (ttsSessionRef.current !== inputData.sessionId) {
+      URL.revokeObjectURL(url);
+      throw new Error("Sessao TTS descontinuada.");
+    }
+
+    cacheSegmentUrl(key, url);
+    return url;
+  }
+
+  function prefetchNextSegment(inputData: {
+    nodeId: string;
+    nextSegmentIndex: number;
+    sessionId: number;
+    segments: Array<{ key: string; text: string }>;
+  }) {
+    if (ttsSessionRef.current !== inputData.sessionId) return;
+    if (readingNode?.id !== inputData.nodeId) return;
+    if (inputData.nextSegmentIndex >= inputData.segments.length) return;
+
+    const segment = inputData.segments[inputData.nextSegmentIndex];
+    const key = cacheKey(inputData.nodeId, inputData.nextSegmentIndex);
+    if (ttsCacheRef.current.has(key)) return;
+    if (ttsPrefetchInFlightRef.current.has(key)) return;
+
+    const prefetchPromise = getSegmentAudioUrl({
+      nodeId: inputData.nodeId,
+      segmentIndex: inputData.nextSegmentIndex,
+      text: segment.text,
+      sessionId: inputData.sessionId
+    })
+      .then(() => {})
+      .catch((error) => {
+        const isAbort = error instanceof Error && error.name === "AbortError";
+        const isStaleSession = error instanceof Error && error.message === "Sessao TTS descontinuada.";
+        if (!isAbort && !isStaleSession) {
+          console.error(error);
+        }
+      })
+      .finally(() => {
+        ttsPrefetchInFlightRef.current.delete(key);
+      });
+
+    ttsPrefetchInFlightRef.current.set(key, prefetchPromise);
+  }
+
+  function startSegmentPlayback(inputData: {
+    nodeId: string;
+    segmentIndex: number;
+    sessionId: number;
+    segments: Array<{ key: string; text: string }>;
+  }) {
+    if (ttsSessionRef.current !== inputData.sessionId) return;
+    if (readingNode?.id !== inputData.nodeId) return;
+
+    if (inputData.segmentIndex >= inputData.segments.length) {
+      setTtsState("paused");
+      return;
+    }
+
+    const segment = inputData.segments[inputData.segmentIndex];
+    setActiveReadingSegmentIndex(inputData.segmentIndex);
+    setTtsState("loading");
+    ttsInFlightRef.current = true;
+
+    void getSegmentAudioUrl({
+      nodeId: inputData.nodeId,
+      segmentIndex: inputData.segmentIndex,
+      text: segment.text,
+      sessionId: inputData.sessionId
+    })
+      .then(async (url) => {
+        if (ttsSessionRef.current !== inputData.sessionId) return;
+        if (readingNode?.id !== inputData.nodeId) return;
+
+        const audio = new Audio(url);
+        ttsAudioRef.current = audio;
+        ttsUrlRef.current = url;
+        ttsNodeIdRef.current = inputData.nodeId;
+        prefetchNextSegment({
+          nodeId: inputData.nodeId,
+          nextSegmentIndex: inputData.segmentIndex + 1,
+          sessionId: inputData.sessionId,
+          segments: inputData.segments
+        });
+
+        audio.onended = () => {
+          if (ttsSessionRef.current !== inputData.sessionId) return;
+          ttsAudioRef.current = null;
+          ttsUrlRef.current = "";
+          startSegmentPlayback({
+            ...inputData,
+            segmentIndex: inputData.segmentIndex + 1
+          });
+        };
+        audio.onerror = () => {
+          if (ttsSessionRef.current !== inputData.sessionId) return;
+          input.onError("Falha ao reproduzir audio.");
+          cleanupTtsResources();
+        };
+
+        await audio.play();
+        if (ttsSessionRef.current !== inputData.sessionId) return;
+        setTtsState("playing");
+      })
+      .catch((error) => {
+        if (ttsSessionRef.current !== inputData.sessionId) return;
+
+        const isAbort = error instanceof Error && error.name === "AbortError";
+        const isStaleSession = error instanceof Error && error.message === "Sessao TTS descontinuada.";
+        if (!isAbort && !isStaleSession) {
+          console.error(error);
+          input.onError(error instanceof Error ? error.message : "Falha ao gerar audio.");
+        }
+        cleanupTtsResources();
+      })
+      .finally(() => {
+        if (ttsSessionRef.current !== inputData.sessionId) return;
+        ttsInFlightRef.current = false;
+      });
   }
 
   function stopTts() {
+    ttsSessionRef.current += 1;
+    abortAllSynthesisRequests();
     cleanupTtsResources();
   }
 
@@ -141,89 +296,22 @@ export function useReadingModeTts(input: UseReadingModeTtsInput) {
       return;
     }
 
-    cleanupTtsResources();
-    const cachedUrl = ttsCacheRef.current.get(readingNode.id);
-    if (cachedUrl) {
-      const cachedAudio = new Audio(cachedUrl);
-      ttsAudioRef.current = cachedAudio;
-      ttsUrlRef.current = cachedUrl;
-      ttsNodeIdRef.current = readingNode.id;
-      cachedAudio.ontimeupdate = () => {
-        if (!Number.isFinite(cachedAudio.duration) || cachedAudio.duration <= 0) return;
-        setTtsProgress(Math.min(cachedAudio.currentTime / cachedAudio.duration, 1));
-      };
-      cachedAudio.onended = () => {
-        setTtsProgress(1);
-        setTtsState("paused");
-      };
-      await cachedAudio.play();
-      setTtsState("playing");
-      return;
-    }
-
-    setTtsState("loading");
-    ttsInFlightRef.current = true;
+    ttsSessionRef.current += 1;
+    const sessionId = ttsSessionRef.current;
+    cleanupTtsResources({ keepState: true });
     ttsCooldownUntilRef.current = now + 1000;
 
-    try {
-      const abort = new AbortController();
-      ttsAbortRef.current = abort;
+    const startIndex =
+      ttsState === "paused" && activeReadingSegmentIndex >= 0 && activeReadingSegmentIndex < readingSegments.length - 1
+        ? activeReadingSegmentIndex + 1
+        : 0;
 
-      const url = await synthesizeKokoroSpeech({
-        text: toReadingText(readingNode.content),
-        signal: abort.signal,
-        timeoutMs: 180000
-      });
-
-      if (ttsAbortRef.current !== abort) {
-        URL.revokeObjectURL(url);
-        return;
-      }
-
-      const previousCached = ttsCacheRef.current.get(readingNode.id);
-      if (previousCached && previousCached !== url) {
-        URL.revokeObjectURL(previousCached);
-      }
-      ttsCacheRef.current.set(readingNode.id, url);
-      if (ttsCacheRef.current.size > 5) {
-        const oldestKey = ttsCacheRef.current.keys().next().value;
-        if (oldestKey) {
-          const oldestUrl = ttsCacheRef.current.get(oldestKey);
-          if (oldestUrl) {
-            URL.revokeObjectURL(oldestUrl);
-          }
-          ttsCacheRef.current.delete(oldestKey);
-        }
-      }
-
-      ttsUrlRef.current = url;
-      ttsNodeIdRef.current = readingNode.id;
-
-      const audio = new Audio(url);
-      ttsAudioRef.current = audio;
-      audio.ontimeupdate = () => {
-        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
-        setTtsProgress(Math.min(audio.currentTime / audio.duration, 1));
-      };
-      audio.onended = () => {
-        setTtsProgress(1);
-        setTtsState("paused");
-      };
-      await audio.play();
-      setTtsState("playing");
-    } catch (error) {
-      const isAbort = error instanceof Error && error.name === "AbortError";
-      if (!isAbort) {
-        console.error(error);
-        input.onError(error instanceof Error ? error.message : "Falha ao gerar audio.");
-      }
-      setTtsState("idle");
-    } finally {
-      if (ttsAbortRef.current) {
-        ttsAbortRef.current = null;
-      }
-      ttsInFlightRef.current = false;
-    }
+    startSegmentPlayback({
+      nodeId: readingNode.id,
+      segmentIndex: startIndex,
+      sessionId,
+      segments: readingSegments
+    });
   }
 
   function openReadingMode(node: LessonNodeItem) {
@@ -237,6 +325,10 @@ export function useReadingModeTts(input: UseReadingModeTtsInput) {
   function toggleNode(nodeId: string) {
     setActiveNodeId((current) => (current === nodeId ? null : nodeId));
   }
+
+  useEffect(() => {
+    stopTts();
+  }, [readingNode?.id]);
 
   useEffect(() => {
     function handleReadingShortcuts(event: KeyboardEvent) {
@@ -284,7 +376,7 @@ export function useReadingModeTts(input: UseReadingModeTtsInput) {
 
   const ttsStatusText =
     ttsState === "loading"
-      ? "Gerando audio..."
+      ? "Gerando audio do bloco..."
       : ttsState === "playing"
         ? "Tocando (ESPACO pausa)"
         : ttsState === "paused"
