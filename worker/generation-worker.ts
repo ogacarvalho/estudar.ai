@@ -428,24 +428,50 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
   const promptText = normalizeText(`${variant.title}. ${variant.description}`);
   const normalizedPrompt = promptText.toLowerCase();
   const promptHash = sha256(normalizedPrompt);
+  const titleNormalized = normalizeText(variant.title).toLowerCase();
+  const categoryId = variant.family.primaryCategoryId;
   const ai = parseAISelection({ provider: job.provider, model: job.model });
+
+  // Deduplicacao deterministica #1:
+  // Se este variant ja possui uma versao ativa com o mesmo prompt_hash e metadados normalizados,
+  // reaproveita a versao em vez de gerar novamente.
+  const duplicateByPrompt = await prisma.courseVersion.findFirst({
+    where: {
+      variantId: variant.id,
+      status: { in: ["partial", "published"] },
+      sourcePrompt: {
+        is: {
+          promptHash,
+          titleNormalized,
+          language: variant.language,
+          level: variant.level,
+          categoryId
+        }
+      }
+    },
+    orderBy: { versionNumber: "desc" },
+    select: { id: true }
+  });
+
+  if (duplicateByPrompt) {
+    await prisma.courseVariant.update({
+      where: { id: variant.id },
+      data: {
+        currentVersionId: duplicateByPrompt.id,
+        status: "active"
+      }
+    });
+    logWorkerEvent("outline.deduplicated.prompt", {
+      variantId: variant.id,
+      reusedVersionId: duplicateByPrompt.id,
+      promptHash
+    });
+    return;
+  }
 
   const template = await prisma.promptTemplate.findFirst({
     where: { kind: "outline" },
     orderBy: { version: "desc" }
-  });
-
-  const generationPrompt = await prisma.generationPrompt.create({
-    data: {
-      templateId: template?.id,
-      renderedPrompt: promptText,
-      normalizedPrompt,
-      promptHash,
-      titleNormalized: normalizeText(variant.title).toLowerCase(),
-      language: variant.language,
-      level: variant.level,
-      categoryId: variant.family.primaryCategoryId
-    }
   });
 
   const rawPlan = await buildCoursePlan({
@@ -457,6 +483,47 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
 
   const plan = validateCoursePlan(expandSteps(expandPhases(rawPlan)));
   const outlineHash = sha256(JSON.stringify(plan));
+
+  // Deduplicacao deterministica #2:
+  // Mesmo outline para o mesmo variant nao gera nova versao.
+  const duplicateByOutline = await prisma.courseVersion.findFirst({
+    where: {
+      variantId: variant.id,
+      outlineHash,
+      status: { in: ["partial", "published"] }
+    },
+    orderBy: { versionNumber: "desc" },
+    select: { id: true }
+  });
+
+  if (duplicateByOutline) {
+    await prisma.courseVariant.update({
+      where: { id: variant.id },
+      data: {
+        currentVersionId: duplicateByOutline.id,
+        status: "active"
+      }
+    });
+    logWorkerEvent("outline.deduplicated.outline", {
+      variantId: variant.id,
+      reusedVersionId: duplicateByOutline.id,
+      outlineHash
+    });
+    return;
+  }
+
+  const generationPrompt = await prisma.generationPrompt.create({
+    data: {
+      templateId: template?.id,
+      renderedPrompt: promptText,
+      normalizedPrompt,
+      promptHash,
+      titleNormalized,
+      language: variant.language,
+      level: variant.level,
+      categoryId
+    }
+  });
 
   const latest = await prisma.courseVersion.findFirst({
     where: { variantId: variant.id },

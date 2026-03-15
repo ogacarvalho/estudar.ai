@@ -9,6 +9,8 @@ type LessonView = {
   sortOrder: number;
   status: "draft" | "active" | "archived";
   markdownPreview: string | null;
+  ttsStatus: "idle" | "running" | "succeeded" | "failed" | null;
+  audioUrl: string | null;
 };
 
 type ModuleView = {
@@ -45,6 +47,7 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
   const [loading, setLoading] = useState(true);
   const [actionLoadingLessonId, setActionLoadingLessonId] = useState<string | null>(null);
   const [generationLoadingLessonId, setGenerationLoadingLessonId] = useState<string | null>(null);
+  const [ttsLoadingLessonId, setTtsLoadingLessonId] = useState<string | null>(null);
   const [enrollLoading, setEnrollLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -201,6 +204,52 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
     }
   }
 
+  async function handleGenerateTts(lessonId: string) {
+    setTtsLoadingLessonId(lessonId);
+    setError(null);
+    setInfo(null);
+    try {
+      const response = await fetch(`/api/catalog/lessons/${lessonId}/generate-tts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+      });
+      const data = (await response.json()) as {
+        status?: string;
+        audioUrl?: string | null;
+        job?: { id: string };
+        error?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(data.error || "Falha ao enfileirar geracao de audio.");
+      }
+
+      if (data.status === "already_generated") {
+        setInfo("Audio ja estava gerado para esta licao.");
+        router.refresh();
+        return;
+      }
+
+      const jobId = data.job?.id;
+      if (!jobId) {
+        throw new Error("Job de audio nao retornado.");
+      }
+
+      const status = await waitForJobToFinish(jobId);
+      if (status !== "succeeded") {
+        throw new Error("Falha na geracao de audio da licao.");
+      }
+
+      setInfo("Audio da licao gerado com sucesso.");
+      router.refresh();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Erro inesperado.");
+    } finally {
+      setTtsLoadingLessonId(null);
+    }
+  }
+
   return (
     <section className="space-y-4">
       <div className="rounded-2xl border border-zinc-200 bg-white p-4">
@@ -271,6 +320,19 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
                           </button>
                         ) : null}
 
+                        {lesson.markdownPreview && !lesson.audioUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => handleGenerateTts(lesson.id)}
+                            disabled={ttsLoadingLessonId === lesson.id || lesson.ttsStatus === "running"}
+                            className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 hover:border-amber-500 hover:bg-amber-500 hover:text-white disabled:opacity-60"
+                          >
+                            {ttsLoadingLessonId === lesson.id || lesson.ttsStatus === "running"
+                              ? "Gerando audio..."
+                              : "Gerar audio"}
+                          </button>
+                        ) : null}
+
                         <button
                           type="button"
                           onClick={() => handleCompleteLesson(lesson.id)}
@@ -281,6 +343,11 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
                         </button>
                       </div>
                     </div>
+                    {lesson.audioUrl ? (
+                      <audio controls preload="none" className="mt-3 w-full" src={lesson.audioUrl}>
+                        Seu navegador nao suporta audio.
+                      </audio>
+                    ) : null}
                   </li>
                 );
               })}

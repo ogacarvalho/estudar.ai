@@ -79,6 +79,52 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
       pageSize: 24
     });
 
+    const categoryOptions = await prisma.category.findMany({
+      where: {
+        OR: [
+          {
+            familyLinks: {
+              some: {
+                family: {
+                  variants: {
+                    some: {
+                      status: "active",
+                      currentVersion: {
+                        is: {
+                          status: { in: ["partial", "published"] }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            primaryFamilies: {
+              some: {
+                variants: {
+                  some: {
+                    status: "active",
+                    currentVersion: {
+                      is: {
+                        status: { in: ["partial", "published"] }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      select: {
+        slug: true,
+        path: true
+      },
+      orderBy: { path: "asc" }
+    });
+
     const enrollmentRows = await prisma.userCourseEnrollment.findMany({
       where: {
         userId,
@@ -138,13 +184,18 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
             <option value="medium">Medium</option>
             <option value="advanced">Advanced</option>
           </select>
-          <input
-            type="text"
+          <select
             name="category"
             defaultValue={category || ""}
-            placeholder="Slug da categoria"
             className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none ring-emerald-500 focus:ring-2"
-          />
+          >
+            <option value="">Categoria (todas)</option>
+            {categoryOptions.map((option) => (
+              <option key={option.slug} value={option.slug}>
+                {option.path}
+              </option>
+            ))}
+          </select>
           <input type="hidden" name="userId" value={userId} />
           <button
             type="submit"

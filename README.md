@@ -82,6 +82,9 @@ make up
 - `AI_DEBUG_LOGS=1` habilita logs tecnicos de entrada/saida dos providers de IA.
 - `ASYNC_GENERATION_ENABLED=1` ativa enfileiramento para geracao de subetapas e conteudo de aula (retorno `202` com `job`).
 - `CATALOG_MODE_ENABLED=1` troca a home para modo catalogo (listagem + filtros por idioma/nivel/categoria).
+- `CATALOG_LESSON_MAX_IN_FLIGHT_PER_VARIANT` limita jobs `lesson_content` simultaneos por curso/variante (default `8`).
+- `CATALOG_LESSON_MAX_IN_FLIGHT_GLOBAL` limita jobs `lesson_content` simultaneos globais (default `80`).
+- `CATALOG_ADMIN_TOKEN` protege endpoints internos de operacao em lote.
 - `ASSET_STORAGE_PROVIDER=s3` ativa upload de novos assets em storage S3-compatible.
 - Para `ASSET_STORAGE_PROVIDER=s3`, configure: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
 - `S3_STORAGE_VENDOR` define metadado do provider no banco (`r2|supabase|b2`, default `r2`).
@@ -112,6 +115,9 @@ make up
 - `GET /api/catalog/enrollments/by-variant?courseVariantId=...` (matricula/progresso do usuario para uma variante)
 - `POST /api/catalog/enrollments/:enrollmentId/progress` (atualizar progresso por licao)
 - `POST /api/catalog/lessons/:lessonId/generate-content` (geracao sob demanda de conteudo de licao no catalogo)
+- `POST /api/catalog/lessons/:lessonId/generate-tts` (geracao sob demanda de audio/TTS da licao)
+- `GET /api/catalog/ops/lazy-stats?hours=24` (metricas operacionais da geracao lazy)
+- `POST /api/catalog/admin/batch-outline-jobs` (enqueue interno em lote de jobs `outline`, requer `x-admin-token`)
 
 Fluxo de imagem (opcional):
 - `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.
@@ -134,6 +140,8 @@ Exemplo de parametro de IA:
 - Assets legados ainda existem em `public/generated-assets`, com migracao gradual para storage unificado (`asset`) e provider S3-compatible.
 - Endpoints de catalogo/progresso aceitam `x-user-id`; quando ausente, usam fallback `demo-user` para facilitar testes locais.
 - Geracao lazy de licao no catalogo pode agendar prefetch simples da proxima licao (`prefetchNext/prefetchCount`).
+- Em carga alta, o endpoint lazy pode retornar `429` para proteger throughput/custo.
+- Worker `outline` aplica deduplicacao deterministica para evitar versoes duplicadas (por `prompt_hash + metadados normalizados` e `outline_hash`).
 
 ## Fluxo de desenvolvimento (GitFlow basico)
 - Guia completo em `docs/GITFLOW.md`.

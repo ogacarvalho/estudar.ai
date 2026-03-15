@@ -224,7 +224,16 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
                     sortOrder: true,
                     status: true,
                     content: {
-                      select: { markdown: true }
+                      select: {
+                        markdown: true,
+                        ttsStatus: true,
+                        audioAsset: {
+                          select: {
+                            publicUrl: true,
+                            path: true
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -278,7 +287,9 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           title: lesson.title,
           sortOrder: lesson.sortOrder,
           status: lesson.status,
-          markdownPreview: lesson.content?.markdown?.slice(0, 220) || null
+          markdownPreview: lesson.content?.markdown?.slice(0, 220) || null,
+          ttsStatus: lesson.content?.ttsStatus ?? null,
+          audioUrl: lesson.content?.audioAsset?.publicUrl || lesson.content?.audioAsset?.path || null
         }))
       }))
     };

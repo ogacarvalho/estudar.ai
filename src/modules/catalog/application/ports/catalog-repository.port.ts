@@ -65,6 +65,8 @@ export type CatalogCourseDetail = {
       sortOrder: number;
       status: "draft" | "active" | "archived";
       markdownPreview: string | null;
+      ttsStatus: "idle" | "running" | "succeeded" | "failed" | null;
+      audioUrl: string | null;
     }>;
   }>;
 };
