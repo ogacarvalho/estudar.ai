@@ -53,6 +53,85 @@ enum LessonImageKind {
   illustration
 }
 
+enum CatalogStatus {
+  draft
+  active
+  archived
+}
+
+enum CourseLanguage {
+  pt
+  en
+  es
+}
+
+enum CourseLevel {
+  basic
+  medium
+  advanced
+}
+
+enum CourseVersionStatus {
+  draft
+  partial
+  published
+  archived
+  failed
+}
+
+enum GenerationStage {
+  outline
+  substeps
+  lesson_content
+  tts
+  cover
+}
+
+enum GenerationJobStatus {
+  pending
+  running
+  succeeded
+  failed
+  canceled
+}
+
+enum AssetKind {
+  cover
+  lesson_audio
+  audiobook
+  pdf
+  epub
+  certificate
+}
+
+enum AssetStatus {
+  pending
+  processing
+  succeeded
+  failed
+}
+
+enum AssetStorageProvider {
+  r2
+  supabase
+  b2
+  local
+}
+
+enum PromptTemplateKind {
+  outline
+  substeps
+  lesson_content
+  tts
+  cover
+}
+
+enum UserLessonProgressStatus {
+  not_started
+  in_progress
+  completed
+}
+
 model Course {
   id                   String       @id @default(cuid())
   title                String
@@ -163,4 +242,268 @@ model LessonContent {
   generatedAt  DateTime @default(now())
 
   lessonNode LessonNode @relation(fields: [lessonNodeId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id                String                 @id @default(cuid())
+  parentId          String?
+  name              String
+  slug              String
+  depth             Int
+  path              String
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  parent            Category?              @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children          Category[]             @relation("CategoryHierarchy")
+  primaryFamilies   CourseFamily[]         @relation("PrimaryCategory")
+  familyLinks       CourseFamilyCategory[]
+  generationPrompts GenerationPrompt[]
+
+  @@unique([slug])
+  @@unique([path])
+  @@index([parentId])
+  @@index([path])
+  @@map("category")
+}
+
+model CourseFamily {
+  id                String                 @id @default(cuid())
+  slug              String                 @unique
+  primaryCategoryId String?
+  status            CatalogStatus          @default(active)
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  primaryCategory   Category?              @relation("PrimaryCategory", fields: [primaryCategoryId], references: [id], onDelete: SetNull)
+  variants          CourseVariant[]
+  categories        CourseFamilyCategory[]
+
+  @@index([status, createdAt])
+  @@map("course_family")
+}
+
+model CourseVariant {
+  id               String                  @id @default(cuid())
+  familyId         String
+  language         CourseLanguage
+  level            CourseLevel
+  title            String
+  description      String
+  status           CatalogStatus           @default(draft)
+  currentVersionId String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  family           CourseFamily            @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  currentVersion   CourseVersion?          @relation("VariantCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  versions         CourseVersion[]         @relation("VariantVersions")
+  enrollments      UserCourseEnrollment[]
+
+  @@unique([familyId, language, level])
+  @@index([status, language, level, createdAt])
+  @@map("course_variant")
+}
+
+model CourseVersion {
+  id                 String                  @id @default(cuid())
+  variantId          String
+  versionNumber      Int
+  generationJobId    String?
+  sourcePromptId     String?
+  outlineHash        String?
+  contentHash        String?
+  status             CourseVersionStatus     @default(draft)
+  generationStage    GenerationStage         @default(outline)
+  publishedAt        DateTime?
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+  variant            CourseVariant           @relation("VariantVersions", fields: [variantId], references: [id], onDelete: Cascade)
+  generationJob      GenerationJob?          @relation(fields: [generationJobId], references: [id], onDelete: SetNull)
+  sourcePrompt       GenerationPrompt?       @relation(fields: [sourcePromptId], references: [id], onDelete: SetNull)
+  currentForVariants CourseVariant[]         @relation("VariantCurrentVersion")
+  modules            CatalogModule[]
+
+  @@unique([variantId, versionNumber])
+  @@index([variantId, status, createdAt])
+  @@index([outlineHash])
+  @@map("course_version")
+}
+
+model CatalogModule {
+  id              String         @id @default(cuid())
+  courseVersionId String
+  title           String
+  sortOrder       Int
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  courseVersion   CourseVersion  @relation(fields: [courseVersionId], references: [id], onDelete: Cascade)
+  lessons         CatalogLesson[]
+
+  @@unique([courseVersionId, sortOrder])
+  @@index([courseVersionId, sortOrder])
+  @@map("module")
+}
+
+model CatalogLesson {
+  id               String               @id @default(cuid())
+  moduleId         String
+  title            String
+  sortOrder        Int
+  status           CatalogStatus        @default(draft)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  module           CatalogModule        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  content          CatalogLessonContent?
+  lastForEnrollments UserCourseEnrollment[] @relation("EnrollmentLastLesson")
+  lessonProgresses UserLessonProgress[]     @relation("EnrollmentLessonProgress")
+
+  @@unique([moduleId, sortOrder])
+  @@index([moduleId, sortOrder])
+  @@map("lesson")
+}
+
+model CatalogLessonContent {
+  id           String        @id @default(cuid())
+  lessonId     String        @unique
+  markdown     String
+  ttsStatus    GenerationStatus @default(idle)
+  audioAssetId String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  lesson       CatalogLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  audioAsset   Asset?        @relation("LessonContentAudioAsset", fields: [audioAssetId], references: [id], onDelete: SetNull)
+
+  @@index([ttsStatus, createdAt])
+  @@map("lesson_content")
+}
+
+model CourseFamilyCategory {
+  familyId    String
+  categoryId  String
+  isPrimary   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  family      CourseFamily @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([familyId, categoryId])
+  @@index([categoryId, isPrimary])
+  @@map("course_family_category")
+}
+
+model PromptTemplate {
+  id          String             @id @default(cuid())
+  kind        PromptTemplateKind
+  template    String
+  version     Int                @default(1)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  prompts     GenerationPrompt[]
+
+  @@unique([kind, version])
+  @@map("prompt_template")
+}
+
+model GenerationPrompt {
+  id               String         @id @default(cuid())
+  templateId       String?
+  renderedPrompt   String
+  normalizedPrompt String
+  promptHash       String
+  titleNormalized  String?
+  language         CourseLanguage
+  level            CourseLevel
+  categoryId       String?
+  createdAt        DateTime       @default(now())
+  template         PromptTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  category         Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  versions         CourseVersion[]
+
+  @@index([promptHash, language, level, categoryId])
+  @@index([titleNormalized, categoryId, language, level])
+  @@map("generation_prompt")
+}
+
+model GenerationJob {
+  id             String              @id @default(cuid())
+  targetType     String
+  targetId       String
+  stage          GenerationStage
+  status         GenerationJobStatus @default(pending)
+  provider       String?
+  model          String?
+  attempts       Int                 @default(0)
+  maxAttempts    Int                 @default(5)
+  error          String?
+  lastError      String?
+  idempotencyKey String?             @unique
+  priority       Int                 @default(0)
+  availableAt    DateTime            @default(now())
+  lockedBy       String?
+  lockedAt       DateTime?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  courseVersions CourseVersion[]
+  assets         Asset[]             @relation("AssetCreatedByJob")
+
+  @@index([status, availableAt])
+  @@index([targetType, targetId, stage])
+  @@index([lockedAt])
+  @@map("generation_job")
+}
+
+model Asset {
+  id               String                @id @default(cuid())
+  kind             AssetKind
+  storageProvider  AssetStorageProvider
+  path             String
+  publicUrl        String?
+  mimeType         String
+  sizeBytes        Int
+  checksum         String
+  status           AssetStatus           @default(pending)
+  createdByJobId   String?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  createdByJob     GenerationJob?        @relation("AssetCreatedByJob", fields: [createdByJobId], references: [id], onDelete: SetNull)
+  lessonContents   CatalogLessonContent[] @relation("LessonContentAudioAsset")
+
+  @@unique([storageProvider, path])
+  @@index([kind, status, createdAt])
+  @@map("asset")
+}
+
+model UserCourseEnrollment {
+  id              String              @id @default(cuid())
+  userId          String
+  courseVariantId String
+  startedAt       DateTime            @default(now())
+  completedAt     DateTime?
+  progressPercent Int                 @default(0)
+  lastLessonId    String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  courseVariant   CourseVariant       @relation(fields: [courseVariantId], references: [id], onDelete: Cascade)
+  lastLesson      CatalogLesson?      @relation("EnrollmentLastLesson", fields: [lastLessonId], references: [id], onDelete: SetNull)
+  lessonProgress  UserLessonProgress[]
+
+  @@unique([userId, courseVariantId])
+  @@index([userId, updatedAt])
+  @@map("user_course_enrollment")
+}
+
+model UserLessonProgress {
+  id              String                   @id @default(cuid())
+  enrollmentId    String
+  lessonId        String
+  status          UserLessonProgressStatus @default(not_started)
+  consumedSeconds Int                      @default(0)
+  completedAt     DateTime?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  enrollment      UserCourseEnrollment     @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson          CatalogLesson            @relation("EnrollmentLessonProgress", fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, lessonId])
+  @@index([status, updatedAt])
+  @@map("user_lesson_progress")
 }

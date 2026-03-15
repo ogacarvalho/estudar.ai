@@ -78,6 +78,8 @@ make up
 - `POST /api/lesson-nodes/:id/generate-content`
 - `POST /api/lesson-nodes/:id/generate-asset`
 - `POST /api/steps/:id/complete`
+- `POST /api/generation-jobs` (enfileirar geracao)
+- `GET /api/generation-jobs/:id` (consultar status de job)
 
 Fluxo de imagem (opcional):
 - `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.
@@ -100,3 +102,8 @@ Exemplo de parametro de IA:
 
 ## Fluxo de desenvolvimento (GitFlow basico)
 - Guia completo em `docs/GITFLOW.md`.
+
+## Operacao de banco (backup/restore)
+- Backup manual: `bash scripts/db-backup.sh`
+- Restore manual: `bash scripts/db-restore.sh <arquivo.dump>`
+- Guia operacional: `docs/BACKUP_RESTORE.md`
