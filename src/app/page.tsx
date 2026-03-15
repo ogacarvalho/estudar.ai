@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db/prisma";
 export const dynamic = "force-dynamic";
 
 const LEGACY_FRONT_USER_ID = process.env.LEGACY_FRONT_USER_ID || "legacy-front-user";
+const COURSE_LIBRARY_FETCH_LIMIT = 500;
 
 export default async function HomePage() {
   const variants = await prisma.courseVariant.findMany({
@@ -18,7 +19,7 @@ export default async function HomePage() {
       }
     },
     orderBy: { createdAt: "desc" },
-    take: 30,
+    take: COURSE_LIBRARY_FETCH_LIMIT,
     select: {
       id: true,
       title: true,

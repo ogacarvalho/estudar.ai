@@ -26,7 +26,7 @@ export function CourseSidebar({ courses }: { courses: CourseItem[] }) {
       <div
         className={`pointer-events-auto absolute right-0 top-0 h-full w-[300px] transition-transform duration-300 ease-in-out ${motionClass}`}
       >
-        <div className="h-full w-full overflow-y-auto rounded-none rounded-l-3xl border border-zinc-200 border-r-0 bg-white p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="h-full w-full overflow-hidden rounded-none rounded-l-3xl border border-zinc-200 border-r-0 bg-white p-4">
           <CourseLibrary courses={courses} />
         </div>
       </div>
