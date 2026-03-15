@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+const JOB_POLL_INTERVAL_MS = 1500;
+const JOB_POLL_TIMEOUT_MS = 10 * 60 * 1000;
+
 type StepItem = {
   id: string;
   title: string;
@@ -32,6 +35,42 @@ type Props = {
   onActivePhaseChange: (phaseId: string | null) => void;
 };
 
+function getAcceptedJobId(response: Response, data: { job?: { id?: string } | null } | null | undefined): string | null {
+  if (response.status !== 202) return null;
+  return typeof data?.job?.id === "string" ? data.job.id : null;
+}
+
+async function pollGenerationJob(jobId: string): Promise<void> {
+  const startedAt = Date.now();
+
+  for (;;) {
+    const response = await fetch(`/api/generation-jobs/${jobId}`, { cache: "no-store" });
+    const data = (await response.json()) as {
+      job?: { status: "pending" | "running" | "succeeded" | "failed" | "canceled"; error?: string | null; lastError?: string | null };
+      error?: string;
+    };
+
+    if (!response.ok) {
+      throw new Error(data.error || "Falha ao consultar job de geracao.");
+    }
+
+    const status = data.job?.status;
+    if (status === "succeeded") return;
+    if (status === "failed" || status === "canceled") {
+      throw new Error(data.job?.lastError || data.job?.error || "Job de geracao falhou.");
+    }
+    if (!status) {
+      throw new Error("Job de geracao retornou status invalido.");
+    }
+
+    if (Date.now() - startedAt > JOB_POLL_TIMEOUT_MS) {
+      throw new Error("Tempo limite ao aguardar job de geracao.");
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, JOB_POLL_INTERVAL_MS));
+  }
+}
+
 export function PhaseList({
   courseId,
   phases,
@@ -40,6 +79,7 @@ export function PhaseList({
 }: Props) {
   const router = useRouter();
   const [activePhaseId, setActivePhaseId] = useState<string | null>(null);
+  const [openingStepId, setOpeningStepId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   function togglePhase(phaseId: string) {
@@ -200,12 +240,49 @@ export function PhaseList({
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          router.push(`/course/${courseId}/step/${step.id}`);
+                        disabled={openingStepId === step.id}
+                        onClick={async () => {
+                          if (openingStepId) return;
+                          setOpeningStepId(step.id);
+                          try {
+                            const response = await fetch(`/api/steps/${step.id}/generate-substeps`, {
+                              method: "POST"
+                            });
+                            const data = (await response.json()) as {
+                              lessonNodes?: Array<unknown>;
+                              job?: { id: string } | null;
+                              error?: string;
+                            };
+
+                            if (!response.ok) {
+                              throw new Error(data.error || "Nao foi possivel gerar subetapas.");
+                            }
+
+                            const acceptedJobId = getAcceptedJobId(response, data);
+                            if (acceptedJobId) {
+                              await pollGenerationJob(acceptedJobId);
+                            }
+
+                            router.push(`/course/${courseId}/step/${step.id}`);
+                          } catch (error) {
+                            console.error(error);
+                          } finally {
+                            setOpeningStepId((current) => (current === step.id ? null : current));
+                          }
                         }}
-                        className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-600 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-70"
+                        className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-600 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Abrir
+                        {openingStepId === step.id ? (
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-600"
+                              aria-hidden="true"
+                            />
+                            Abrindo...
+                          </span>
+                        ) : (
+                          "Abrir"
+                        )}
                       </button>
                     </li>
                   );

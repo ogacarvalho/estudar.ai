@@ -69,17 +69,7 @@ export function CourseLibrary({ courses }: CourseLibraryProps) {
   }, []);
 
   useEffect(() => {
-    const base: Record<string, number> = {};
-    courses.forEach((course) => {
-      base[course.id] = 0;
-    });
-    setAnimatedProgress(base);
-
-    const timeoutId = window.setTimeout(() => {
-      setAnimatedProgress(toProgressMap(courses));
-    }, 4000);
-
-    return () => window.clearTimeout(timeoutId);
+    setAnimatedProgress(toProgressMap(courses));
   }, [courses]);
 
   function toggleCourse(courseId: string) {
@@ -90,9 +80,6 @@ export function CourseLibrary({ courses }: CourseLibraryProps) {
   }
 
   async function handleDelete(courseId: string) {
-    const confirmed = window.confirm("Deseja realmente apagar este curso?");
-    if (!confirmed) return;
-
     setDeletingId(courseId);
     setError(null);
 

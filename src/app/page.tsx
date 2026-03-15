@@ -41,7 +41,13 @@ export default async function HomePage() {
       enrollments: {
         where: { userId: LEGACY_FRONT_USER_ID },
         select: {
-          progressPercent: true
+          lessonProgress: {
+            where: {
+              status: "completed",
+              lesson: { status: { not: "archived" } }
+            },
+            select: { lessonId: true }
+          }
         },
         take: 1
       }
@@ -50,8 +56,8 @@ export default async function HomePage() {
 
   const coursesWithProgress = variants.map((variant) => {
     const totalSteps = variant.currentVersion?.modules.reduce((sum, module) => sum + module.lessons.length, 0) ?? 0;
-    const progressPercent = variant.enrollments[0]?.progressPercent ?? 0;
-    const completedSteps = totalSteps === 0 ? 0 : Math.round((totalSteps * progressPercent) / 100);
+    const completedSteps = variant.enrollments[0]?.lessonProgress.length ?? 0;
+    const progressPercent = totalSteps === 0 ? 0 : Math.round((completedSteps / totalSteps) * 100);
 
     return {
       id: variant.id,
