@@ -4,7 +4,8 @@ import type {
   LessonAssetRecord,
   LessonAssetRepositoryPort,
   LessonNodeForAssetGeneration,
-  PersistableImagePlan
+  PersistableImagePlan,
+  UnifiedStorageProvider
 } from "@/modules/learning/application/ports/lesson-asset-repository.port";
 import { IMAGE_ASSET_STATUSES_COUNTED_FOR_LIMIT } from "@/modules/learning/domain/constants/image-asset.constants";
 import { prisma } from "@/shared/infra/prisma/client";
@@ -201,6 +202,10 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
     assetId: string;
     storageKey: string;
     url: string;
+    storageProvider: UnifiedStorageProvider;
+    mimeType: string;
+    sizeBytes: number;
+    checksum: string;
   }): Promise<LessonAssetRecord> {
     const updated = await prisma.lessonAsset.update({
       where: { id: input.assetId },
@@ -212,6 +217,33 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
         error: null
       }
     });
+
+    await prisma.asset.upsert({
+      where: {
+        storageProvider_path: {
+          storageProvider: input.storageProvider,
+          path: input.storageKey
+        }
+      },
+      create: {
+        kind: "cover",
+        storageProvider: input.storageProvider,
+        path: input.storageKey,
+        publicUrl: input.url,
+        mimeType: input.mimeType,
+        sizeBytes: input.sizeBytes,
+        checksum: input.checksum,
+        status: "succeeded"
+      },
+      update: {
+        publicUrl: input.url,
+        mimeType: input.mimeType,
+        sizeBytes: input.sizeBytes,
+        checksum: input.checksum,
+        status: "succeeded"
+      }
+    });
+
     return toRecord(updated);
   }
 

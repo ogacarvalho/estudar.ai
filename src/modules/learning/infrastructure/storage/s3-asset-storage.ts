@@ -1,5 +1,5 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type {
   AssetStoragePort,
   AssetUploadInput,
@@ -17,6 +17,10 @@ type Config = {
 };
 
 function extensionFromMime(mimeType: string): string {
+  if (mimeType.includes("audio/mpeg") || mimeType.includes("audio/mp3")) return "mp3";
+  if (mimeType.includes("audio/wav")) return "wav";
+  if (mimeType.includes("application/pdf")) return "pdf";
+  if (mimeType.includes("application/epub+zip")) return "epub";
   if (mimeType.includes("jpeg")) return "jpg";
   if (mimeType.includes("webp")) return "webp";
   if (mimeType.includes("gif")) return "gif";
@@ -82,7 +86,10 @@ export class S3AssetStorage implements AssetStoragePort {
 
     return {
       storageKey,
-      url
+      url,
+      mimeType: input.mimeType,
+      sizeBytes: input.bytes.byteLength,
+      checksum: createHash("sha256").update(input.bytes).digest("hex")
     };
   }
 

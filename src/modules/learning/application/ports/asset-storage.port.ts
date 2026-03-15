@@ -7,6 +7,9 @@ export type AssetUploadInput = {
 export type AssetUploadOutput = {
   storageKey: string;
   url: string;
+  mimeType: string;
+  sizeBytes: number;
+  checksum: string;
 };
 
 export interface AssetStoragePort {

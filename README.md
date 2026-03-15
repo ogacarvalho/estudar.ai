@@ -47,6 +47,11 @@ npm run dev
 npm run worker:generation
 ```
 
+7. Para migrar cursos legados para o novo catalogo (idempotente):
+```bash
+npm run backfill:catalog
+```
+
 Ou rode tudo de uma vez (sobe PostgreSQL Docker + migrate + dev):
 ```bash
 npm run dev:up
@@ -68,6 +73,7 @@ make up
 - `ASYNC_GENERATION_ENABLED=1` ativa enfileiramento para geracao de subetapas e conteudo de aula (retorno `202` com `job`).
 - `ASSET_STORAGE_PROVIDER=s3` ativa upload de novos assets em storage S3-compatible.
 - Para `ASSET_STORAGE_PROVIDER=s3`, configure: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+- `S3_STORAGE_VENDOR` define metadado do provider no banco (`r2|supabase|b2`, default `r2`).
 
 ## Estrutura de conteudo da aula
 - A aula nao e mais markdown bruto.

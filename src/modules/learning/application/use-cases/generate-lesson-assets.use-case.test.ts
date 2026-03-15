@@ -68,7 +68,13 @@ describe("GenerateLessonAssetsUseCase", () => {
       }
     };
     const storage: AssetStoragePort = {
-      uploadImage: async () => ({ storageKey: "k", url: "/u" })
+      uploadImage: async () => ({
+        storageKey: "k",
+        url: "/u",
+        mimeType: "image/png",
+        sizeBytes: 123,
+        checksum: "abc"
+      })
     };
 
     const useCase = new GenerateLessonAssetsUseCase(repository, provider, storage);
@@ -92,7 +98,13 @@ describe("GenerateLessonAssetsUseCase", () => {
       }
     };
     const storage: AssetStoragePort = {
-      uploadImage: async () => ({ storageKey: "k", url: "/u" })
+      uploadImage: async () => ({
+        storageKey: "k",
+        url: "/u",
+        mimeType: "image/png",
+        sizeBytes: 123,
+        checksum: "abc"
+      })
     };
 
     const useCase = new GenerateLessonAssetsUseCase(repository, provider, storage);
@@ -111,7 +123,13 @@ describe("GenerateLessonAssetsUseCase", () => {
       generateImage: async () => ({ bytes: new Uint8Array([1]), mimeType: "image/png" })
     };
     const storage: AssetStoragePort = {
-      uploadImage: async () => ({ storageKey: "k", url: "/u" })
+      uploadImage: async () => ({
+        storageKey: "k",
+        url: "/u",
+        mimeType: "image/png",
+        sizeBytes: 123,
+        checksum: "abc"
+      })
     };
 
     const useCase = new GenerateLessonAssetsUseCase(repository, provider, storage);

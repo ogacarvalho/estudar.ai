@@ -35,6 +35,8 @@ export type LessonNodeForAssetGeneration = {
   id: string;
 };
 
+export type UnifiedStorageProvider = "local" | "r2" | "supabase" | "b2";
+
 export interface LessonAssetRepositoryPort {
   upsertPendingFromPlan(input: {
     lessonNodeId: string;
@@ -55,6 +57,10 @@ export interface LessonAssetRepositoryPort {
     assetId: string;
     storageKey: string;
     url: string;
+    storageProvider: UnifiedStorageProvider;
+    mimeType: string;
+    sizeBytes: number;
+    checksum: string;
   }): Promise<LessonAssetRecord>;
   markFailed(assetId: string, errorMessage: string): Promise<void>;
 }

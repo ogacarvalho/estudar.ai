@@ -6,6 +6,7 @@ import type { LessonAssetRepositoryPort } from "@/modules/learning/application/p
 import { IMAGE_ASSET_SKIP_REASONS } from "@/modules/learning/domain/constants/image-asset.constants";
 import { LEARNING_ERROR_CODES } from "@/modules/learning/domain/errors/learning-error-codes";
 import { decideImageGeneration } from "@/modules/learning/domain/policies/image-generation.policy";
+import { resolveAssetStorageProvider } from "@/modules/learning/infrastructure/storage/storage-provider";
 import { AppError } from "@/shared/kernel/app-error";
 
 type Input = {
@@ -97,7 +98,11 @@ export class GenerateLessonAssetsUseCase {
       const persisted = await this.repository.markSucceeded({
         assetId: candidate.id,
         storageKey: uploaded.storageKey,
-        url: uploaded.url
+        url: uploaded.url,
+        storageProvider: resolveAssetStorageProvider(),
+        mimeType: uploaded.mimeType,
+        sizeBytes: uploaded.sizeBytes,
+        checksum: uploaded.checksum
       });
 
       return {
