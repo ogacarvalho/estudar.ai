@@ -214,7 +214,9 @@ export function CourseLibrary({ courses }: CourseLibraryProps) {
                     aria-expanded={Boolean(openCourses[course.id])}
                   >
                     <div className="min-w-0">
-                      <h3 className="truncate text-base font-semibold">{course.title}</h3>
+                      <h3 className="truncate text-base font-semibold" title={course.title}>
+                        {course.title}
+                      </h3>
                       <p className="mt-2 text-xs text-zinc-600">
                         {animatedProgress[course.id] ?? 0}% • {course.progress.completedSteps}/{course.progress.totalSteps}
                       </p>

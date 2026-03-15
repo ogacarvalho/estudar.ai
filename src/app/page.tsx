@@ -50,7 +50,9 @@ export default async function HomePage() {
       },
       enrollments: {
         where: { userId: LEGACY_FRONT_USER_ID },
+        orderBy: { updatedAt: "desc" },
         select: {
+          updatedAt: true,
           lessonProgress: {
             where: { lesson: { status: { not: "archived" } } },
             select: {
@@ -64,9 +66,11 @@ export default async function HomePage() {
     }
   });
 
-  const coursesWithProgress = variants.map((variant) => {
+  const coursesWithProgress = variants
+    .map((variant) => {
     const lessons = variant.currentVersion?.modules.flatMap((module) => module.lessons) ?? [];
     const totalSteps = lessons.length;
+    const lastViewedAt = variant.enrollments[0]?.updatedAt?.toISOString() || variant.createdAt.toISOString();
     const completedLessonIds = new Set(
       (variant.enrollments[0]?.lessonProgress ?? [])
         .filter((item) => item.status === "completed")
@@ -89,13 +93,16 @@ export default async function HomePage() {
       orderingMode: "foundational" as const,
       scope: "medium" as const,
       createdAt: variant.createdAt.toISOString(),
+      lastViewedAt,
       progress: {
         completedSteps,
         totalSteps,
         percent: progressPercent
       }
     };
-  });
+    })
+    .sort((a, b) => Date.parse(b.lastViewedAt) - Date.parse(a.lastViewedAt))
+    .map(({ lastViewedAt: _lastViewedAt, ...course }) => course);
 
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-4 lg:min-h-[calc(100vh-4rem)]">
