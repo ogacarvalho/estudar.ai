@@ -16,6 +16,7 @@ import { expandPhases } from "../src/lib/course-generation/expand-phases";
 import { expandSteps } from "../src/lib/course-generation/expand-steps";
 import { validateCoursePlan } from "../src/lib/course-generation/validate-course-plan";
 import type { CourseScope } from "../src/lib/types/course";
+import { resolveCoursePlanModel } from "../src/lib/ai/model-routing";
 
 const KOKORO_TTS_ENDPOINT = process.env.KOKORO_TTS_ENDPOINT || "http://127.0.0.1:8880/v1/audio/speech";
 const KOKORO_TTS_VOICE = process.env.KOKORO_TTS_VOICE || "pf_dora";
@@ -125,6 +126,8 @@ async function enqueueCoverJob(input: { lessonNodeId: string }): Promise<void> {
         targetId: input.lessonNodeId,
         stage: "cover",
         status: "pending",
+        provider: "openai",
+        model: "gpt-image-1",
         maxAttempts: 5,
         priority: 0,
         idempotencyKey
@@ -132,7 +135,6 @@ async function enqueueCoverJob(input: { lessonNodeId: string }): Promise<void> {
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      // Job ja existe e permanece idempotente.
       return;
     }
     throw error;
@@ -422,19 +424,31 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
 
   const variant = await prisma.courseVariant.findUnique({
     where: { id: job.targetId },
-    include: { family: true }
+    include: {
+      family: true,
+      currentVersion: {
+        include: {
+          sourcePrompt: true
+        }
+      }
+    }
   });
 
   if (!variant) {
     throw new Error("Course variant nao encontrado para stage outline.");
   }
 
-  const promptText = normalizeText(`${variant.title}. ${variant.description}`);
+  const promptText = normalizeText(
+    variant.currentVersion?.sourcePrompt?.renderedPrompt || `${variant.title}. ${variant.description}`
+  );
   const normalizedPrompt = promptText.toLowerCase();
   const promptHash = sha256(normalizedPrompt);
   const titleNormalized = normalizeText(variant.title).toLowerCase();
   const categoryId = variant.family.primaryCategoryId;
-  const ai = parseAISelection({ provider: job.provider, model: job.model });
+  const ai = parseAISelection({
+    provider: job.provider,
+    model: job.model || resolveCoursePlanModel(mapLevelToScope(variant.level))
+  });
 
   // Deduplicacao deterministica #1:
   // Se este variant ja possui uma versao ativa com o mesmo prompt_hash e metadados normalizados,
@@ -516,50 +530,70 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
     return;
   }
 
-  const generationPrompt = await prisma.generationPrompt.create({
-    data: {
-      templateId: template?.id,
-      renderedPrompt: promptText,
-      normalizedPrompt,
-      promptHash,
-      titleNormalized,
-      language: variant.language,
-      level: variant.level,
-      categoryId
-    }
-  });
+  const generationPrompt =
+    variant.currentVersion?.sourcePrompt ??
+    (await prisma.generationPrompt.create({
+      data: {
+        templateId: template?.id,
+        renderedPrompt: promptText,
+        normalizedPrompt,
+        promptHash,
+        titleNormalized,
+        language: variant.language,
+        level: variant.level,
+        categoryId
+      }
+    }));
 
-  const latest = await prisma.courseVersion.findFirst({
-    where: { variantId: variant.id },
-    orderBy: { versionNumber: "desc" },
-    select: { versionNumber: true }
-  });
-  const nextVersionNumber = (latest?.versionNumber || 0) + 1;
-
-  const created = await prisma.courseVersion.create({
-    data: {
-      variantId: variant.id,
-      versionNumber: nextVersionNumber,
-      generationJobId: job.id,
-      sourcePromptId: generationPrompt.id,
-      outlineHash,
-      status: "partial",
-      generationStage: "substeps",
-      modules: {
-        create: plan.phases.map((phase, phaseIndex) => ({
-          title: phase.title,
-          sortOrder: phaseIndex + 1,
-          lessons: {
-            create: phase.steps.map((step, stepIndex) => ({
-              title: step.title,
-              sortOrder: stepIndex + 1,
-              status: "draft"
+  const created = variant.currentVersion
+    ? await prisma.courseVersion.update({
+        where: { id: variant.currentVersion.id },
+        data: {
+          generationJobId: job.id,
+          sourcePromptId: generationPrompt.id,
+          outlineHash,
+          status: "partial",
+          generationStage: "substeps",
+          modules: {
+            deleteMany: {},
+            create: plan.phases.map((phase, phaseIndex) => ({
+              title: phase.title,
+              sortOrder: phaseIndex + 1,
+              lessons: {
+                create: phase.steps.map((step, stepIndex) => ({
+                  title: step.title,
+                  sortOrder: stepIndex + 1,
+                  status: "draft"
+                }))
+              }
             }))
           }
-        }))
-      }
-    }
-  });
+        }
+      })
+    : await prisma.courseVersion.create({
+        data: {
+          variantId: variant.id,
+          versionNumber: 1,
+          generationJobId: job.id,
+          sourcePromptId: generationPrompt.id,
+          outlineHash,
+          status: "partial",
+          generationStage: "substeps",
+          modules: {
+            create: plan.phases.map((phase, phaseIndex) => ({
+              title: phase.title,
+              sortOrder: phaseIndex + 1,
+              lessons: {
+                create: phase.steps.map((step, stepIndex) => ({
+                  title: step.title,
+                  sortOrder: stepIndex + 1,
+                  status: "draft"
+                }))
+              }
+            }))
+          }
+        }
+      });
 
   await prisma.courseVariant.update({
     where: { id: variant.id },
@@ -957,8 +991,8 @@ async function processByStage(job: Pick<GenerationJobRow, "id" | "stage" | "targ
       return;
     }
     case "substeps": {
-      if (job.targetType !== "step") {
-        throw new Error(`Stage substeps requer targetType=step. Recebido: ${job.targetType}`);
+      if (job.targetType !== "lesson") {
+        throw new Error(`Stage substeps requer targetType=lesson. Recebido: ${job.targetType}`);
       }
       const repository = new PrismaLearningRepository();
       const useCase = new GenerateSubstepsUseCase(repository);
@@ -966,24 +1000,27 @@ async function processByStage(job: Pick<GenerationJobRow, "id" | "stage" | "targ
       return;
     }
     case "lesson_content": {
-      if (job.targetType === "lesson") {
-        await processCatalogLessonContentStage(job);
+      if (job.targetType === "lesson_node") {
+        const repository = new PrismaLearningRepository();
+        const assetRepository = new PrismaLessonAssetRepository();
+        const useCase = new GenerateLessonContentUseCase(repository, assetRepository);
+        const output = await useCase.execute({
+          nodeId: job.targetId,
+          selection: {
+            provider: "openai",
+            model: "gpt-4.1-mini"
+          }
+        });
+        if (output.imagePlan.shouldGenerate) {
+          await enqueueCoverJob({ lessonNodeId: job.targetId });
+        }
         return;
       }
 
-      if (job.targetType !== "lesson_node") {
+      if (job.targetType !== "lesson") {
         throw new Error(`Stage lesson_content requer targetType=lesson_node|lesson. Recebido: ${job.targetType}`);
       }
-      const repository = new PrismaLearningRepository();
-      const assetRepository = new PrismaLessonAssetRepository();
-      const useCase = new GenerateLessonContentUseCase(repository, assetRepository);
-      const output = await useCase.execute({
-        nodeId: job.targetId,
-        selection: parseAISelection({ provider: job.provider, model: job.model })
-      });
-      if (output.imagePlan.shouldGenerate) {
-        await enqueueCoverJob({ lessonNodeId: job.targetId });
-      }
+      await processCatalogLessonContentStage(job);
       return;
     }
     case "cover": {

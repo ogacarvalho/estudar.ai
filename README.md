@@ -9,14 +9,10 @@ MVP monolitico local com Next.js + Prisma + PostgreSQL para gerar cursos via IA.
 - Tailwind CSS
 
 ## Fluxo implementado
-1. Tela de novo curso (input livre + modo automatico ou override manual)
-2. Inferencia de modo (`foundational|market`) + selecao manual de escopo (`small|medium|large`)
-3. Gera plano de curso dinamico (fases e etapas variaveis por escopo)
-4. Salva no banco
-5. Home mostra lista de cursos criados (abrir/apagar)
-6. Tela do curso com bloqueio/desbloqueio por fase
-7. Tela da etapa com geracao de aula estruturada sob demanda (JSON)
-8. Conclusao da etapa e liberacao progressiva
+1. Criacao de curso via `POST /api/courses` gravando direto no catalog layer (`course_family/variant/version`).
+2. Geracao assincrona por `generation_job` com worker (`outline`, `lesson_content`, `tts`).
+3. Home em modo catalogo com filtros, navegacao e progresso por usuario.
+4. Operacao admin para seed em lote, publish/promote, QA sample, dedupe e recovery.
 
 ## Configuracao
 1. Copie variaveis de ambiente:
@@ -47,17 +43,7 @@ npm run dev
 npm run worker:generation
 ```
 
-7. Para migrar cursos legados para o novo catalogo (idempotente):
-```bash
-npm run backfill:catalog
-```
-
-8. Para migrar assets legados (`LessonAsset`) para tabela unificada `asset`:
-```bash
-npm run backfill:assets
-```
-
-9. Para auditar cobertura de vinculacao `LessonAsset -> Asset`:
+7. Para auditar integridade de assets unificados:
 ```bash
 npm run audit:assets
 ```
@@ -86,7 +72,6 @@ make up
   - vazio: comportamento por modo (desliga legado quando `CATALOG_MODE_ENABLED=1`)
   - `1`: permite legado mesmo em modo catalogo
   - `0`: bloqueia legado sempre
-- `LEGACY_COURSE_DISABLE_OBSERVED_AT` (ISO8601) define inicio da janela de observacao para fechamento da Fase 8 no `report:phases`.
 - `CATALOG_LESSON_MAX_IN_FLIGHT_PER_VARIANT` limita jobs `lesson_content` simultaneos por curso/variante (default `8`).
 - `CATALOG_LESSON_MAX_IN_FLIGHT_GLOBAL` limita jobs `lesson_content` simultaneos globais (default `80`).
 - `CATALOG_ADMIN_TOKEN` protege endpoints internos de operacao em lote.
@@ -112,9 +97,6 @@ make up
 ## Endpoints principais
 - `POST /api/courses`
 - `GET /api/courses/:id`
-- `POST /api/lesson-nodes/:id/generate-content`
-- `POST /api/lesson-nodes/:id/generate-asset`
-- `POST /api/steps/:id/complete`
 - `POST /api/generation-jobs` (enfileirar geracao)
 - `GET /api/generation-jobs/:id` (consultar status de job)
 - `GET /api/catalog/courses` (catalogo publicado com filtros e paginacao)

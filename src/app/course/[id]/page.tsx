@@ -9,21 +9,51 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
+const LEGACY_FRONT_USER_ID = process.env.LEGACY_FRONT_USER_ID || "legacy-front-user";
+
 export default async function CoursePage({ params }: Props) {
   const { id } = await params;
 
-  const course = await prisma.course.findUnique({
-    where: { id },
-    include: {
-      phases: {
-        orderBy: { order: "asc" },
-        include: {
-          steps: {
-            orderBy: { order: "asc" },
-            include: {
-              lessonNodes: {
-                orderBy: { order: "asc" },
-                include: { content: true }
+  const variant = await prisma.courseVariant.findFirst({
+    where: {
+      id,
+      status: "active",
+      currentVersion: {
+        is: {
+          status: { in: ["partial", "published"] }
+        }
+      }
+    },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      currentVersion: {
+        select: {
+          modules: {
+            orderBy: { sortOrder: "asc" },
+            select: {
+              id: true,
+              title: true,
+              sortOrder: true,
+              lessons: {
+                where: { status: { not: "archived" } },
+                orderBy: { sortOrder: "asc" },
+                select: {
+                  id: true,
+                  title: true,
+                  sortOrder: true,
+                  lessonNodes: {
+                    select: {
+                      id: true,
+                      content: {
+                        select: {
+                          id: true
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -32,20 +62,77 @@ export default async function CoursePage({ params }: Props) {
     }
   });
 
-  if (!course) {
+  if (!variant || !variant.currentVersion) {
     notFound();
   }
 
-  const unlockedOrder = getUnlockedPhaseOrder(course.phases);
-  const progress = calculateProgress(course.phases);
+  const enrollment = await prisma.userCourseEnrollment.upsert({
+    where: {
+      userId_courseVariantId: {
+        userId: LEGACY_FRONT_USER_ID,
+        courseVariantId: variant.id
+      }
+    },
+    create: {
+      userId: LEGACY_FRONT_USER_ID,
+      courseVariantId: variant.id
+    },
+    update: {},
+    select: { id: true }
+  });
+
+  const allLessonIds = variant.currentVersion.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id));
+  const lessonProgressRows =
+    allLessonIds.length > 0
+      ? await prisma.userLessonProgress.findMany({
+          where: {
+            enrollmentId: enrollment.id,
+            lessonId: { in: allLessonIds }
+          },
+          select: {
+            lessonId: true,
+            status: true
+          }
+        })
+      : [];
+
+  const completedLessonIds = new Set(
+    lessonProgressRows.filter((item) => item.status === "completed").map((item) => item.lessonId)
+  );
+
+  const phases = variant.currentVersion.modules.map((module) => ({
+    id: module.id,
+    title: module.title,
+    description: `Explore as licoes do modulo ${module.sortOrder}.`,
+    objective: module.title,
+    order: module.sortOrder,
+    steps: module.lessons.map((lesson) => ({
+      id: lesson.id,
+      title: lesson.title,
+      order: lesson.sortOrder,
+      isCompleted: completedLessonIds.has(lesson.id),
+      lessonNodes: lesson.lessonNodes.map((node) => ({
+        id: node.id,
+        content: node.content
+          ? {
+              id: node.content.id,
+              contentJson: { generated: true }
+            }
+          : null
+      }))
+    }))
+  }));
+
+  const unlockedOrder = getUnlockedPhaseOrder(phases);
+  const progress = calculateProgress(phases);
 
   return (
     <CoursePageShell
-      courseId={course.id}
-      courseTitle={course.title}
-      courseSummary={course.summary}
+      courseId={variant.id}
+      courseTitle={variant.title}
+      courseSummary={variant.description}
       progress={progress}
-      phases={course.phases.map((phase) => ({
+      phases={phases.map((phase) => ({
         ...phase,
         isUnlocked: phase.order <= unlockedOrder
       }))}

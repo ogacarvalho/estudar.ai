@@ -3,35 +3,16 @@ import type { LessonImageKind } from "@/lib/types/lesson";
 import type {
   LessonAssetRecord,
   LessonAssetRepositoryPort,
-  LessonNodeForAssetGeneration,
   PersistableImagePlan,
   UnifiedStorageProvider
 } from "@/modules/learning/application/ports/lesson-asset-repository.port";
-import { IMAGE_ASSET_STATUSES_COUNTED_FOR_LIMIT } from "@/modules/learning/domain/constants/image-asset.constants";
 import { prisma } from "@/shared/infra/prisma/client";
 
-function hashPrompt(input: {
-  lessonNodeId: string;
-  prompt: string;
-  kind: LessonImageKind;
-  model: string;
-  quality: string;
-  width: number;
-  height: number;
-}): string {
-  const payload = [
-    input.lessonNodeId,
-    input.kind,
-    input.model,
-    input.quality,
-    String(input.width),
-    String(input.height),
-    input.prompt.trim()
-  ].join("::");
-  return createHash("sha256").update(payload).digest("hex");
+function sha256(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
 }
 
-function toRecord(asset: {
+function toRecord(input: {
   id: string;
   lessonNodeId: string;
   status: "pending" | "processing" | "succeeded" | "failed";
@@ -50,16 +31,27 @@ function toRecord(asset: {
   generatedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  unifiedAsset?: { publicUrl: string | null } | null;
 }): LessonAssetRecord {
-  if (asset.unifiedAsset?.publicUrl) {
-    return {
-      ...asset,
-      url: asset.unifiedAsset.publicUrl
-    };
-  }
-
-  return asset;
+  return {
+    id: input.id,
+    lessonNodeId: input.lessonNodeId,
+    status: input.status,
+    kind: input.kind,
+    prompt: input.prompt,
+    promptHash: input.promptHash,
+    model: input.model,
+    quality: input.quality,
+    width: input.width,
+    height: input.height,
+    altText: input.altText,
+    caption: input.caption,
+    storageKey: input.storageKey,
+    url: input.url,
+    error: input.error,
+    generatedAt: input.generatedAt,
+    createdAt: input.createdAt,
+    updatedAt: input.updatedAt
+  };
 }
 
 export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
@@ -71,28 +63,13 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
     width: number;
     height: number;
   }): Promise<LessonAssetRecord | null> {
-    if (!input.plan.shouldGenerate || input.plan.kind === "none") {
-      return null;
-    }
+    if (!input.plan.shouldGenerate || input.plan.kind === "none") return null;
 
-    const normalizedPrompt = input.plan.prompt.trim();
-    const normalizedAlt = input.plan.altText.trim();
+    const kind = (input.plan.kind === "photo" ? "photo" : "illustration") as LessonImageKind;
+    const prompt = input.plan.prompt.trim();
+    const promptHash = sha256(prompt.toLowerCase());
 
-    const kind = (input.plan.kind === "photo" || input.plan.kind === "illustration"
-      ? input.plan.kind
-      : "illustration") as "photo" | "illustration";
-
-    const promptHash = hashPrompt({
-      lessonNodeId: input.lessonNodeId,
-      kind,
-      prompt: normalizedPrompt,
-      model: input.model,
-      quality: input.quality,
-      width: input.width,
-      height: input.height
-    });
-
-    const created = await prisma.lessonAsset.upsert({
+    const created = await prisma.catalogLessonNodeAsset.upsert({
       where: {
         lessonNodeId_promptHash_model_quality_width_height: {
           lessonNodeId: input.lessonNodeId,
@@ -107,21 +84,23 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
         lessonNodeId: input.lessonNodeId,
         type: "image",
         status: "pending",
-        kind,
-        prompt: normalizedPrompt,
+        kind: kind === "photo" ? "photo" : "illustration",
+        prompt,
         promptHash,
         model: input.model,
         quality: input.quality,
         width: input.width,
         height: input.height,
-        altText: normalizedAlt,
-        caption: input.plan.caption?.trim() || null
+        altText: input.plan.altText,
+        caption: input.plan.caption
       },
       update: {
         status: "pending",
         error: null,
-        altText: normalizedAlt,
-        caption: input.plan.caption?.trim() || null
+        prompt,
+        altText: input.plan.altText,
+        caption: input.plan.caption,
+        kind: kind === "photo" ? "photo" : "illustration"
       }
     });
 
@@ -129,78 +108,65 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
   }
 
   async findLatestSucceededByLessonNodeId(lessonNodeId: string): Promise<LessonAssetRecord | null> {
-    const found = await prisma.lessonAsset.findFirst({
-      where: { lessonNodeId, status: "succeeded", type: "image" },
-      orderBy: { updatedAt: "desc" },
-      include: {
-        unifiedAsset: {
-          select: { publicUrl: true }
-        }
-      }
+    const found = await prisma.catalogLessonNodeAsset.findFirst({
+      where: {
+        lessonNodeId,
+        status: "succeeded"
+      },
+      orderBy: { updatedAt: "desc" }
     });
-
-    if (!found) return null;
-    if (!found.unifiedAsset?.publicUrl) return null;
-    return toRecord(found);
+    return found ? toRecord(found) : null;
   }
 
   async findNextPendingOrFailedByLessonNodeId(lessonNodeId: string): Promise<LessonAssetRecord | null> {
-    const found = await prisma.lessonAsset.findFirst({
+    const found = await prisma.catalogLessonNodeAsset.findFirst({
       where: {
         lessonNodeId,
-        type: "image",
         status: { in: ["pending", "failed"] }
       },
-      orderBy: [{ status: "asc" }, { createdAt: "desc" }]
+      orderBy: { createdAt: "asc" }
     });
-
     return found ? toRecord(found) : null;
   }
 
   async findById(assetId: string): Promise<LessonAssetRecord | null> {
-    const found = await prisma.lessonAsset.findUnique({ where: { id: assetId } });
+    const found = await prisma.catalogLessonNodeAsset.findUnique({ where: { id: assetId } });
     return found ? toRecord(found) : null;
   }
 
-  async findLessonNodeForAssetGeneration(lessonNodeId: string): Promise<LessonNodeForAssetGeneration | null> {
-    const node = await prisma.lessonNode.findUnique({
-      where: { id: lessonNodeId },
-      select: { id: true }
-    });
-
-    if (!node) return null;
-
-    return { id: node.id };
+  async findLessonNodeForAssetGeneration(lessonNodeId: string): Promise<{ id: string } | null> {
+    const node = await prisma.catalogLessonNode.findUnique({ where: { id: lessonNodeId }, select: { id: true } });
+    return node || null;
   }
 
   async countQueuedOrGeneratedByLessonNodeId(lessonNodeId: string): Promise<number> {
-    return prisma.lessonAsset.count({
+    return prisma.catalogLessonNodeAsset.count({
       where: {
         lessonNodeId,
-        type: "image",
-        status: { in: [...IMAGE_ASSET_STATUSES_COUNTED_FOR_LIMIT] }
+        status: { in: ["pending", "processing", "succeeded"] }
       }
     });
   }
 
   async countQueuedOrGeneratedByCourseId(courseId: string): Promise<number> {
-    return prisma.lessonAsset.count({
+    return prisma.catalogLessonNodeAsset.count({
       where: {
-        type: "image",
-        status: { in: [...IMAGE_ASSET_STATUSES_COUNTED_FOR_LIMIT] },
         lessonNode: {
-          step: {
-            phase: {
-              courseId
+          lesson: {
+            module: {
+              courseVersion: {
+                variantId: courseId
+              }
             }
           }
-        }
+        },
+        status: { in: ["pending", "processing", "succeeded"] }
       }
     });
   }
 
   async tryStartProcessing(assetId: string): Promise<boolean> {
-    const updated = await prisma.lessonAsset.updateMany({
+    const updated = await prisma.catalogLessonNodeAsset.updateMany({
       where: {
         id: assetId,
         status: { in: ["pending", "failed"] }
@@ -210,6 +176,7 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
         error: null
       }
     });
+
     return updated.count > 0;
   }
 
@@ -222,7 +189,9 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
     sizeBytes: number;
     checksum: string;
   }): Promise<LessonAssetRecord> {
-    const updated = await prisma.$transaction(async (tx) => {
+    return prisma.$transaction(async (tx) => {
+      const lessonAsset = await tx.catalogLessonNodeAsset.findUniqueOrThrow({ where: { id: input.assetId } });
+
       const unified = await tx.asset.upsert({
         where: {
           storageProvider_path: {
@@ -246,36 +215,32 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
           sizeBytes: input.sizeBytes,
           checksum: input.checksum,
           status: "succeeded"
-        }
+        },
+        select: { id: true }
       });
 
-      return tx.lessonAsset.update({
+      const updated = await tx.catalogLessonNodeAsset.update({
         where: { id: input.assetId },
         data: {
           status: "succeeded",
           storageKey: input.storageKey,
           url: input.url,
-          generatedAt: new Date(),
           error: null,
+          generatedAt: new Date(),
           unifiedAssetId: unified.id
-        },
-        include: {
-          unifiedAsset: {
-            select: { publicUrl: true }
-          }
         }
       });
-    });
 
-    return toRecord(updated);
+      return toRecord(updated);
+    });
   }
 
   async markFailed(assetId: string, errorMessage: string): Promise<void> {
-    await prisma.lessonAsset.update({
+    await prisma.catalogLessonNodeAsset.update({
       where: { id: assetId },
       data: {
         status: "failed",
-        error: errorMessage.slice(0, 500)
+        error: errorMessage.slice(0, 2000)
       }
     });
   }

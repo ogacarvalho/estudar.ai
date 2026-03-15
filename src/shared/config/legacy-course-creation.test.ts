@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   isLegacyCourseCreationEnabled
-} from "@/modules/courses/presentation/http/utils/legacy-course-creation";
+} from "@/shared/config/legacy-course-creation";
 
 const ORIGINAL_ENV = { ...process.env };
 

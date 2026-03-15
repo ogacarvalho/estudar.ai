@@ -12,43 +12,67 @@ type Props = {
   params: Promise<{ id: string; stepId: string }>;
 };
 
+const LEGACY_FRONT_USER_ID = process.env.LEGACY_FRONT_USER_ID || "legacy-front-user";
+
 export default async function StepPage({ params }: Props) {
   const { id, stepId } = await params;
 
-  const step = await prisma.step.findUnique({
-    where: { id: stepId },
-    include: {
-      lessonNodes: {
-        orderBy: { order: "asc" },
-        include: {
-          content: true,
-          assets: {
-            where: {
-              type: "image",
-              status: "succeeded"
-            },
-            orderBy: { updatedAt: "desc" },
-            take: 1,
-            include: {
-              unifiedAsset: {
-                select: {
-                  publicUrl: true
-                }
-              }
-            }
-          }
+  const variant = await prisma.courseVariant.findFirst({
+    where: {
+      id,
+      status: "active",
+      currentVersion: {
+        is: {
+          status: { in: ["partial", "published"] }
         }
-      },
-      phase: {
-        include: {
-          course: {
-            include: {
-              phases: {
-                orderBy: { order: "asc" },
-                include: {
-                  steps: {
-                    include: {
-                      lessonNodes: true
+      }
+    },
+    select: {
+      id: true,
+      currentVersion: {
+        select: {
+          modules: {
+            orderBy: { sortOrder: "asc" },
+            select: {
+              id: true,
+              title: true,
+              sortOrder: true,
+              lessons: {
+                where: { status: { not: "archived" } },
+                orderBy: { sortOrder: "asc" },
+                select: {
+                  id: true,
+                  title: true,
+                  sortOrder: true,
+                  lessonNodes: {
+                    orderBy: { sortOrder: "asc" },
+                    select: {
+                      id: true,
+                      title: true,
+                      objective: true,
+                      sortOrder: true,
+                      depth: true,
+                      expectedConcepts: true,
+                      content: {
+                        select: {
+                          contentJson: true
+                        }
+                      },
+                      assets: {
+                        where: {
+                          type: "image",
+                          status: "succeeded"
+                        },
+                        orderBy: { updatedAt: "desc" },
+                        take: 1,
+                        include: {
+                          unifiedAsset: {
+                            select: {
+                              publicUrl: true
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -60,12 +84,60 @@ export default async function StepPage({ params }: Props) {
     }
   });
 
-  if (!step || step.phase.courseId !== id) {
+  if (!variant || !variant.currentVersion) {
     notFound();
   }
 
-  const unlockedOrder = getUnlockedPhaseOrder(step.phase.course.phases);
-  const isUnlocked = step.phase.order <= unlockedOrder;
+  const moduleOfLesson = variant.currentVersion.modules.find((module) =>
+    module.lessons.some((lesson) => lesson.id === stepId)
+  );
+  const lesson = moduleOfLesson?.lessons.find((item) => item.id === stepId);
+
+  if (!moduleOfLesson || !lesson) {
+    notFound();
+  }
+
+  const enrollment = await prisma.userCourseEnrollment.upsert({
+    where: {
+      userId_courseVariantId: {
+        userId: LEGACY_FRONT_USER_ID,
+        courseVariantId: variant.id
+      }
+    },
+    create: {
+      userId: LEGACY_FRONT_USER_ID,
+      courseVariantId: variant.id
+    },
+    update: {},
+    select: { id: true }
+  });
+
+  const allLessonIds = variant.currentVersion.modules.flatMap((module) => module.lessons.map((item) => item.id));
+  const progressRows =
+    allLessonIds.length > 0
+      ? await prisma.userLessonProgress.findMany({
+          where: {
+            enrollmentId: enrollment.id,
+            lessonId: { in: allLessonIds }
+          },
+          select: {
+            lessonId: true,
+            status: true
+          }
+        })
+      : [];
+
+  const completedLessonIds = new Set(
+    progressRows.filter((item) => item.status === "completed").map((item) => item.lessonId)
+  );
+
+  const phasesForUnlock = variant.currentVersion.modules.map((module) => ({
+    order: module.sortOrder,
+    steps: module.lessons.map((item) => ({ isCompleted: completedLessonIds.has(item.id) }))
+  }));
+  const unlockedOrder = getUnlockedPhaseOrder(phasesForUnlock);
+  const isUnlocked = moduleOfLesson.sortOrder <= unlockedOrder;
+  const isCompleted = completedLessonIds.has(lesson.id);
 
   return (
     <div className="space-y-6">
@@ -74,17 +146,17 @@ export default async function StepPage({ params }: Props) {
       </Link>
 
       <StepViewer
-        stepId={step.id}
+        stepId={lesson.id}
         courseId={id}
         aiProvider={DEFAULT_AI_PROVIDER}
         aiModel={DEFAULT_AI_MODEL}
-        title={step.title}
-        description={step.description}
-        lessonNodes={step.lessonNodes.map((node) => ({
+        title={lesson.title}
+        description={`Modulo ${moduleOfLesson.sortOrder}: ${moduleOfLesson.title}`}
+        lessonNodes={lesson.lessonNodes.map((node) => ({
           id: node.id,
           title: node.title,
           objective: node.objective,
-          order: node.order,
+          order: node.sortOrder,
           depth: node.depth,
           expectedConcepts: Array.isArray(node.expectedConcepts)
             ? node.expectedConcepts.map((item) => String(item))
@@ -95,18 +167,18 @@ export default async function StepPage({ params }: Props) {
                 const resolvedUrl = node.assets[0].unifiedAsset?.publicUrl || node.assets[0].url;
                 if (!resolvedUrl) return null;
                 return {
-                id: node.assets[0].id,
-                kind: node.assets[0].kind,
-                url: resolvedUrl,
-                altText: node.assets[0].altText,
-                caption: node.assets[0].caption,
-                width: node.assets[0].width,
-                height: node.assets[0].height
+                  id: node.assets[0].id,
+                  kind: node.assets[0].kind,
+                  url: resolvedUrl,
+                  altText: node.assets[0].altText,
+                  caption: node.assets[0].caption,
+                  width: node.assets[0].width,
+                  height: node.assets[0].height
                 };
               })()
             : null
         }))}
-        isCompleted={step.isCompleted}
+        isCompleted={isCompleted}
         isUnlocked={isUnlocked}
       />
     </div>

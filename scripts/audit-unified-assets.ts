@@ -1,49 +1,43 @@
 import { prisma } from "../src/shared/infra/prisma/client";
 
-async function main() {
-  const totalSucceeded = await prisma.lessonAsset.count({
-    where: { type: "image", status: "succeeded" }
+async function main(): Promise<void> {
+  const totalAssets = await prisma.asset.count({
+    where: { status: "succeeded" }
   });
 
-  const withUnified = await prisma.lessonAsset.count({
-    where: { type: "image", status: "succeeded", unifiedAssetId: { not: null } }
-  });
-
-  const missingUnified = totalSucceeded - withUnified;
-
-  const withMissingPublicUrl = await prisma.lessonAsset.count({
+  const withPublicUrl = await prisma.asset.count({
     where: {
-      type: "image",
       status: "succeeded",
-      unifiedAssetId: { not: null },
-      unifiedAsset: {
-        publicUrl: null
-      }
+      publicUrl: { not: null }
     }
   });
 
-  const sampleMissing = await prisma.lessonAsset.findMany({
-    where: { type: "image", status: "succeeded", unifiedAssetId: null },
+  const missingPublicUrl = await prisma.asset.findMany({
+    where: {
+      status: "succeeded",
+      publicUrl: null
+    },
+    orderBy: { createdAt: "desc" },
+    take: 20,
     select: {
       id: true,
-      lessonNodeId: true,
-      storageKey: true,
-      url: true,
-      updatedAt: true
-    },
-    orderBy: { updatedAt: "desc" },
-    take: 10
+      kind: true,
+      storageProvider: true,
+      path: true,
+      createdAt: true
+    }
   });
+
+  const missingCount = totalAssets - withPublicUrl;
 
   console.log(
     JSON.stringify(
       {
-        totalSucceeded,
-        withUnified,
-        missingUnified,
-        withMissingPublicUrl,
-        missingPercent: totalSucceeded === 0 ? 0 : Math.round((missingUnified / totalSucceeded) * 100),
-        sampleMissing
+        totalSucceededAssets: totalAssets,
+        withPublicUrl,
+        missingPublicUrl: missingCount,
+        missingPercent: totalAssets === 0 ? 0 : Number(((missingCount / totalAssets) * 100).toFixed(2)),
+        sampleMissing: missingPublicUrl
       },
       null,
       2
@@ -55,7 +49,7 @@ main()
   .catch((error) => {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[audit-unified-assets] erro: ${message}`);
-    process.exit(1);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();

@@ -26,4 +26,3 @@ export function assertLegacyCourseCreationEnabled(): void {
       "Fluxo legado de criacao de curso desativado. Utilize o catalogo (seed/batch outline + publicacao) para novas ofertas."
   });
 }
-

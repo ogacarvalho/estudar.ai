@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { PrismaLearningRepository } from "@/modules/learning/infrastructure/persistence/prisma-learning.repository";
 import { PrismaLessonAssetRepository } from "@/modules/learning/infrastructure/persistence/prisma-lesson-asset.repository";
-import { LEARNING_ERROR_CODES } from "@/modules/learning/domain/errors/learning-error-codes";
-import { AppError } from "@/shared/kernel/app-error";
 import { mapErrorToHttpResponse } from "@/shared/kernel/http-error-mapper";
-import type { LessonContent } from "@/lib/types/lesson";
 
 const repository = new PrismaLearningRepository();
 const assetRepository = new PrismaLessonAssetRepository();
@@ -13,35 +10,22 @@ export async function getLessonNodeContentController(nodeId: string): Promise<Ne
   try {
     const node = await repository.findLessonNodeForContent(nodeId);
     if (!node) {
-      throw new AppError({
-        code: LEARNING_ERROR_CODES.LESSON_NODE_NOT_FOUND,
-        statusCode: 404,
-        message: "Subetapa nao encontrada."
-      });
+      return NextResponse.json({ error: "Subetapa nao encontrada." }, { status: 404 });
     }
 
-    const asset = await assetRepository.findLatestSucceededByLessonNodeId(node.id);
+    const imageAsset = await assetRepository.findLatestSucceededByLessonNodeId(nodeId);
 
     return NextResponse.json({
-      content: node.content
+      content: node.content,
+      imageAsset: imageAsset?.url
         ? {
-            id: node.content.id,
-            lessonNodeId: node.id,
-            contentJson: node.content.contentJson as LessonContent,
-            contentRaw: node.content.contentRaw,
-            version: node.content.version,
-            generatedAt: node.content.generatedAt
-          }
-        : null,
-      imageAsset: asset?.url
-        ? {
-            id: asset.id,
-            kind: asset.kind,
-            url: asset.url,
-            altText: asset.altText,
-            caption: asset.caption,
-            width: asset.width,
-            height: asset.height
+            id: imageAsset.id,
+            kind: imageAsset.kind,
+            url: imageAsset.url,
+            altText: imageAsset.altText,
+            caption: imageAsset.caption,
+            width: imageAsset.width,
+            height: imageAsset.height
           }
         : null
     });

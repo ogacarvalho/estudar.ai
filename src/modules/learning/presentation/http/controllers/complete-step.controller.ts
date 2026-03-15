@@ -14,4 +14,3 @@ export async function completeStepController(stepId: string): Promise<NextRespon
     return mapErrorToHttpResponse(error);
   }
 }
-

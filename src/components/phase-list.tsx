@@ -41,9 +41,6 @@ export function PhaseList({
   const router = useRouter();
   const [activePhaseId, setActivePhaseId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [generatingStepId, setGeneratingStepId] = useState<string | null>(null);
-  const [generatedStepIds, setGeneratedStepIds] = useState<Record<string, boolean>>({});
-  const [error, setError] = useState<string | null>(null);
 
   function togglePhase(phaseId: string) {
     setActivePhaseId((current) => (current === phaseId ? null : phaseId));
@@ -92,31 +89,6 @@ export function PhaseList({
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [activePhaseId, router]);
-
-  async function handleGenerateStepSubsteps(stepId: string) {
-    if (generatingStepId) return;
-
-    setGeneratingStepId(stepId);
-    setError(null);
-
-    try {
-      const response = await fetch(`/api/steps/${stepId}/generate-substeps`, {
-        method: "POST"
-      });
-      const data = (await response.json()) as { error?: string };
-
-      if (!response.ok) {
-        throw new Error(data.error || "Falha ao gerar subetapas.");
-      }
-
-      setGeneratedStepIds((current) => ({ ...current, [stepId]: true }));
-      router.push(`/course/${courseId}/step/${stepId}`);
-    } catch (generationError) {
-      setError(generationError instanceof Error ? generationError.message : "Erro inesperado.");
-    } finally {
-      setGeneratingStepId(null);
-    }
-  }
 
   return (
     <div ref={containerRef} className="space-y-4">
@@ -170,7 +142,7 @@ export function PhaseList({
               <ul className="mt-4 space-y-2">
                 {phase.steps.map((step) => {
                   const disabled = !phase.isUnlocked;
-                  const hasGeneratedSubsteps = step.lessonNodes.length > 0 || Boolean(generatedStepIds[step.id]);
+                  const hasGeneratedSubsteps = step.lessonNodes.length > 0;
 
                   if (disabled) {
                     return (
@@ -229,22 +201,11 @@ export function PhaseList({
                       <button
                         type="button"
                         onClick={() => {
-                          void handleGenerateStepSubsteps(step.id);
+                          router.push(`/course/${courseId}/step/${step.id}`);
                         }}
-                        disabled={Boolean(generatingStepId)}
                         className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-600 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-70"
                       >
-                        {generatingStepId === step.id ? (
-                          <span className="inline-flex items-center gap-2">
-                            <span
-                              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-600"
-                              aria-hidden="true"
-                            />
-                            Abrindo...
-                          </span>
-                        ) : (
-                          "Abrir"
-                        )}
+                        Abrir
                       </button>
                     </li>
                   );
@@ -254,7 +215,6 @@ export function PhaseList({
           </div>
         </section>
       ))}
-      {error ? <p className="text-sm text-red-600">{error}</p> : null}
     </div>
   );
 }
