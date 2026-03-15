@@ -123,6 +123,8 @@ make up
 - `POST /api/catalog/admin/seed-catalog` (seed em lote de `course_family`/`course_variant` com enqueue opcional de `outline`, requer `x-admin-token`)
 - `POST /api/catalog/admin/publish-variants` (publicacao em lote de `current_version` para `partial|published`, requer `x-admin-token`)
 - `GET /api/catalog/admin/catalog-overview` (visao executiva de catalogo e pipeline de jobs, requer `x-admin-token`)
+- `POST /api/catalog/admin/promote-ready-variants` (promove `partial -> published` por cobertura minima de conteudo, com `dryRun`, requer `x-admin-token`)
+- `GET /api/catalog/admin/qa-sample` (amostragem QA estratificada de variantes para revisao de qualidade, requer `x-admin-token`)
 
 Fluxo de imagem (opcional):
 - `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.
