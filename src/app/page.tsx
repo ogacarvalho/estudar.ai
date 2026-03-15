@@ -158,6 +158,10 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
             <a href="/catalog/admin" className="text-zinc-600 hover:text-zinc-900">
               Abrir painel admin do catalogo
             </a>
+            {" · "}
+            <a href={`/catalog/me?userId=${encodeURIComponent(userId)}`} className="text-zinc-600 hover:text-zinc-900">
+              Ver meus estudos
+            </a>
           </p>
         </header>
 

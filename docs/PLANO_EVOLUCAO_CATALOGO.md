@@ -68,9 +68,10 @@ Objetivo de negocio:
   Entregue endpoint admin `POST /api/catalog/admin/seed-catalog` para criar familias/variantes em massa (multi-idioma e niveis) com enqueue opcional de `outline`.  
   Entregues endpoints admin de operacao de publicacao (`POST /api/catalog/admin/publish-variants`), promocao por prontidao de conteudo (`POST /api/catalog/admin/promote-ready-variants`), amostragem QA (`GET /api/catalog/admin/qa-sample`) e visao executiva (`GET /api/catalog/admin/catalog-overview`).  
   Entregue painel operacional `/catalog/admin` para operacao dos fluxos de seed, batch, publicacao, QA, overview e dedupe.  
-  Entregue endpoint de recovery `POST /api/catalog/admin/requeue-failed-jobs` para reprocessar falhas de pipeline com filtros operacionais.
+  Entregue endpoint de recovery `POST /api/catalog/admin/requeue-failed-jobs` para reprocessar falhas de pipeline com filtros operacionais.  
+  Entregue runbook operacional `docs/CATALOG_OPERATIONS.md` com rotinas diaria/semanal e playbooks de recovery/publicacao.
 - `Fase 5`: **iniciada (backend base)**  
-  APIs de matricula/progresso (`POST/GET /api/catalog/enrollments`, `GET /api/catalog/enrollments/by-variant`, `POST /api/catalog/enrollments/:enrollmentId/progress`) com calculo de `progress_percent` e `last_lesson_id`, e tela de detalhe `/catalog/[variantId]` integrada com acoes de "iniciar curso" e "concluir licao".
+  APIs de matricula/progresso (`POST/GET /api/catalog/enrollments`, `GET /api/catalog/enrollments/by-variant`, `POST /api/catalog/enrollments/:enrollmentId/progress`) com calculo de `progress_percent` e `last_lesson_id`, tela de detalhe `/catalog/[variantId]` integrada com acoes de "iniciar curso" e "concluir licao", e dashboard `/catalog/me` para continuidade por usuario.
 - `Fase 6`: **iniciada (base tecnica)**  
   endpoint `POST /api/catalog/lessons/:lessonId/generate-content` para lazy generation por consumo, com processamento assíncrono em `generation_job` (`stage=lesson_content`, `targetType=lesson`), polling no frontend, prefetch controlado das proximas licoes e guardrails de throughput/custo (limites por variante e globais + retorno 429 em alta carga).  
   Observabilidade operacional adicionada via `GET /api/catalog/ops/lazy-stats` (taxa de sucesso/falha/retry, fila em voo e latencia media).  

@@ -129,6 +129,7 @@ make up
 
 Painel operacional:
 - `GET /catalog/admin` (UI para operar seed/batch/publicacao/QA/overview/dedupe)
+- `GET /catalog/me?userId=...` (dashboard simples de progresso e continuidade por usuario)
 
 Fluxo de imagem (opcional):
 - `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.
@@ -162,3 +163,6 @@ Exemplo de parametro de IA:
 - Backup manual: `bash scripts/db-backup.sh`
 - Restore manual: `bash scripts/db-restore.sh <arquivo.dump>`
 - Guia operacional: `docs/BACKUP_RESTORE.md`
+
+## Operacao do catalogo
+- Runbook de operacao: `docs/CATALOG_OPERATIONS.md`
