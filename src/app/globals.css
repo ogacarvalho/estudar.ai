@@ -61,6 +61,22 @@ a {
   animation: homeFadeSoft 500ms ease-out 760ms forwards;
 }
 
+.home-seamless-pattern {
+  background-color: #f5f6f8;
+  background-repeat: repeat, repeat;
+  background-size: 1065px 600px, 1065px 600px;
+  background-position: 0 0, 532px 300px;
+  opacity: 0.5;
+  filter: blur(5px);
+  transform: scale(1.02);
+  background-image: url("/tema.jpg"), url("/tema.jpg");
+}
+
+.home-seamless-softener {
+  background: rgba(255, 255, 255, 0.54);
+  backdrop-filter: blur(2px) saturate(0.98);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-hero-form,
   .home-hero-controls,

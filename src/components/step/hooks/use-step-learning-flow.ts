@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { LessonContent, LessonImageAsset } from "@/lib/types/lesson";
 import type { AIProviderName, LessonNodeItem } from "@/components/step/types";
 import { mergeGeneratedNodeData } from "@/components/step/hooks/step-learning-flow.mapper";
@@ -28,7 +27,6 @@ function logOptionalImageFailure(input: { nodeId: string; reason: string }) {
 }
 
 export function useStepLearningFlow(input: UseStepLearningFlowInput) {
-  const router = useRouter();
   const [nodes, setNodes] = useState<LessonNodeItem[]>(input.initialNodes);
   const [loadingNodes, setLoadingNodes] = useState(false);
   const [generatingNodeId, setGeneratingNodeId] = useState<string | null>(null);
@@ -43,7 +41,6 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
     stepId,
     aiProvider,
     aiModel,
-    courseId,
     isCompleted,
     isUnlocked,
     onError
@@ -202,11 +199,9 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
       if (!response.ok) {
         throw new Error(data.error || "Falha ao concluir etapa.");
       }
-
-      router.push(`/course/${courseId}`);
-      router.refresh();
     } catch (completeError) {
       onError(messageFromError(completeError));
+      throw completeError;
     } finally {
       setCompleting(false);
     }

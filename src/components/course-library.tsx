@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FOCUS_MODE_EVENT, FOCUS_MODE_STORAGE_KEY, readFocusMode, writeFocusMode } from "@/lib/focus-mode";
+import {
+  BACKGROUND_THEME_EVENT,
+  BACKGROUND_THEME_STORAGE_KEY,
+  readBackgroundThemeEnabled,
+  writeBackgroundThemeEnabled
+} from "@/lib/background-theme";
 
 type CourseItem = {
   id: string;
@@ -19,37 +24,63 @@ type CourseItem = {
   };
 };
 
-export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
+type CourseLibraryProps = {
+  courses: CourseItem[];
+};
+
+function toProgressMap(courses: CourseItem[]): Record<string, number> {
+  const map: Record<string, number> = {};
+  courses.forEach((course) => {
+    map[course.id] = course.progress.percent;
+  });
+  return map;
+}
+
+export function CourseLibrary({ courses }: CourseLibraryProps) {
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openCourses, setOpenCourses] = useState<Record<string, boolean>>({});
-  const [focusMode, setFocusMode] = useState(false);
-  const [focusReady, setFocusReady] = useState(false);
+  const [animatedProgress, setAnimatedProgress] = useState<Record<string, number>>(() => toProgressMap(courses));
+  const [themeEnabled, setThemeEnabled] = useState(true);
+  const [themeReady, setThemeReady] = useState(false);
 
   useEffect(() => {
-    setFocusMode(readFocusMode());
-    setFocusReady(true);
+    setThemeEnabled(readBackgroundThemeEnabled());
+    setThemeReady(true);
 
     function handleStorage(event: StorageEvent) {
-      if (event.key === FOCUS_MODE_STORAGE_KEY) {
-        setFocusMode(event.newValue === "1");
+      if (event.key === BACKGROUND_THEME_STORAGE_KEY) {
+        setThemeEnabled(event.newValue !== "0");
       }
     }
 
-    function handleFocusModeEvent(event: Event) {
+    function handleThemeEvent(event: Event) {
       const custom = event as CustomEvent<{ enabled?: boolean }>;
-      setFocusMode(Boolean(custom.detail?.enabled));
+      setThemeEnabled(custom.detail?.enabled !== false);
     }
 
     window.addEventListener("storage", handleStorage);
-    window.addEventListener(FOCUS_MODE_EVENT, handleFocusModeEvent as EventListener);
-
+    window.addEventListener(BACKGROUND_THEME_EVENT, handleThemeEvent as EventListener);
     return () => {
       window.removeEventListener("storage", handleStorage);
-      window.removeEventListener(FOCUS_MODE_EVENT, handleFocusModeEvent as EventListener);
+      window.removeEventListener(BACKGROUND_THEME_EVENT, handleThemeEvent as EventListener);
     };
   }, []);
+
+  useEffect(() => {
+    const base: Record<string, number> = {};
+    courses.forEach((course) => {
+      base[course.id] = 0;
+    });
+    setAnimatedProgress(base);
+
+    const timeoutId = window.setTimeout(() => {
+      setAnimatedProgress(toProgressMap(courses));
+    }, 4000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [courses]);
 
   function toggleCourse(courseId: string) {
     setOpenCourses((current) => ({
@@ -103,15 +134,21 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
                 <div className="min-w-0">
                   <h3 className="truncate text-base font-semibold">{course.title}</h3>
                   <p className="mt-2 text-xs text-zinc-600">
-                    {course.progress.percent}% • {course.progress.completedSteps}/{course.progress.totalSteps}
+                    {animatedProgress[course.id] ?? 0}% • {course.progress.completedSteps}/{course.progress.totalSteps}
                   </p>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+                    <div
+                      className="h-full rounded-full bg-emerald-500 transition-[width] duration-[1400ms] ease-out"
+                      style={{ width: `${animatedProgress[course.id] ?? 0}%` }}
+                    />
+                  </div>
                 </div>
                 <span
-                  className={`text-sm text-zinc-500 transition-transform duration-300 ${
+                  className={`text-sm font-semibold text-zinc-500 transition-transform duration-300 ${
                     openCourses[course.id] ? "rotate-90" : ""
                   }`}
                 >
-                  ▸
+                  ›
                 </span>
               </button>
 
@@ -125,7 +162,7 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
                   <div className="mt-3 flex shrink-0 items-center gap-2">
                     <Link
                       href={`/course/${course.id}`}
-                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
+                      className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
                     >
                       Abrir
                     </Link>
@@ -147,24 +184,24 @@ export function CourseLibrary({ courses }: { courses: CourseItem[] }) {
 
       <div className="rounded-xl border border-zinc-200 bg-white p-2">
         <div className="flex items-center justify-between">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Modo foco</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Tema de fundo</p>
           <button
             type="button"
             role="switch"
-            aria-checked={focusMode}
-            disabled={!focusReady}
+            aria-checked={themeEnabled}
+            disabled={!themeReady}
             onClick={() => {
-              const next = !focusMode;
-              setFocusMode(next);
-              writeFocusMode(next);
+              const next = !themeEnabled;
+              setThemeEnabled(next);
+              writeBackgroundThemeEnabled(next);
             }}
             className={`relative inline-flex h-6 w-11 items-center rounded-full p-0.5 transition-colors duration-200 ${
-              focusMode ? "bg-emerald-500" : "bg-zinc-300"
-            } ${focusReady ? "opacity-100" : "opacity-0"} disabled:cursor-default`}
+              themeEnabled ? "bg-emerald-500" : "bg-zinc-300"
+            } ${themeReady ? "opacity-100" : "opacity-0"} disabled:cursor-default`}
           >
             <span
-              className={`h-5 w-5 rounded-full bg-white shadow-sm ${focusReady ? "transition-transform duration-200" : ""} ${
-                focusMode ? "translate-x-5" : "translate-x-0"
+              className={`h-5 w-5 rounded-full bg-white shadow-sm ${themeReady ? "transition-transform duration-200" : ""} ${
+                themeEnabled ? "translate-x-5" : "translate-x-0"
               }`}
             />
           </button>
