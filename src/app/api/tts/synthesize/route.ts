@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { logModelInputPayload } from "@/lib/ai/ai-logger";
+import { createModelAudit } from "@/shared/infra/audit/model-audit";
 
 type TtsRequestBody = {
   text?: string;
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
       endpoint: DEFAULT_KOKORO_ENDPOINT,
       payload
     });
+    const startedAt = Date.now();
 
     const upstream = await fetch(DEFAULT_KOKORO_ENDPOINT, {
       method: "POST",
@@ -44,6 +46,17 @@ export async function POST(request: Request) {
 
     if (!upstream.ok) {
       const errorText = await upstream.text();
+      await createModelAudit({
+        stage: "tts.api",
+        provider: "kokoro",
+        model: payload.model,
+        endpoint: DEFAULT_KOKORO_ENDPOINT,
+        status: "failed",
+        latencyMs: Date.now() - startedAt,
+        inputPayload: payload,
+        outputPayload: { status: upstream.status, statusText: upstream.statusText, body: errorText },
+        errorMessage: `Falha no provider TTS: ${errorText || upstream.statusText}`
+      });
       return NextResponse.json(
         { error: `Falha no provider TTS: ${errorText || upstream.statusText}` },
         { status: upstream.status }
@@ -52,6 +65,16 @@ export async function POST(request: Request) {
 
     const arrayBuffer = await upstream.arrayBuffer();
     const contentType = upstream.headers.get("content-type") || "audio/mpeg";
+    await createModelAudit({
+      stage: "tts.api",
+      provider: "kokoro",
+      model: payload.model,
+      endpoint: DEFAULT_KOKORO_ENDPOINT,
+      status: "succeeded",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: payload,
+      outputPayload: { contentType, sizeBytes: arrayBuffer.byteLength }
+    });
 
     return new Response(arrayBuffer, {
       status: 200,

@@ -8,6 +8,7 @@ import type { CoursePlan, CourseScope, OrderingMode, LessonDepth } from "@/lib/t
 import type { LessonContent, LessonImagePlan } from "@/lib/types/lesson";
 import { logAiDebug, logModelInputPayload } from "@/lib/ai/ai-logger";
 import { normalizeLessonImagePlan } from "@/modules/learning/domain/services/lesson-image-plan";
+import { createModelAudit } from "@/shared/infra/audit/model-audit";
 
 type OpenAIResponse = {
   output_text?: string;
@@ -50,18 +51,46 @@ async function callOpenAI(prompt: string, model: string): Promise<string> {
     endpoint: "https://api.openai.com/v1/responses",
     payload: requestPayload
   });
+  const startedAt = Date.now();
 
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
-    },
-    body: JSON.stringify(requestPayload)
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
+      },
+      body: JSON.stringify(requestPayload)
+    });
+  } catch (error) {
+    await createModelAudit({
+      stage: "openai.responses",
+      provider: "openai",
+      model,
+      endpoint: "https://api.openai.com/v1/responses",
+      status: "failed",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: requestPayload,
+      outputPayload: { networkError: true },
+      errorMessage: error instanceof Error ? error.message : "Falha de rede ao chamar OpenAI."
+    });
+    throw error;
+  }
 
   if (!response.ok) {
     const msg = await response.text();
+    await createModelAudit({
+      stage: "openai.responses",
+      provider: "openai",
+      model,
+      endpoint: "https://api.openai.com/v1/responses",
+      status: "failed",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: requestPayload,
+      outputPayload: { status: response.status, statusText: response.statusText, body: msg },
+      errorMessage: `OpenAI error: ${msg}`
+    });
     throw new Error(`OpenAI error: ${msg}`);
   }
 
@@ -69,8 +98,30 @@ async function callOpenAI(prompt: string, model: string): Promise<string> {
   const text = extractOutputText(data);
 
   if (!text) {
+    await createModelAudit({
+      stage: "openai.responses",
+      provider: "openai",
+      model,
+      endpoint: "https://api.openai.com/v1/responses",
+      status: "failed",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: requestPayload,
+      outputPayload: data,
+      errorMessage: "OpenAI retornou resposta vazia."
+    });
     throw new Error("OpenAI retornou resposta vazia.");
   }
+
+  await createModelAudit({
+    stage: "openai.responses",
+    provider: "openai",
+    model,
+    endpoint: "https://api.openai.com/v1/responses",
+    status: "succeeded",
+    latencyMs: Date.now() - startedAt,
+    inputPayload: requestPayload,
+    outputPayload: data
+  });
 
   return text;
 }

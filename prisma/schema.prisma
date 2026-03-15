@@ -386,11 +386,49 @@ model GenerationJob {
   updatedAt      DateTime            @updatedAt
   courseVersions CourseVersion[]
   assets         Asset[]             @relation("AssetCreatedByJob")
+  audits         GenerationAudit[]
 
   @@index([status, availableAt])
   @@index([targetType, targetId, stage])
   @@index([lockedAt])
   @@map("generation_job")
+}
+
+model GenerationAudit {
+  id            String                 @id @default(cuid())
+  traceId       String                 @default(cuid())
+  jobId         String?
+  stage         String
+  targetType    String?
+  targetId      String?
+  provider      String
+  model         String
+  endpoint      String
+  status        String
+  latencyMs     Int?
+  inputHash     String
+  outputHash    String?
+  inputPreview  String?
+  outputPreview String?
+  errorMessage  String?
+  createdAt     DateTime               @default(now())
+  job           GenerationJob?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  payload       GenerationAuditPayload?
+
+  @@index([createdAt(sort: Desc)])
+  @@index([stage, status, createdAt(sort: Desc)])
+  @@index([targetType, targetId, createdAt(sort: Desc)])
+  @@index([jobId])
+  @@map("generation_audit")
+}
+
+model GenerationAuditPayload {
+  auditId       String          @id
+  inputPayload  Json
+  outputPayload Json?
+  audit         GenerationAudit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+
+  @@map("generation_audit_payload")
 }
 
 model Asset {

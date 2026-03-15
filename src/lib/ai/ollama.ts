@@ -8,6 +8,7 @@ import { logAiDebug, logModelInputPayload } from "@/lib/ai/ai-logger";
 import type { CoursePlan, CourseScope, OrderingMode, LessonDepth } from "@/lib/types/course";
 import type { LessonContent, LessonImagePlan } from "@/lib/types/lesson";
 import { normalizeLessonImagePlan } from "@/modules/learning/domain/services/lesson-image-plan";
+import { createModelAudit } from "@/shared/infra/audit/model-audit";
 
 const BASE_URL = process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434";
 
@@ -19,22 +20,72 @@ async function callOllama(prompt: string, model: string): Promise<string> {
     endpoint: `${BASE_URL}/api/generate`,
     payload: requestPayload
   });
+  const startedAt = Date.now();
 
-  const response = await fetch(`${BASE_URL}/api/generate`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(requestPayload)
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}/api/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(requestPayload)
+    });
+  } catch (error) {
+    await createModelAudit({
+      stage: "ollama.generate",
+      provider: "ollama",
+      model,
+      endpoint: `${BASE_URL}/api/generate`,
+      status: "failed",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: requestPayload,
+      outputPayload: { networkError: true },
+      errorMessage: error instanceof Error ? error.message : "Falha de rede ao chamar Ollama."
+    });
+    throw error;
+  }
 
   if (!response.ok) {
     const msg = await response.text();
+    await createModelAudit({
+      stage: "ollama.generate",
+      provider: "ollama",
+      model,
+      endpoint: `${BASE_URL}/api/generate`,
+      status: "failed",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: requestPayload,
+      outputPayload: { status: response.status, statusText: response.statusText, body: msg },
+      errorMessage: `Ollama error: ${msg}`
+    });
     throw new Error(`Ollama error: ${msg}`);
   }
 
   const data = (await response.json()) as { response?: string };
   if (!data.response) {
+    await createModelAudit({
+      stage: "ollama.generate",
+      provider: "ollama",
+      model,
+      endpoint: `${BASE_URL}/api/generate`,
+      status: "failed",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: requestPayload,
+      outputPayload: data,
+      errorMessage: "Ollama retornou resposta vazia."
+    });
     throw new Error("Ollama retornou resposta vazia.");
   }
+
+  await createModelAudit({
+    stage: "ollama.generate",
+    provider: "ollama",
+    model,
+    endpoint: `${BASE_URL}/api/generate`,
+    status: "succeeded",
+    latencyMs: Date.now() - startedAt,
+    inputPayload: requestPayload,
+    outputPayload: data
+  });
 
   return data.response;
 }

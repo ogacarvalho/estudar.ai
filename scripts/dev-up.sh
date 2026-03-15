@@ -4,6 +4,7 @@ set -euo pipefail
 CONTAINER_NAME="ai-course-db"
 IMAGE="postgres:16"
 CONTAINER_DB_PORT="5432"
+DB_VOLUME_NAME="${DB_VOLUME_NAME:-ai-course-db-data}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 KOKORO_PROJECT_DIR="${KOKORO_PROJECT_DIR:-$PROJECT_ROOT/../ia}"
@@ -143,15 +144,23 @@ if drun ps -a --format '{{.Names}}' | grep -qx "$CONTAINER_NAME"; then
 fi
 
 if drun ps -a --format '{{.Names}}' | grep -qx "$CONTAINER_NAME"; then
+  HAS_DATA_MOUNT="$(drun inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}yes{{end}}{{end}}' "$CONTAINER_NAME" 2>/dev/null || true)"
+  if [ "$HAS_DATA_MOUNT" != "yes" ]; then
+    echo "Aviso: container $CONTAINER_NAME sem volume em /var/lib/postgresql/data."
+    echo "Risco: se esse container for removido, os dados podem ser perdidos."
+    echo "Recomendado: backup imediato com scripts/db-backup.sh e recriacao com volume ($DB_VOLUME_NAME)."
+  fi
+
   if [ "$(drun inspect -f '{{.State.Running}}' "$CONTAINER_NAME")" != "true" ]; then
     echo "Iniciando container $CONTAINER_NAME..."
     drun start "$CONTAINER_NAME" >/dev/null
   fi
 else
-  echo "Criando container $CONTAINER_NAME..."
+  echo "Criando container $CONTAINER_NAME com volume persistente ($DB_VOLUME_NAME)..."
   drun run --name "$CONTAINER_NAME" \
     -e POSTGRES_PASSWORD="$DB_PASSWORD" \
     -e POSTGRES_DB="$DB_NAME" \
+    -v "$DB_VOLUME_NAME:/var/lib/postgresql/data" \
     -p "$DB_PORT:$CONTAINER_DB_PORT" \
     -d "$IMAGE" >/dev/null
 fi

@@ -18,6 +18,7 @@ import { validateCoursePlan } from "../src/lib/course-generation/validate-course
 import type { CourseScope } from "../src/lib/types/course";
 import { resolveCoursePlanModel } from "../src/lib/ai/model-routing";
 import { logModelInputPayload } from "../src/lib/ai/ai-logger";
+import { createModelAudit } from "../src/shared/infra/audit/model-audit";
 
 const KOKORO_TTS_ENDPOINT = process.env.KOKORO_TTS_ENDPOINT || "http://127.0.0.1:8880/v1/audio/speech";
 const KOKORO_TTS_VOICE = process.env.KOKORO_TTS_VOICE || "pf_dora";
@@ -327,18 +328,46 @@ async function generateCatalogLessonMarkdown(input: {
     endpoint: "https://api.openai.com/v1/responses",
     payload: requestPayload
   });
+  const startedAt = Date.now();
 
-  const response = await fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
-    },
-    body: JSON.stringify(requestPayload)
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
+      },
+      body: JSON.stringify(requestPayload)
+    });
+  } catch (error) {
+    await createModelAudit({
+      stage: "catalog.lesson_content",
+      provider: "openai",
+      model,
+      endpoint: "https://api.openai.com/v1/responses",
+      status: "failed",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: requestPayload,
+      outputPayload: { networkError: true },
+      errorMessage: error instanceof Error ? error.message : "Falha de rede ao chamar OpenAI."
+    });
+    throw error;
+  }
 
   if (!response.ok) {
     const detail = await response.text();
+    await createModelAudit({
+      stage: "catalog.lesson_content",
+      provider: "openai",
+      model,
+      endpoint: "https://api.openai.com/v1/responses",
+      status: "failed",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: requestPayload,
+      outputPayload: { status: response.status, statusText: response.statusText, body: detail },
+      errorMessage: `Falha ao gerar markdown da licao: ${detail || response.statusText}`
+    });
     throw new Error(`Falha ao gerar markdown da licao: ${detail || response.statusText}`);
   }
 
@@ -346,6 +375,16 @@ async function generateCatalogLessonMarkdown(input: {
     output_text?: string;
     output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
   };
+  await createModelAudit({
+    stage: "catalog.lesson_content",
+    provider: "openai",
+    model,
+    endpoint: "https://api.openai.com/v1/responses",
+    status: "succeeded",
+    latencyMs: Date.now() - startedAt,
+    inputPayload: requestPayload,
+    outputPayload: data
+  });
 
   const outputText = data.output_text?.trim();
   if (outputText) return outputText;
@@ -622,7 +661,7 @@ async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetTyp
   });
 }
 
-async function processLessonTtsStage(job: Pick<GenerationJobRow, "targetType" | "targetId">): Promise<void> {
+async function processLessonTtsStage(job: Pick<GenerationJobRow, "id" | "targetType" | "targetId">): Promise<void> {
   if (job.targetType !== "lesson") {
     throw new Error(`Stage tts requer targetType=lesson. Recebido: ${job.targetType}`);
   }
@@ -658,6 +697,7 @@ async function processLessonTtsStage(job: Pick<GenerationJobRow, "targetType" | 
     payload: ttsPayload
   });
 
+  const startedAt = Date.now();
   const upstream = await fetch(KOKORO_TTS_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -666,12 +706,39 @@ async function processLessonTtsStage(job: Pick<GenerationJobRow, "targetType" | 
 
   if (!upstream.ok) {
     const detail = await upstream.text();
+    await createModelAudit({
+      jobId: job.id,
+      stage: "tts",
+      targetType: "lesson",
+      targetId: job.targetId,
+      provider: "kokoro",
+      model: "kokoro",
+      endpoint: KOKORO_TTS_ENDPOINT,
+      status: "failed",
+      latencyMs: Date.now() - startedAt,
+      inputPayload: ttsPayload,
+      outputPayload: { status: upstream.status, statusText: upstream.statusText, body: detail },
+      errorMessage: `Falha no provider TTS: ${detail || upstream.statusText}`
+    });
     throw new Error(`Falha no provider TTS: ${detail || upstream.statusText}`);
   }
 
   const arrayBuffer = await upstream.arrayBuffer();
   const mimeType = upstream.headers.get("content-type") || "audio/mpeg";
   const bytes = new Uint8Array(arrayBuffer);
+  await createModelAudit({
+    jobId: job.id,
+    stage: "tts",
+    targetType: "lesson",
+    targetId: job.targetId,
+    provider: "kokoro",
+    model: "kokoro",
+    endpoint: KOKORO_TTS_ENDPOINT,
+    status: "succeeded",
+    latencyMs: Date.now() - startedAt,
+    inputPayload: ttsPayload,
+    outputPayload: { contentType: mimeType, sizeBytes: bytes.byteLength }
+  });
   const storage = createAssetStorage();
   const uploaded = await storage.uploadImage({
     keyHint: `lesson-${job.targetId}-tts`,
