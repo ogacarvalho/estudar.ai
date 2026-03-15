@@ -72,7 +72,9 @@ Objetivo de negocio:
   Observabilidade operacional adicionada via `GET /api/catalog/ops/lazy-stats` (taxa de sucesso/falha/retry, fila em voo e latencia media).  
   Derivado sob demanda entregue para audio via `POST /api/catalog/lessons/:lessonId/generate-tts` (stage `tts` no worker).
 - `Fase 7`: **iniciada (deduplicacao base)**  
-  deduplicacao deterministica no worker de `outline`: reutilizacao de versao por `prompt_hash + title_normalized + category_id + language + level` e por `outline_hash` (no mesmo variant), evitando criar versoes duplicadas.
+  deduplicacao deterministica no worker de `outline`: reutilizacao de versao por `prompt_hash + title_normalized + category_id + language + level` e por `outline_hash` (no mesmo variant), evitando criar versoes duplicadas.  
+  pre-checagem tambem aplicada no endpoint admin de batch (`outline`) para nao enfileirar variantes com job em voo ou prompt equivalente ja atendido.  
+  endpoint admin de auditoria `GET /api/catalog/admin/dedup-report` entregue para visibilidade de duplicidade (grupos por `prompt_hash` e `outline_hash`).
 - `Fase 8`: **nao iniciada**.
 
 Proxima fase recomendada: **fechar Fase 3** e iniciar **Fase 4 (catalogo publico)**.

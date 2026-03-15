@@ -118,6 +118,7 @@ make up
 - `POST /api/catalog/lessons/:lessonId/generate-tts` (geracao sob demanda de audio/TTS da licao)
 - `GET /api/catalog/ops/lazy-stats?hours=24` (metricas operacionais da geracao lazy)
 - `POST /api/catalog/admin/batch-outline-jobs` (enqueue interno em lote de jobs `outline`, requer `x-admin-token`)
+- `GET /api/catalog/admin/dedup-report?maxGroups=30` (relatorio admin de duplicidade por `prompt_hash` e `outline_hash`, requer `x-admin-token`)
 
 Fluxo de imagem (opcional):
 - `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.
@@ -142,6 +143,7 @@ Exemplo de parametro de IA:
 - Geracao lazy de licao no catalogo pode agendar prefetch simples da proxima licao (`prefetchNext/prefetchCount`).
 - Em carga alta, o endpoint lazy pode retornar `429` para proteger throughput/custo.
 - Worker `outline` aplica deduplicacao deterministica para evitar versoes duplicadas (por `prompt_hash + metadados normalizados` e `outline_hash`).
+- Endpoint de batch `outline` aplica pre-checagem e ignora variantes com job em voo ou prompt equivalente ja publicado/parcial.
 
 ## Fluxo de desenvolvimento (GitFlow basico)
 - Guia completo em `docs/GITFLOW.md`.
