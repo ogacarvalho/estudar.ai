@@ -20,6 +20,36 @@ import { labelByBlockType } from "@/components/step/reading-utils";
 import type { StepViewerProps } from "@/components/step/types";
 
 const EXIT_ANIMATION_MS = 320;
+const READ_NODE_STORAGE_PREFIX = "step-read-nodes";
+
+function readNodeStorageKey(stepId: string): string {
+  return `${READ_NODE_STORAGE_PREFIX}:${stepId}`;
+}
+
+function loadPersistedReadNodeIds(stepId: string): Record<string, boolean> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(readNodeStorageKey(stepId));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const result: Record<string, boolean> = {};
+    Object.entries(parsed).forEach(([key, value]) => {
+      if (value === true) result[key] = true;
+    });
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+function persistReadNodeIds(stepId: string, value: Record<string, boolean>): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(readNodeStorageKey(stepId), JSON.stringify(value));
+  } catch {
+    // storage pode falhar em alguns ambientes (private mode/quota), nao bloquear UX.
+  }
+}
 
 export function StepViewer({
   stepId,
@@ -109,6 +139,7 @@ export function StepViewer({
   }, [isCompleted]);
 
   useEffect(() => {
+    const persisted = loadPersistedReadNodeIds(stepId);
     setReadNodeIds((current) => {
       const next: Record<string, boolean> = {};
       nodes.forEach((node) => {
@@ -117,11 +148,26 @@ export function StepViewer({
           next[node.id] = current[node.id];
           return;
         }
+        if (persisted[node.id] === true) {
+          next[node.id] = true;
+          return;
+        }
         next[node.id] = stepCompleted;
       });
       return next;
     });
-  }, [nodes, stepCompleted]);
+  }, [nodes, stepCompleted, stepId]);
+
+  useEffect(() => {
+    const persisted: Record<string, boolean> = {};
+    nodes.forEach((node) => {
+      if (!node.content) return;
+      if (readNodeIds[node.id] === true) {
+        persisted[node.id] = true;
+      }
+    });
+    persistReadNodeIds(stepId, persisted);
+  }, [nodes, readNodeIds, stepId]);
 
   useEffect(() => {
     return () => {
