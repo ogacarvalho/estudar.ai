@@ -66,7 +66,9 @@ Objetivo de negocio:
   APIs `GET /api/catalog/courses` e `GET /api/catalog/courses/:variantId`, home em modo catalogo por `CATALOG_MODE_ENABLED=1` e pagina de detalhe `/catalog/[variantId]`.
 - `Fase 5`: **iniciada (backend base)**  
   APIs de matricula/progresso (`POST/GET /api/catalog/enrollments`, `GET /api/catalog/enrollments/by-variant`, `POST /api/catalog/enrollments/:enrollmentId/progress`) com calculo de `progress_percent` e `last_lesson_id`, e tela de detalhe `/catalog/[variantId]` integrada com acoes de "iniciar curso" e "concluir licao".
-- `Fase 6+`: **nao iniciadas**.
+- `Fase 6`: **iniciada (base tecnica)**  
+  endpoint `POST /api/catalog/lessons/:lessonId/generate-content` para lazy generation por consumo, com processamento assíncrono em `generation_job` (`stage=lesson_content`, `targetType=lesson`), polling no frontend e prefetch controlado das proximas licoes.
+- `Fase 7+`: **nao iniciadas**.
 
 Proxima fase recomendada: **fechar Fase 3** e iniciar **Fase 4 (catalogo publico)**.
 

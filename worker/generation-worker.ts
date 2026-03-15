@@ -36,6 +36,17 @@ const POLL_INTERVAL_MS = Number(process.env.GENERATION_WORKER_POLL_MS || "1500")
 const LOCK_TIMEOUT_MS = Number(process.env.GENERATION_WORKER_LOCK_TIMEOUT_MS || "600000");
 const WORKER_ID = process.env.WORKER_ID || `worker-${process.pid}`;
 
+function logWorkerEvent(event: string, data: Record<string, unknown>): void {
+  console.log(
+    JSON.stringify({
+      ts: new Date().toISOString(),
+      workerId: WORKER_ID,
+      event,
+      ...data
+    })
+  );
+}
+
 function withBackoff(attempts: number): Date {
   const base = 2 ** Math.max(0, attempts - 1);
   const delayMs = Math.min(300000, base * 1000);
@@ -61,7 +72,7 @@ async function requeueStuckJobs(): Promise<number> {
 }
 
 async function claimNextJob(): Promise<GenerationJobRow | null> {
-  return prisma.$transaction(async (tx) => {
+  const claimed = await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRawUnsafe<GenerationJobRow[]>(
       `
       SELECT "id", "targetType", "targetId", "stage", "provider", "model", "attempts", "maxAttempts"
@@ -89,6 +100,19 @@ async function claimNextJob(): Promise<GenerationJobRow | null> {
 
     return row;
   });
+
+  if (claimed) {
+    logWorkerEvent("job.claimed", {
+      jobId: claimed.id,
+      targetType: claimed.targetType,
+      targetId: claimed.targetId,
+      stage: claimed.stage,
+      attempts: claimed.attempts + 1,
+      maxAttempts: claimed.maxAttempts
+    });
+  }
+
+  return claimed;
 }
 
 async function enqueueCoverJob(input: { lessonNodeId: string }): Promise<void> {
@@ -151,6 +175,240 @@ function mapLevelToScope(level: "basic" | "medium" | "advanced"): CourseScope {
   if (level === "basic") return "small";
   if (level === "advanced") return "large";
   return "medium";
+}
+
+function buildCatalogLessonPrompt(input: {
+  language: "pt" | "en" | "es";
+  courseTitle: string;
+  courseDescription: string;
+  moduleTitle: string;
+  lessonTitle: string;
+}): string {
+  const languageLabel = input.language === "en" ? "English" : input.language === "es" ? "Espanol" : "Portugues (Brasil)";
+
+  return `
+Voce e um especialista em criacao de conteudo educacional.
+Gere apenas Markdown puro, sem cercas de codigo.
+
+Idioma obrigatorio: ${languageLabel}
+Curso: ${input.courseTitle}
+Descricao do curso: ${input.courseDescription}
+Modulo: ${input.moduleTitle}
+Licao: ${input.lessonTitle}
+
+Estrutura obrigatoria:
+- Titulo principal
+- Objetivo da licao
+- 3 a 5 secoes com explicacoes praticas
+- Exemplos aplicados
+- Checklist final de estudo
+
+Regras:
+- Conteudo claro, tecnico e direto
+- Evitar texto generico
+- Trazer exemplos concretos
+- Tamanho entre 500 e 1200 palavras
+`;
+}
+
+function buildFallbackCatalogLessonMarkdown(input: {
+  lessonTitle: string;
+  moduleTitle: string;
+  courseTitle: string;
+  language: "pt" | "en" | "es";
+}): string {
+  if (input.language === "en") {
+    return `# ${input.lessonTitle}
+
+## Objective
+Understand the core concepts of **${input.lessonTitle}** in the context of **${input.courseTitle}**.
+
+## Core Concepts
+- Main definition and practical purpose
+- How it connects to module **${input.moduleTitle}**
+- Typical mistakes and how to avoid them
+
+## Practical Application
+1. Identify a real scenario where this topic is useful.
+2. Apply the concept in a small exercise.
+3. Validate results and refine your approach.
+
+## Study Checklist
+- I can explain this topic in my own words.
+- I can apply it in at least one practical case.
+- I know next steps to deepen this lesson.`;
+  }
+
+  if (input.language === "es") {
+    return `# ${input.lessonTitle}
+
+## Objetivo
+Comprender los conceptos centrales de **${input.lessonTitle}** dentro de **${input.courseTitle}**.
+
+## Conceptos clave
+- Definicion principal y proposito practico
+- Relacion con el modulo **${input.moduleTitle}**
+- Errores comunes y como evitarlos
+
+## Aplicacion practica
+1. Identifica un escenario real para usar este tema.
+2. Aplica el concepto en un ejercicio corto.
+3. Revisa resultados y ajusta la implementacion.
+
+## Checklist de estudio
+- Puedo explicar el tema con mis palabras.
+- Puedo aplicarlo en un caso practico.
+- Se cuales son los proximos pasos para avanzar.`;
+  }
+
+  return `# ${input.lessonTitle}
+
+## Objetivo
+Compreender os conceitos centrais de **${input.lessonTitle}** no contexto de **${input.courseTitle}**.
+
+## Conceitos essenciais
+- Definicao principal e objetivo pratico
+- Conexao com o modulo **${input.moduleTitle}**
+- Erros comuns e como evitar
+
+## Aplicacao pratica
+1. Identifique um cenario real para usar o tema.
+2. Execute um exercicio curto aplicando o conceito.
+3. Revise o resultado e refine a abordagem.
+
+## Checklist de estudo
+- Consigo explicar o tema com minhas palavras.
+- Consigo aplicar em um caso pratico.
+- Sei quais proximos passos estudar.`;
+}
+
+async function generateCatalogLessonMarkdown(input: {
+  language: "pt" | "en" | "es";
+  courseTitle: string;
+  courseDescription: string;
+  moduleTitle: string;
+  lessonTitle: string;
+  provider: string | null;
+  model: string | null;
+}): Promise<string> {
+  // Fallback local para manter pipeline funcional em ambientes sem provider externo.
+  if (!process.env.OPENAI_API_KEY || (input.provider && input.provider !== "openai")) {
+    return buildFallbackCatalogLessonMarkdown({
+      lessonTitle: input.lessonTitle,
+      moduleTitle: input.moduleTitle,
+      courseTitle: input.courseTitle,
+      language: input.language
+    });
+  }
+
+  const model = input.model?.trim() || process.env.OPENAI_CATALOG_MODEL || "gpt-4.1-mini";
+  const prompt = buildCatalogLessonPrompt({
+    language: input.language,
+    courseTitle: input.courseTitle,
+    courseDescription: input.courseDescription,
+    moduleTitle: input.moduleTitle,
+    lessonTitle: input.lessonTitle
+  });
+
+  const response = await fetch("https://api.openai.com/v1/responses", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
+    },
+    body: JSON.stringify({
+      model,
+      input: prompt,
+      text: { format: { type: "text" } }
+    })
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Falha ao gerar markdown da licao: ${detail || response.statusText}`);
+  }
+
+  const data = (await response.json()) as {
+    output_text?: string;
+    output?: Array<{ content?: Array<{ type?: string; text?: string }> }>;
+  };
+
+  const outputText = data.output_text?.trim();
+  if (outputText) return outputText;
+
+  const chunks =
+    data.output
+      ?.flatMap((item) => item.content ?? [])
+      .filter((part) => part.type === "output_text" && typeof part.text === "string")
+      .map((part) => String(part.text).trim())
+      .filter(Boolean) ?? [];
+
+  const merged = chunks.join("\n\n").trim();
+  if (!merged) {
+    throw new Error("Provider retornou conteudo vazio para lesson_content (catalog).");
+  }
+  return merged;
+}
+
+async function processCatalogLessonContentStage(job: Pick<GenerationJobRow, "targetType" | "targetId" | "provider" | "model">): Promise<void> {
+  if (job.targetType !== "lesson") {
+    throw new Error(`Stage lesson_content (catalog) requer targetType=lesson. Recebido: ${job.targetType}`);
+  }
+
+  const lesson = await prisma.catalogLesson.findUnique({
+    where: { id: job.targetId },
+    include: {
+      content: true,
+      module: {
+        include: {
+          courseVersion: {
+            include: {
+              variant: true
+            }
+          }
+        }
+      }
+    }
+  });
+
+  if (!lesson) {
+    throw new Error("Licao de catalogo nao encontrada para generation_job.");
+  }
+
+  if (lesson.content?.markdown?.trim()) {
+    await prisma.catalogLesson.update({
+      where: { id: lesson.id },
+      data: { status: "active" }
+    });
+    return;
+  }
+
+  const markdown = await generateCatalogLessonMarkdown({
+    language: lesson.module.courseVersion.variant.language,
+    courseTitle: lesson.module.courseVersion.variant.title,
+    courseDescription: lesson.module.courseVersion.variant.description,
+    moduleTitle: lesson.module.title,
+    lessonTitle: lesson.title,
+    provider: job.provider,
+    model: job.model
+  });
+
+  await prisma.catalogLessonContent.upsert({
+    where: { lessonId: lesson.id },
+    create: {
+      lessonId: lesson.id,
+      markdown,
+      ttsStatus: "idle"
+    },
+    update: {
+      markdown
+    }
+  });
+
+  await prisma.catalogLesson.update({
+    where: { id: lesson.id },
+    data: { status: "active" }
+  });
 }
 
 async function processOutlineStage(job: Pick<GenerationJobRow, "id" | "targetType" | "targetId" | "provider" | "model">): Promise<void> {
@@ -328,8 +586,13 @@ async function processByStage(job: Pick<GenerationJobRow, "id" | "stage" | "targ
       return;
     }
     case "lesson_content": {
+      if (job.targetType === "lesson") {
+        await processCatalogLessonContentStage(job);
+        return;
+      }
+
       if (job.targetType !== "lesson_node") {
-        throw new Error(`Stage lesson_content requer targetType=lesson_node. Recebido: ${job.targetType}`);
+        throw new Error(`Stage lesson_content requer targetType=lesson_node|lesson. Recebido: ${job.targetType}`);
       }
       const repository = new PrismaLearningRepository();
       const assetRepository = new PrismaLessonAssetRepository();
@@ -385,10 +648,19 @@ async function finishJob(input: {
 
 async function processJob(job: GenerationJobRow): Promise<void> {
   const nextAttempts = job.attempts + 1;
+  const startedAt = Date.now();
 
   try {
     await processByStage(job);
     await finishJob({ id: job.id, status: "succeeded" });
+    logWorkerEvent("job.succeeded", {
+      jobId: job.id,
+      targetType: job.targetType,
+      targetId: job.targetId,
+      stage: job.stage,
+      attempts: nextAttempts,
+      durationMs: Date.now() - startedAt
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erro desconhecido no worker.";
     if (job.stage === "tts" && job.targetType === "lesson") {
@@ -399,6 +671,16 @@ async function processJob(job: GenerationJobRow): Promise<void> {
     }
     if (nextAttempts >= job.maxAttempts) {
       await finishJob({ id: job.id, status: "failed", error: message });
+      logWorkerEvent("job.failed", {
+        jobId: job.id,
+        targetType: job.targetType,
+        targetId: job.targetId,
+        stage: job.stage,
+        attempts: nextAttempts,
+        maxAttempts: job.maxAttempts,
+        durationMs: Date.now() - startedAt,
+        error: message
+      });
       return;
     }
 
@@ -408,22 +690,32 @@ async function processJob(job: GenerationJobRow): Promise<void> {
       error: message,
       nextAvailableAt: withBackoff(nextAttempts)
     });
+    logWorkerEvent("job.retry_scheduled", {
+      jobId: job.id,
+      targetType: job.targetType,
+      targetId: job.targetId,
+      stage: job.stage,
+      attempts: nextAttempts,
+      maxAttempts: job.maxAttempts,
+      durationMs: Date.now() - startedAt,
+      error: message
+    });
   }
 }
 
 async function run(): Promise<void> {
-  console.log(`[generation-worker] iniciado id=${WORKER_ID}`);
+  logWorkerEvent("worker.started", { pollIntervalMs: POLL_INTERVAL_MS, lockTimeoutMs: LOCK_TIMEOUT_MS });
 
   setInterval(() => {
     void requeueStuckJobs()
       .then((count) => {
         if (count > 0) {
-          console.warn(`[generation-worker] jobs reencaminhados por timeout: ${count}`);
+          logWorkerEvent("jobs.requeued_stuck", { count });
         }
       })
       .catch((error) => {
         const message = error instanceof Error ? error.message : String(error);
-        console.error(`[generation-worker] erro no watchdog: ${message}`);
+        logWorkerEvent("watchdog.error", { error: message });
       });
   }, Math.max(POLL_INTERVAL_MS, 10000));
 
@@ -441,6 +733,6 @@ async function run(): Promise<void> {
 
 run().catch((error) => {
   const message = error instanceof Error ? error.message : String(error);
-  console.error(`[generation-worker] encerrado com erro: ${message}`);
+  logWorkerEvent("worker.crashed", { error: message });
   process.exit(1);
 });

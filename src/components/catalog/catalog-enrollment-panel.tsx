@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type LessonView = {
   id: string;
@@ -40,10 +41,13 @@ function statusLabel(status: "not_started" | "in_progress" | "completed"): strin
 }
 
 export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnrollmentPanelProps) {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [actionLoadingLessonId, setActionLoadingLessonId] = useState<string | null>(null);
+  const [generationLoadingLessonId, setGenerationLoadingLessonId] = useState<string | null>(null);
   const [enrollLoading, setEnrollLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [enrollment, setEnrollment] = useState<EnrollmentDetail | null>(null);
 
   const lessonStatusMap = useMemo(() => {
@@ -129,6 +133,74 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
     }
   }
 
+  async function waitForJobToFinish(jobId: string): Promise<"succeeded" | "failed"> {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      const response = await fetch(`/api/generation-jobs/${jobId}`, { cache: "no-store" });
+      const data = (await response.json()) as { job?: { status?: string } };
+
+      if (response.ok) {
+        const status = data.job?.status;
+        if (status === "succeeded") return "succeeded";
+        if (status === "failed" || status === "canceled") return "failed";
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+
+    return "failed";
+  }
+
+  async function handleGenerateLessonContent(lessonId: string) {
+    setGenerationLoadingLessonId(lessonId);
+    setError(null);
+    setInfo(null);
+    try {
+      const response = await fetch(`/api/catalog/lessons/${lessonId}/generate-content`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prefetchNext: true,
+          prefetchCount: 1
+        })
+      });
+      const data = (await response.json()) as {
+        status?: string;
+        job?: { id: string };
+        prefetchScheduled?: number;
+        error?: string;
+      };
+
+      if (!response.ok) {
+        throw new Error(data.error || "Falha ao enfileirar geracao da licao.");
+      }
+
+      if (data.status === "already_generated") {
+        router.refresh();
+        return;
+      }
+
+      const jobId = data.job?.id;
+      if (!jobId) {
+        throw new Error("Job de geracao nao retornado.");
+      }
+
+      if ((data.prefetchScheduled || 0) > 0) {
+        setInfo(`Prefetch agendado para ${data.prefetchScheduled} licao(oes) seguinte(s).`);
+      }
+
+      const status = await waitForJobToFinish(jobId);
+      if (status !== "succeeded") {
+        throw new Error("Falha na geracao do conteudo da licao.");
+      }
+
+      router.refresh();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Erro inesperado.");
+    } finally {
+      setGenerationLoadingLessonId(null);
+    }
+  }
+
   return (
     <section className="space-y-4">
       <div className="rounded-2xl border border-zinc-200 bg-white p-4">
@@ -170,7 +242,7 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
               {module.lessons.map((lesson) => {
                 const status = lessonStatusMap[lesson.id] || "not_started";
                 return (
-                  <li key={lesson.id} className="rounded-lg border border-zinc-100 bg-zinc-50 p-3">
+                  <li id={`lesson-${lesson.id}`} key={lesson.id} className="rounded-lg border border-zinc-100 bg-zinc-50 p-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="text-sm font-medium text-zinc-900">
@@ -183,18 +255,31 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
                             {lesson.markdownPreview.length >= 220 ? "..." : ""}
                           </p>
                         ) : (
-                          <p className="mt-2 text-xs text-zinc-500">Conteudo em geracao.</p>
+                          <p className="mt-2 text-xs text-zinc-500">Conteudo ainda nao gerado.</p>
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleCompleteLesson(lesson.id)}
-                        disabled={!enrollment || actionLoadingLessonId === lesson.id || status === "completed"}
-                        className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:opacity-60"
-                      >
-                        {actionLoadingLessonId === lesson.id ? "Salvando..." : status === "completed" ? "Concluida" : "Concluir"}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {!lesson.markdownPreview ? (
+                          <button
+                            type="button"
+                            onClick={() => handleGenerateLessonContent(lesson.id)}
+                            disabled={generationLoadingLessonId === lesson.id}
+                            className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:border-indigo-500 hover:bg-indigo-500 hover:text-white disabled:opacity-60"
+                          >
+                            {generationLoadingLessonId === lesson.id ? "Gerando..." : "Gerar conteudo"}
+                          </button>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          onClick={() => handleCompleteLesson(lesson.id)}
+                          disabled={!enrollment || actionLoadingLessonId === lesson.id || status === "completed"}
+                          className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:opacity-60"
+                        >
+                          {actionLoadingLessonId === lesson.id ? "Salvando..." : status === "completed" ? "Concluida" : "Concluir"}
+                        </button>
+                      </div>
                     </div>
                   </li>
                 );
@@ -205,6 +290,7 @@ export function CatalogEnrollmentPanel({ courseVariantId, modules }: CatalogEnro
       ))}
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {info ? <p className="text-sm text-zinc-600">{info}</p> : null}
     </section>
   );
 }

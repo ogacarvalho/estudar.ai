@@ -37,11 +37,13 @@ function buildCatalogPageHref(
   const language = readParam(params, "language");
   const level = readParam(params, "level");
   const category = readParam(params, "category");
+  const userId = readParam(params, "userId");
 
   if (q) query.set("q", q);
   if (language) query.set("language", language);
   if (level) query.set("level", level);
   if (category) query.set("category", category);
+  if (userId) query.set("userId", userId);
   query.set("page", String(page));
 
   return `/?${query.toString()}`;
@@ -63,6 +65,7 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
     const language = readParam(resolvedSearchParams, "language");
     const level = readParam(resolvedSearchParams, "level");
     const category = readParam(resolvedSearchParams, "category");
+    const userId = readParam(resolvedSearchParams, "userId") || "demo-user";
 
     const catalog = await listCatalogCoursesUseCase.execute({
       q,
@@ -76,6 +79,24 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
       pageSize: 24
     });
 
+    const enrollmentRows = await prisma.userCourseEnrollment.findMany({
+      where: {
+        userId,
+        courseVariantId: { in: catalog.items.map((item) => item.variantId) }
+      },
+      select: {
+        courseVariantId: true,
+        progressPercent: true,
+        lastLessonId: true
+      }
+    });
+    const enrollmentMap = new Map(enrollmentRows.map((row) => [row.courseVariantId, row]));
+    const enrolledCount = enrollmentRows.length;
+    const avgProgressPercent =
+      enrolledCount === 0
+        ? 0
+        : Math.round(enrollmentRows.reduce((sum, row) => sum + row.progressPercent, 0) / enrolledCount);
+
     return (
       <main className="mx-auto w-full max-w-[1200px] space-y-6 px-4 py-6 md:px-6">
         <header className="space-y-2">
@@ -83,6 +104,9 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
           <h1 className="text-3xl font-semibold text-zinc-900">Cursos publicados</h1>
           <p className="text-sm text-zinc-600">
             Explore cursos por idioma, nivel e categoria. Total encontrado: {catalog.total}.
+          </p>
+          <p className="text-xs text-zinc-500">
+            Usuario: <code>{userId}</code> • Cursos em progresso: {enrolledCount} • Progresso medio: {avgProgressPercent}%
           </p>
         </header>
 
@@ -121,6 +145,7 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
             placeholder="Slug da categoria"
             className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none ring-emerald-500 focus:ring-2"
           />
+          <input type="hidden" name="userId" value={userId} />
           <button
             type="submit"
             className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-700 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white md:col-start-5"
@@ -137,6 +162,11 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
           <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {catalog.items.map((course) => (
               <article key={course.variantId} className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+                {enrollmentMap.get(course.variantId) ? (
+                  <p className="mb-2 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+                    Em andamento • {enrollmentMap.get(course.variantId)?.progressPercent || 0}%
+                  </p>
+                ) : null}
                 <p className="text-xs uppercase tracking-wide text-zinc-500">
                   {languageLabel(course.language)} • {course.level}
                 </p>
@@ -149,12 +179,21 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
                   <p className="mt-2 text-xs text-zinc-500">Categoria: {course.categories[0].path}</p>
                 ) : null}
                 <div className="mt-4">
-                  <a
-                    href={`/catalog/${course.variantId}`}
-                    className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
-                  >
-                    Abrir curso
-                  </a>
+                  {enrollmentMap.get(course.variantId)?.lastLessonId ? (
+                    <a
+                      href={`/catalog/${course.variantId}#lesson-${enrollmentMap.get(course.variantId)?.lastLessonId}`}
+                      className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
+                    >
+                      Continuar de onde parei
+                    </a>
+                  ) : (
+                    <a
+                      href={`/catalog/${course.variantId}`}
+                      className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
+                    >
+                      Abrir curso
+                    </a>
+                  )}
                 </div>
               </article>
             ))}

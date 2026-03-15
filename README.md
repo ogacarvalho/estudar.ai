@@ -111,6 +111,7 @@ make up
 - `GET /api/catalog/enrollments` (listar matriculas do usuario)
 - `GET /api/catalog/enrollments/by-variant?courseVariantId=...` (matricula/progresso do usuario para uma variante)
 - `POST /api/catalog/enrollments/:enrollmentId/progress` (atualizar progresso por licao)
+- `POST /api/catalog/lessons/:lessonId/generate-content` (geracao sob demanda de conteudo de licao no catalogo)
 
 Fluxo de imagem (opcional):
 - `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.
@@ -132,6 +133,7 @@ Exemplo de parametro de IA:
 - Fila assincrona e workers ja estao ativos via PostgreSQL (`generation_job` + `worker:generation`).
 - Assets legados ainda existem em `public/generated-assets`, com migracao gradual para storage unificado (`asset`) e provider S3-compatible.
 - Endpoints de catalogo/progresso aceitam `x-user-id`; quando ausente, usam fallback `demo-user` para facilitar testes locais.
+- Geracao lazy de licao no catalogo pode agendar prefetch simples da proxima licao (`prefetchNext/prefetchCount`).
 
 ## Fluxo de desenvolvimento (GitFlow basico)
 - Guia completo em `docs/GITFLOW.md`.
