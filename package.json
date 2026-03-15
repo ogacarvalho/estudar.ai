@@ -7,6 +7,8 @@
     "dev:up": "bash scripts/dev-up.sh",
     "worker:generation": "node --import tsx worker/generation-worker.ts",
     "backfill:catalog": "node --import tsx scripts/backfill-catalog-from-legacy.ts",
+    "backfill:assets": "node --import tsx scripts/backfill-assets-from-lesson-assets.ts",
+    "audit:assets": "node --import tsx scripts/audit-unified-assets.ts",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

@@ -208,6 +208,7 @@ model LessonNode {
 model LessonAsset {
   id         String           @id @default(cuid())
   lessonNodeId String
+  unifiedAssetId String?
   type       LessonAssetType
   status     LessonAssetStatus @default(pending)
   kind       LessonImageKind
@@ -226,10 +227,12 @@ model LessonAsset {
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
 
-  lessonNode LessonNode @relation(fields: [lessonNodeId], references: [id], onDelete: Cascade)
+  lessonNode   LessonNode @relation(fields: [lessonNodeId], references: [id], onDelete: Cascade)
+  unifiedAsset Asset?     @relation("LessonAssetUnifiedAsset", fields: [unifiedAssetId], references: [id], onDelete: SetNull)
 
   @@index([lessonNodeId, createdAt])
   @@index([lessonNodeId, status])
+  @@index([unifiedAssetId])
   @@unique([lessonNodeId, promptHash, model, quality, width, height])
 }
 
@@ -466,6 +469,7 @@ model Asset {
   updatedAt        DateTime              @updatedAt
   createdByJob     GenerationJob?        @relation("AssetCreatedByJob", fields: [createdByJobId], references: [id], onDelete: SetNull)
   lessonContents   CatalogLessonContent[] @relation("LessonContentAudioAsset")
+  lessonAssets     LessonAsset[]         @relation("LessonAssetUnifiedAsset")
 
   @@unique([storageProvider, path])
   @@index([kind, status, createdAt])

@@ -51,6 +51,21 @@ Objetivo de negocio:
 - Fase 7: Deteccao de duplicidade
 - Fase 8: Consolidacao e descomissionamento legado
 
+## 4.1 Status Atual de Execucao (2026-03-15)
+
+- `Fase 0`: **concluida (baseline)**  
+  `scripts/db-backup.sh`, `scripts/db-restore.sh` e `docs/BACKUP_RESTORE.md` entregues.
+- `Fase 1`: **concluida**  
+  schema Prisma com catalog layer + jobs + assets + progresso por usuario; migration aplicada; backfill catalogo executado (`npm run backfill:catalog`).
+- `Fase 2`: **concluida (MVP funcional)**  
+  `worker/generation-worker.ts` ativo com `SKIP LOCKED`, retry/backoff, watchdog e APIs de job (`POST /api/generation-jobs`, `GET /api/generation-jobs/:id`); fluxo assincrono habilitavel por `ASYNC_GENERATION_ENABLED=1`.
+- `Fase 3`: **em andamento (parcialmente concluida)**  
+  adapter S3-compatible implementado, tabela `asset` ativa, backfill de assets executado (`npm run backfill:assets`), vinculacao `lesson_asset.unified_asset_id` aplicada.  
+  Pendente: finalizar cutover de leitura/escrita 100% em `asset/public_url` e runbook operacional de migracao para bucket em ambiente alvo.
+- `Fase 4+`: **nao iniciadas**.
+
+Proxima fase recomendada: **fechar Fase 3** e iniciar **Fase 4 (catalogo publico)**.
+
 ## 5. Planejamento Detalhado por Fase
 
 ## Fase 0 - Fundacao Operacional

@@ -25,11 +25,17 @@ export default async function StepPage({ params }: Props) {
           assets: {
             where: {
               type: "image",
-              status: "succeeded",
-              url: { not: null }
+              status: "succeeded"
             },
             orderBy: { updatedAt: "desc" },
-            take: 1
+            take: 1,
+            include: {
+              unifiedAsset: {
+                select: {
+                  publicUrl: true
+                }
+              }
+            }
           }
         }
       },
@@ -84,16 +90,20 @@ export default async function StepPage({ params }: Props) {
             ? node.expectedConcepts.map((item) => String(item))
             : [],
           content: (node.content?.contentJson as LessonContent | null) ?? null,
-          imageAsset: node.assets[0]?.url
-            ? {
+          imageAsset: node.assets[0]
+            ? (() => {
+                const resolvedUrl = node.assets[0].unifiedAsset?.publicUrl || node.assets[0].url;
+                if (!resolvedUrl) return null;
+                return {
                 id: node.assets[0].id,
                 kind: node.assets[0].kind,
-                url: node.assets[0].url,
+                url: resolvedUrl,
                 altText: node.assets[0].altText,
                 caption: node.assets[0].caption,
                 width: node.assets[0].width,
                 height: node.assets[0].height
-              }
+                };
+              })()
             : null
         }))}
         isCompleted={step.isCompleted}

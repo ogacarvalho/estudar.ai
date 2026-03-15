@@ -50,8 +50,30 @@ function toRecord(asset: {
   generatedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+  unifiedAsset?: { publicUrl: string | null } | null;
 }): LessonAssetRecord {
+  if (asset.unifiedAsset?.publicUrl) {
+    return {
+      ...asset,
+      url: asset.unifiedAsset.publicUrl
+    };
+  }
+
   return asset;
+}
+
+async function resolveUnifiedAssetUrl(storageKey: string | null): Promise<string | null> {
+  if (!storageKey) return null;
+  const unified = await prisma.asset.findFirst({
+    where: {
+      path: storageKey,
+      status: "succeeded",
+      publicUrl: { not: null }
+    },
+    orderBy: { updatedAt: "desc" },
+    select: { publicUrl: true }
+  });
+  return unified?.publicUrl ?? null;
 }
 
 export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
@@ -122,11 +144,29 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
 
   async findLatestSucceededByLessonNodeId(lessonNodeId: string): Promise<LessonAssetRecord | null> {
     const found = await prisma.lessonAsset.findFirst({
-      where: { lessonNodeId, status: "succeeded", type: "image", url: { not: null } },
-      orderBy: { updatedAt: "desc" }
+      where: { lessonNodeId, status: "succeeded", type: "image" },
+      orderBy: { updatedAt: "desc" },
+      include: {
+        unifiedAsset: {
+          select: { publicUrl: true }
+        }
+      }
     });
 
-    return found ? toRecord(found) : null;
+    if (!found) return null;
+
+    if (found.unifiedAsset?.publicUrl) {
+      return toRecord(found);
+    }
+
+    const unifiedUrl = await resolveUnifiedAssetUrl(found.storageKey);
+    if (!unifiedUrl && !found.url) return null;
+    if (!unifiedUrl) return toRecord(found);
+
+    return toRecord({
+      ...found,
+      unifiedAsset: { publicUrl: unifiedUrl }
+    });
   }
 
   async findNextPendingOrFailedByLessonNodeId(lessonNodeId: string): Promise<LessonAssetRecord | null> {
@@ -207,41 +247,49 @@ export class PrismaLessonAssetRepository implements LessonAssetRepositoryPort {
     sizeBytes: number;
     checksum: string;
   }): Promise<LessonAssetRecord> {
-    const updated = await prisma.lessonAsset.update({
-      where: { id: input.assetId },
-      data: {
-        status: "succeeded",
-        storageKey: input.storageKey,
-        url: input.url,
-        generatedAt: new Date(),
-        error: null
-      }
-    });
-
-    await prisma.asset.upsert({
-      where: {
-        storageProvider_path: {
+    const updated = await prisma.$transaction(async (tx) => {
+      const unified = await tx.asset.upsert({
+        where: {
+          storageProvider_path: {
+            storageProvider: input.storageProvider,
+            path: input.storageKey
+          }
+        },
+        create: {
+          kind: "cover",
           storageProvider: input.storageProvider,
-          path: input.storageKey
+          path: input.storageKey,
+          publicUrl: input.url,
+          mimeType: input.mimeType,
+          sizeBytes: input.sizeBytes,
+          checksum: input.checksum,
+          status: "succeeded"
+        },
+        update: {
+          publicUrl: input.url,
+          mimeType: input.mimeType,
+          sizeBytes: input.sizeBytes,
+          checksum: input.checksum,
+          status: "succeeded"
         }
-      },
-      create: {
-        kind: "cover",
-        storageProvider: input.storageProvider,
-        path: input.storageKey,
-        publicUrl: input.url,
-        mimeType: input.mimeType,
-        sizeBytes: input.sizeBytes,
-        checksum: input.checksum,
-        status: "succeeded"
-      },
-      update: {
-        publicUrl: input.url,
-        mimeType: input.mimeType,
-        sizeBytes: input.sizeBytes,
-        checksum: input.checksum,
-        status: "succeeded"
-      }
+      });
+
+      return tx.lessonAsset.update({
+        where: { id: input.assetId },
+        data: {
+          status: "succeeded",
+          storageKey: input.storageKey,
+          url: input.url,
+          generatedAt: new Date(),
+          error: null,
+          unifiedAssetId: unified.id
+        },
+        include: {
+          unifiedAsset: {
+            select: { publicUrl: true }
+          }
+        }
+      });
     });
 
     return toRecord(updated);

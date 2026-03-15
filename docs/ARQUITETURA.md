@@ -179,6 +179,12 @@ Fluxo funcional:
 - Proxy para endpoint Kokoro (configuravel por env).
 - Retorna audio binario (`Content-Type` do upstream).
 
+### 6.9 Jobs de Geracao (`POST /api/generation-jobs` e `GET /api/generation-jobs/:id`)
+
+- `POST` cria job assíncrono com metadados de estagio (`outline|substeps|lesson_content|tts|cover`), target e provider/model.
+- `GET` consulta estado (`pending|running|succeeded|failed`), tentativas, erros e timestamps.
+- Consumidos por `worker/generation-worker.ts` com lock `FOR UPDATE SKIP LOCKED`.
+
 ## 7. Frontend e Orquestracao de UX
 
 Paginas server-side:
@@ -240,11 +246,11 @@ Decisoes ativas:
 - limite por curso: env `LESSON_IMAGE_MAX_PER_COURSE` (default `120`);
 - `photo` pode ser desabilitado por env (`LESSON_IMAGE_ALLOW_PHOTO`).
 
-Persistencia/local storage:
+Persistencia/storage:
 
-- arquivos em `public/generated-assets`;
-- URL publica local (`/generated-assets/...`);
-- sem object storage externo nesta versao.
+- provider `local` legado: arquivos em `public/generated-assets` com URL local (`/generated-assets/...`);
+- provider S3-compatible ja suportado via `ASSET_STORAGE_PROVIDER=s3` e adapter dedicado;
+- metadados centralizados em `asset` (incluindo `publicUrl`, `checksum`, `sizeBytes`, `storageProvider`, `createdByJobId`).
 
 ## 10. Regras de Dominio
 
@@ -292,10 +298,10 @@ Suite atual cobre principalmente regras puras e use cases criticos:
 ## 13. Limites e Debitos Arquiteturais Atuais
 
 1. `CreateCourseUseCase` ainda depende do pacote legado em `lib/course-generation`.
-2. Nao ha fila/worker para geracao de conteudo/asset; processamento e acionado por request do usuario.
+2. Fila/worker ja existe para geracao assincrona, mas o rollout ainda e por feature flag (`ASYNC_GENERATION_ENABLED`) e com cobertura parcial de testes de integracao end-to-end.
 3. Leitura SSR usa Prisma direto fora da camada `modules/*`, coexistindo com arquitetura em camadas das APIs.
 4. Observabilidade ainda baseada em logs; sem tracing/metrica estruturada.
-5. Storage de assets e local (`public/`), adequado para dev/MVP, nao para escala horizontal.
+5. Migracao de assets para S3-compatible esta em andamento; ainda existe compatibilidade com storage local legado.
 
 ## 14. Proximos Passos Arquiteturais Recomendados
 
@@ -304,4 +310,3 @@ Suite atual cobre principalmente regras puras e use cases criticos:
 3. Introduzir fila assíncrona opcional para assets de imagem e retry controlado.
 4. Evoluir storage de assets para backend externo (S3-like) quando houver deploy multi-instancia.
 5. Padronizar leituras SSR atraves de query services para diminuir acoplamento de pagina com Prisma.
-

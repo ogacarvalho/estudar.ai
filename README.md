@@ -52,6 +52,16 @@ npm run worker:generation
 npm run backfill:catalog
 ```
 
+8. Para migrar assets legados (`LessonAsset`) para tabela unificada `asset`:
+```bash
+npm run backfill:assets
+```
+
+9. Para auditar cobertura de vinculacao `LessonAsset -> Asset`:
+```bash
+npm run audit:assets
+```
+
 Ou rode tudo de uma vez (sobe PostgreSQL Docker + migrate + dev):
 ```bash
 npm run dev:up
@@ -111,8 +121,9 @@ Exemplo de parametro de IA:
 
 ## Observacoes
 - Arquitetura propositalmente simples para entrega rapida de MVP.
-- Sem filas, workers, Redis, microservicos ou multiagente real.
-- Assets visuais ficam em `public/generated-assets` (storage local desta versao).
+- Sem Redis, microservicos ou multiagente real.
+- Fila assincrona e workers ja estao ativos via PostgreSQL (`generation_job` + `worker:generation`).
+- Assets legados ainda existem em `public/generated-assets`, com migracao gradual para storage unificado (`asset`) e provider S3-compatible.
 
 ## Fluxo de desenvolvimento (GitFlow basico)
 - Guia completo em `docs/GITFLOW.md`.
