@@ -154,6 +154,11 @@ export default async function HomePage({ searchParams }: { searchParams?: HomePa
           <p className="text-xs text-zinc-500">
             Usuario: <code>{userId}</code> • Cursos em progresso: {enrolledCount} • Progresso medio: {avgProgressPercent}%
           </p>
+          <p className="text-xs">
+            <a href="/catalog/admin" className="text-zinc-600 hover:text-zinc-900">
+              Abrir painel admin do catalogo
+            </a>
+          </p>
         </header>
 
         <form method="get" className="grid gap-3 rounded-2xl border border-zinc-200 bg-white p-4 md:grid-cols-5">

@@ -66,7 +66,9 @@ Objetivo de negocio:
   APIs `GET /api/catalog/courses` e `GET /api/catalog/courses/:variantId`, home em modo catalogo por `CATALOG_MODE_ENABLED=1` e pagina de detalhe `/catalog/[variantId]`.  
   Entregue endpoint interno de lote `POST /api/catalog/admin/batch-outline-jobs` para acelerar publicacao parcial em escala.  
   Entregue endpoint admin `POST /api/catalog/admin/seed-catalog` para criar familias/variantes em massa (multi-idioma e niveis) com enqueue opcional de `outline`.  
-  Entregues endpoints admin de operacao de publicacao (`POST /api/catalog/admin/publish-variants`), promocao por prontidao de conteudo (`POST /api/catalog/admin/promote-ready-variants`), amostragem QA (`GET /api/catalog/admin/qa-sample`) e visao executiva (`GET /api/catalog/admin/catalog-overview`).
+  Entregues endpoints admin de operacao de publicacao (`POST /api/catalog/admin/publish-variants`), promocao por prontidao de conteudo (`POST /api/catalog/admin/promote-ready-variants`), amostragem QA (`GET /api/catalog/admin/qa-sample`) e visao executiva (`GET /api/catalog/admin/catalog-overview`).  
+  Entregue painel operacional `/catalog/admin` para operacao dos fluxos de seed, batch, publicacao, QA, overview e dedupe.  
+  Entregue endpoint de recovery `POST /api/catalog/admin/requeue-failed-jobs` para reprocessar falhas de pipeline com filtros operacionais.
 - `Fase 5`: **iniciada (backend base)**  
   APIs de matricula/progresso (`POST/GET /api/catalog/enrollments`, `GET /api/catalog/enrollments/by-variant`, `POST /api/catalog/enrollments/:enrollmentId/progress`) com calculo de `progress_percent` e `last_lesson_id`, e tela de detalhe `/catalog/[variantId]` integrada com acoes de "iniciar curso" e "concluir licao".
 - `Fase 6`: **iniciada (base tecnica)**  

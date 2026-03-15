@@ -125,6 +125,10 @@ make up
 - `GET /api/catalog/admin/catalog-overview` (visao executiva de catalogo e pipeline de jobs, requer `x-admin-token`)
 - `POST /api/catalog/admin/promote-ready-variants` (promove `partial -> published` por cobertura minima de conteudo, com `dryRun`, requer `x-admin-token`)
 - `GET /api/catalog/admin/qa-sample` (amostragem QA estratificada de variantes para revisao de qualidade, requer `x-admin-token`)
+- `POST /api/catalog/admin/requeue-failed-jobs` (reencaminha jobs falhos/cancelados com filtros e opcional reset de tentativas, requer `x-admin-token`)
+
+Painel operacional:
+- `GET /catalog/admin` (UI para operar seed/batch/publicacao/QA/overview/dedupe)
 
 Fluxo de imagem (opcional):
 - `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.
