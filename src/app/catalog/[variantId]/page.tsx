@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CatalogEnrollmentPanel } from "@/components/catalog/catalog-enrollment-panel";
 import { GetCatalogCourseUseCase } from "@/modules/catalog/application/use-cases/get-catalog-course.use-case";
 import { PrismaCatalogRepository } from "@/modules/catalog/infrastructure/persistence/prisma-catalog.repository";
 
@@ -42,36 +43,7 @@ export default async function CatalogCoursePage({ params }: PageParams) {
         ) : null}
       </header>
 
-      <section className="space-y-4">
-        {course.modules.map((module) => (
-          <article key={module.id} className="rounded-2xl border border-zinc-200 bg-white p-4">
-            <h2 className="text-lg font-semibold text-zinc-900">
-              {module.sortOrder}. {module.title}
-            </h2>
-            {!module.lessons.length ? (
-              <p className="mt-2 text-sm text-zinc-600">Modulo sem licoes publicadas ainda.</p>
-            ) : (
-              <ul className="mt-3 space-y-2">
-                {module.lessons.map((lesson) => (
-                  <li key={lesson.id} className="rounded-lg border border-zinc-100 bg-zinc-50 p-3">
-                    <p className="text-sm font-medium text-zinc-900">
-                      {module.sortOrder}.{lesson.sortOrder} {lesson.title}
-                    </p>
-                    {lesson.markdownPreview ? (
-                      <p className="mt-1 text-xs text-zinc-600">
-                        {lesson.markdownPreview}
-                        {lesson.markdownPreview.length >= 220 ? "..." : ""}
-                      </p>
-                    ) : (
-                      <p className="mt-1 text-xs text-zinc-500">Conteudo em geracao.</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </article>
-        ))}
-      </section>
+      <CatalogEnrollmentPanel courseVariantId={course.variantId} modules={course.modules} />
     </main>
   );
 }

@@ -28,6 +28,17 @@ export type EnrollmentListResult = {
   totalPages: number;
 };
 
+export type EnrollmentLessonProgress = {
+  lessonId: string;
+  status: UserLessonProgressStatus;
+  consumedSeconds: number;
+  completedAt: string | null;
+};
+
+export type EnrollmentDetail = EnrollmentSummary & {
+  lessonProgress: EnrollmentLessonProgress[];
+};
+
 export type EnsureEnrollmentInput = {
   userId: string;
   courseVariantId: string;
@@ -53,5 +64,6 @@ export type UpdateLessonProgressResult = {
 export interface EnrollmentRepositoryPort {
   ensureEnrollment(input: EnsureEnrollmentInput): Promise<EnrollmentSummary>;
   listUserEnrollments(input: { userId: string; page: number; pageSize: number }): Promise<EnrollmentListResult>;
+  getEnrollmentByVariant(input: { userId: string; courseVariantId: string }): Promise<EnrollmentDetail | null>;
   updateLessonProgress(input: UpdateLessonProgressInput): Promise<UpdateLessonProgressResult>;
 }

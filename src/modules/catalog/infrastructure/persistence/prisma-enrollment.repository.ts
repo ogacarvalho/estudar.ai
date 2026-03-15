@@ -2,6 +2,7 @@ import { AppError } from "@/shared/kernel/app-error";
 import { prisma } from "@/shared/infra/prisma/client";
 import { validationError } from "@/shared/kernel/http-error-mapper";
 import type {
+  EnrollmentDetail,
   EnrollmentListResult,
   EnrollmentRepositoryPort,
   EnrollmentSummary,
@@ -54,6 +55,47 @@ function toEnrollmentSummary(
       versionStatus: enrollment.courseVariant.currentVersion?.status ?? "draft",
       lessonCount
     }
+  };
+}
+
+function toEnrollmentDetail(
+  enrollment: {
+    id: string;
+    userId: string;
+    courseVariantId: string;
+    progressPercent: number;
+    lastLessonId: string | null;
+    startedAt: Date;
+    completedAt: Date | null;
+    updatedAt: Date;
+    courseVariant: {
+      id: string;
+      title: string;
+      language: "pt" | "en" | "es";
+      level: "basic" | "medium" | "advanced";
+      family: { slug: string };
+      currentVersion: {
+        status: "draft" | "partial" | "published" | "archived" | "failed";
+        modules: Array<{ _count: { lessons: number } }>;
+      } | null;
+    };
+    lessonProgress: Array<{
+      lessonId: string;
+      status: "not_started" | "in_progress" | "completed";
+      consumedSeconds: number;
+      completedAt: Date | null;
+    }>;
+  }
+): EnrollmentDetail {
+  const summary = toEnrollmentSummary(enrollment);
+  return {
+    ...summary,
+    lessonProgress: enrollment.lessonProgress.map((item) => ({
+      lessonId: item.lessonId,
+      status: item.status,
+      consumedSeconds: item.consumedSeconds,
+      completedAt: item.completedAt ? item.completedAt.toISOString() : null
+    }))
   };
 }
 
@@ -151,6 +193,43 @@ export class PrismaEnrollmentRepository implements EnrollmentRepositoryPort {
       pageSize: input.pageSize,
       totalPages: Math.max(1, Math.ceil(total / input.pageSize))
     };
+  }
+
+  async getEnrollmentByVariant(input: { userId: string; courseVariantId: string }): Promise<EnrollmentDetail | null> {
+    const enrollment = await prisma.userCourseEnrollment.findFirst({
+      where: {
+        userId: input.userId,
+        courseVariantId: input.courseVariantId
+      },
+      include: {
+        courseVariant: {
+          select: {
+            id: true,
+            title: true,
+            language: true,
+            level: true,
+            family: { select: { slug: true } },
+            currentVersion: {
+              select: {
+                status: true,
+                modules: { select: { _count: { select: { lessons: true } } } }
+              }
+            }
+          }
+        },
+        lessonProgress: {
+          select: {
+            lessonId: true,
+            status: true,
+            consumedSeconds: true,
+            completedAt: true
+          }
+        }
+      }
+    });
+
+    if (!enrollment) return null;
+    return toEnrollmentDetail(enrollment);
   }
 
   async updateLessonProgress(input: UpdateLessonProgressInput): Promise<UpdateLessonProgressResult> {

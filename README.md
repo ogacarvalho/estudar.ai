@@ -109,6 +109,7 @@ make up
 - `GET /api/catalog/courses/:variantId` (detalhe publicado por variante)
 - `POST /api/catalog/enrollments` (matricula em variante do catalogo)
 - `GET /api/catalog/enrollments` (listar matriculas do usuario)
+- `GET /api/catalog/enrollments/by-variant?courseVariantId=...` (matricula/progresso do usuario para uma variante)
 - `POST /api/catalog/enrollments/:enrollmentId/progress` (atualizar progresso por licao)
 
 Fluxo de imagem (opcional):
