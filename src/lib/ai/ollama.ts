@@ -4,7 +4,7 @@ import {
   buildStepSubstepsPrompt,
   buildStructuredLessonPrompt
 } from "@/lib/ai/prompt-center";
-import { logAiDebug } from "@/lib/ai/ai-logger";
+import { logAiDebug, logModelInputPayload } from "@/lib/ai/ai-logger";
 import type { CoursePlan, CourseScope, OrderingMode, LessonDepth } from "@/lib/types/course";
 import type { LessonContent, LessonImagePlan } from "@/lib/types/lesson";
 import { normalizeLessonImagePlan } from "@/modules/learning/domain/services/lesson-image-plan";
@@ -12,10 +12,18 @@ import { normalizeLessonImagePlan } from "@/modules/learning/domain/services/les
 const BASE_URL = process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434";
 
 async function callOllama(prompt: string, model: string): Promise<string> {
+  const requestPayload = { model, prompt, stream: false };
+  logModelInputPayload("OLLAMA.GENERATE", {
+    provider: "ollama",
+    model,
+    endpoint: `${BASE_URL}/api/generate`,
+    payload: requestPayload
+  });
+
   const response = await fetch(`${BASE_URL}/api/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model, prompt, stream: false })
+    body: JSON.stringify(requestPayload)
   });
 
   if (!response.ok) {

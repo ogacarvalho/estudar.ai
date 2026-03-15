@@ -83,22 +83,21 @@ start_generation_worker() {
     return
   fi
 
-  echo "Iniciando generation worker..."
+  echo "Iniciando generation worker (logs no terminal)..."
   (
     cd "$PROJECT_ROOT"
-    nohup npm run worker:generation >"$WORKER_LOG_FILE" 2>&1 &
+    npm run worker:generation &
   )
 
   for _ in $(seq 1 10); do
     if is_generation_worker_up; then
-      echo "Generation worker ativo. Log: $WORKER_LOG_FILE"
+      echo "Generation worker ativo."
       return
     fi
     sleep 1
   done
 
   echo "Aviso: nao foi possivel confirmar o generation worker em execucao."
-  echo "Verifique o log: $WORKER_LOG_FILE"
 }
 
 start_generation_worker

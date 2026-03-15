@@ -20,7 +20,7 @@ const UNEXPECTED_ERROR = "Erro inesperado.";
 const JOB_POLL_INTERVAL_MS = 1500;
 const JOB_POLL_TIMEOUT_MS = 10 * 60 * 1000;
 const IMAGE_POLL_INTERVAL_MS = 2000;
-const IMAGE_POLL_TIMEOUT_MS = 60 * 1000;
+const IMAGE_POLL_TIMEOUT_MS = 180 * 1000;
 
 function messageFromError(error: unknown): string {
   return error instanceof Error ? error.message : UNEXPECTED_ERROR;
@@ -75,6 +75,7 @@ async function pollLessonNodeImageAsset(nodeId: string): Promise<LessonImageAsse
     const response = await fetch(`/api/lesson-nodes/${nodeId}/content`, { cache: "no-store" });
     const data = (await response.json()) as {
       imageAsset?: LessonImageAsset | null;
+      imageGeneration?: { status?: "none" | "pending" | "processing" | "succeeded" | "failed"; error?: string | null };
       error?: string;
     };
 
@@ -84,6 +85,10 @@ async function pollLessonNodeImageAsset(nodeId: string): Promise<LessonImageAsse
 
     if (data.imageAsset?.url) {
       return data.imageAsset;
+    }
+
+    if (data.imageGeneration?.status === "failed") {
+      throw new Error(data.imageGeneration.error || "Falha ao gerar imagem da subetapa.");
     }
 
     if (Date.now() - startedAt > IMAGE_POLL_TIMEOUT_MS) {
@@ -235,6 +240,7 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
         throw new Error(data.error || "Falha ao gerar conteudo da subetapa.");
       }
 
+      const shouldWaitImage = data.imagePlan?.shouldGenerate === true;
       const acceptedJobId = getAcceptedJobId(response, data);
       if (acceptedJobId) {
         await pollGenerationJob(acceptedJobId);
@@ -242,50 +248,58 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
         const refreshedData = (await refreshed.json()) as {
           content?: { contentJson?: LessonContent | null } | null;
           imageAsset?: LessonImageAsset | null;
+          imageGeneration?: { status?: "none" | "pending" | "processing" | "succeeded" | "failed"; error?: string | null };
           error?: string;
         };
         if (!refreshed.ok) {
           throw new Error(refreshedData.error || "Falha ao carregar conteudo gerado.");
         }
         const refreshedContent = (refreshedData.content?.contentJson as LessonContent | null) ?? null;
+        let resolvedImage = refreshedData.imageAsset ?? null;
+        const imageStatus = refreshedData.imageGeneration?.status;
+        const mustWaitImage = shouldWaitImage || imageStatus === "pending" || imageStatus === "processing";
+
+        if (imageStatus === "failed") {
+          throw new Error(refreshedData.imageGeneration?.error || "Falha ao gerar imagem da subetapa.");
+        }
+
+        if (mustWaitImage && !resolvedImage?.url) {
+          resolvedImage = await pollLessonNodeImageAsset(nodeId);
+          if (!resolvedImage?.url) {
+            throw new Error("Imagem da subetapa ainda nao ficou pronta. Tente novamente.");
+          }
+        }
+
         setNodes((current) =>
           current.map((node) =>
             mergeGeneratedNodeData({
               node,
               targetNodeId: nodeId,
               content: refreshedContent,
-              imageAsset: refreshedData.imageAsset ?? null
+              imageAsset: resolvedImage
             })
           )
         );
 
-        void pollLessonNodeImageAsset(nodeId)
-          .then((imageAsset) => {
-            if (!imageAsset) return;
-            setNodes((current) =>
-              current.map((node) =>
-                mergeGeneratedNodeData({
-                  node,
-                  targetNodeId: nodeId,
-                  content: node.content,
-                  imageAsset
-                })
-              )
-            );
-          })
-          .catch((assetPollError) => {
-            logOptionalImageFailure({ nodeId, reason: messageFromError(assetPollError) });
-          });
         return;
       }
 
       const content = (data.content?.contentJson as LessonContent | null) ?? null;
 
-      if (data.imagePlan?.shouldGenerate === true) {
+      if (shouldWaitImage) {
         try {
           const payload = await requestGenerateAsset(nodeId);
-          if (!payload?.asset?.url && payload?.skipped) {
+          let resolvedImage = payload?.asset?.url ? payload.asset : null;
+          if (!resolvedImage && payload?.skipped) {
             logOptionalImageFailure({ nodeId, reason: payload.skipped });
+          }
+
+          if (!resolvedImage) {
+            resolvedImage = await pollLessonNodeImageAsset(nodeId);
+          }
+
+          if (!resolvedImage?.url) {
+            throw new Error("Imagem da subetapa ainda nao ficou pronta. Tente novamente.");
           }
 
           setNodes((current) =>
@@ -294,23 +308,12 @@ export function useStepLearningFlow(input: UseStepLearningFlowInput) {
                 node,
                 targetNodeId: nodeId,
                 content,
-                imageAsset: payload?.asset ?? null
+                imageAsset: resolvedImage
               })
             )
           );
         } catch (assetError) {
-          logOptionalImageFailure({ nodeId, reason: messageFromError(assetError) });
-          // Falha de imagem nao bloqueia o conteudo da subetapa.
-          setNodes((current) =>
-            current.map((node) =>
-              mergeGeneratedNodeData({
-                node,
-                targetNodeId: nodeId,
-                content,
-                imageAsset: data.imageAsset ?? null
-              })
-            )
-          );
+          throw assetError;
         }
       } else {
         setNodes((current) =>

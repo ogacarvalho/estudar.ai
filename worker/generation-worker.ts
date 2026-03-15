@@ -17,6 +17,7 @@ import { expandSteps } from "../src/lib/course-generation/expand-steps";
 import { validateCoursePlan } from "../src/lib/course-generation/validate-course-plan";
 import type { CourseScope } from "../src/lib/types/course";
 import { resolveCoursePlanModel } from "../src/lib/ai/model-routing";
+import { logModelInputPayload } from "../src/lib/ai/ai-logger";
 
 const KOKORO_TTS_ENDPOINT = process.env.KOKORO_TTS_ENDPOINT || "http://127.0.0.1:8880/v1/audio/speech";
 const KOKORO_TTS_VOICE = process.env.KOKORO_TTS_VOICE || "pf_dora";
@@ -315,6 +316,17 @@ async function generateCatalogLessonMarkdown(input: {
     moduleTitle: input.moduleTitle,
     lessonTitle: input.lessonTitle
   });
+  const requestPayload = {
+    model,
+    input: prompt,
+    text: { format: { type: "text" } }
+  };
+  logModelInputPayload("OPENAI.RESPONSES.CATALOG_LESSON", {
+    provider: "openai",
+    model,
+    endpoint: "https://api.openai.com/v1/responses",
+    payload: requestPayload
+  });
 
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
@@ -322,11 +334,7 @@ async function generateCatalogLessonMarkdown(input: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
     },
-    body: JSON.stringify({
-      model,
-      input: prompt,
-      text: { format: { type: "text" } }
-    })
+    body: JSON.stringify(requestPayload)
   });
 
   if (!response.ok) {
@@ -637,15 +645,23 @@ async function processLessonTtsStage(job: Pick<GenerationJobRow, "targetType" | 
     throw new Error("Conteudo vazio para TTS.");
   }
 
+  const ttsPayload = {
+    model: "kokoro",
+    input: text,
+    voice: KOKORO_TTS_VOICE,
+    speed: Number.isFinite(KOKORO_TTS_SPEED) ? KOKORO_TTS_SPEED : 0.8
+  };
+  logModelInputPayload("KOKORO.TTS.LESSON", {
+    provider: "kokoro",
+    model: "kokoro",
+    endpoint: KOKORO_TTS_ENDPOINT,
+    payload: ttsPayload
+  });
+
   const upstream = await fetch(KOKORO_TTS_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "kokoro",
-      input: text,
-      voice: KOKORO_TTS_VOICE,
-      speed: Number.isFinite(KOKORO_TTS_SPEED) ? KOKORO_TTS_SPEED : 0.8
-    })
+    body: JSON.stringify(ttsPayload)
   });
 
   if (!upstream.ok) {

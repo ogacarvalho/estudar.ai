@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logModelInputPayload } from "@/lib/ai/ai-logger";
 
 type TtsRequestBody = {
   text?: string;
@@ -27,6 +28,12 @@ export async function POST(request: Request) {
       voice: body.voice || DEFAULT_VOICE,
       speed: Number.isFinite(body.speed) ? body.speed : DEFAULT_SPEED
     };
+    logModelInputPayload("KOKORO.TTS.API", {
+      provider: "kokoro",
+      model: payload.model,
+      endpoint: DEFAULT_KOKORO_ENDPOINT,
+      payload
+    });
 
     const upstream = await fetch(DEFAULT_KOKORO_ENDPOINT, {
       method: "POST",

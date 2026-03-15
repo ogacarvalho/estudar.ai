@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { PrismaLearningRepository } from "@/modules/learning/infrastructure/persistence/prisma-learning.repository";
 import { PrismaLessonAssetRepository } from "@/modules/learning/infrastructure/persistence/prisma-lesson-asset.repository";
+import { prisma } from "@/shared/infra/prisma/client";
 import { mapErrorToHttpResponse } from "@/shared/kernel/http-error-mapper";
 
 const repository = new PrismaLearningRepository();
@@ -14,6 +15,14 @@ export async function getLessonNodeContentController(nodeId: string): Promise<Ne
     }
 
     const imageAsset = await assetRepository.findLatestSucceededByLessonNodeId(nodeId);
+    const latestImageJob = await prisma.catalogLessonNodeAsset.findFirst({
+      where: { lessonNodeId: nodeId, type: "image" },
+      orderBy: { updatedAt: "desc" },
+      select: {
+        status: true,
+        error: true
+      }
+    });
 
     return NextResponse.json({
       content: node.content,
@@ -27,7 +36,16 @@ export async function getLessonNodeContentController(nodeId: string): Promise<Ne
             width: imageAsset.width,
             height: imageAsset.height
           }
-        : null
+        : null,
+      imageGeneration: latestImageJob
+        ? {
+            status: latestImageJob.status,
+            error: latestImageJob.error
+          }
+        : {
+            status: "none",
+            error: null
+          }
     });
   } catch (error) {
     return mapErrorToHttpResponse(error);

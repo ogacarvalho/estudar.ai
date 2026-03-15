@@ -6,7 +6,7 @@ import {
 } from "@/lib/ai/prompt-center";
 import type { CoursePlan, CourseScope, OrderingMode, LessonDepth } from "@/lib/types/course";
 import type { LessonContent, LessonImagePlan } from "@/lib/types/lesson";
-import { logAiDebug } from "@/lib/ai/ai-logger";
+import { logAiDebug, logModelInputPayload } from "@/lib/ai/ai-logger";
 import { normalizeLessonImagePlan } from "@/modules/learning/domain/services/lesson-image-plan";
 
 type OpenAIResponse = {
@@ -39,17 +39,25 @@ async function callOpenAI(prompt: string, model: string): Promise<string> {
     throw new Error("OPENAI_API_KEY nao configurada no ambiente.");
   }
 
+  const requestPayload = {
+    model,
+    input: prompt,
+    text: { format: { type: "text" } }
+  };
+  logModelInputPayload("OPENAI.RESPONSES.CREATE", {
+    provider: "openai",
+    model,
+    endpoint: "https://api.openai.com/v1/responses",
+    payload: requestPayload
+  });
+
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
     },
-    body: JSON.stringify({
-      model,
-      input: prompt,
-      text: { format: { type: "text" } }
-    })
+    body: JSON.stringify(requestPayload)
   });
 
   if (!response.ok) {

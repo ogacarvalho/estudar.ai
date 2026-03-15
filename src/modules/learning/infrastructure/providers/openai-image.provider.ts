@@ -1,4 +1,5 @@
 import { DEFAULT_IMAGE_GENERATION_CONFIG, resolveImageSizeFromDimensions } from "@/lib/ai/image-config";
+import { logModelInputPayload } from "@/lib/ai/ai-logger";
 import { logAiDebug } from "@/lib/ai/ai-logger";
 import type {
   ImageGenerationInput,
@@ -122,6 +123,12 @@ export class OpenAIImageProvider implements ImageGenerationPort {
 
     logAiDebug("IMAGE_GENERATION.IMAGES_API.INPUT_PAYLOAD", {
       model: input.model,
+      payload: imagesPayload
+    });
+    logModelInputPayload("OPENAI.IMAGES.GENERATIONS", {
+      provider: "openai",
+      model: input.model,
+      endpoint: OPENAI_IMAGES_API_URL,
       payload: imagesPayload
     });
 
