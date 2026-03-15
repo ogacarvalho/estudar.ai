@@ -35,6 +35,7 @@ export function StepViewer({
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
+  const [readingFullscreenEnabled, setReadingFullscreenEnabled] = useState(false);
   const [pendingAutoOpenNodeId, setPendingAutoOpenNodeId] = useState<string | null>(null);
   const focusMode = useFocusMode();
 
@@ -96,6 +97,36 @@ export function StepViewer({
   useEffect(() => {
     setPortalReady(true);
   }, []);
+
+  useEffect(() => {
+    async function syncReadingFullscreen() {
+      if (!readingNode) {
+        if (document.fullscreenElement) {
+          try {
+            await document.exitFullscreen();
+          } catch {
+            // Ignore browsers that block or don't support full exit flow.
+          }
+        }
+        setReadingFullscreenEnabled(false);
+        return;
+      }
+
+      if (document.fullscreenElement) {
+        setReadingFullscreenEnabled(true);
+        return;
+      }
+
+      try {
+        await document.documentElement.requestFullscreen();
+        setReadingFullscreenEnabled(Boolean(document.fullscreenElement));
+      } catch {
+        setReadingFullscreenEnabled(false);
+      }
+    }
+
+    void syncReadingFullscreen();
+  }, [readingNode]);
 
   useEffect(() => {
     if (!pendingAutoOpenNodeId) return;
@@ -331,6 +362,8 @@ export function StepViewer({
                   <p>Modo leitura</p>
                   <span aria-hidden="true">·</span>
                   <p>ESC para sair</p>
+                  <span aria-hidden="true">·</span>
+                  <p>{readingFullscreenEnabled ? "Tela cheia ativa" : "Tela cheia opcional"}</p>
                   <span aria-hidden="true">·</span>
                   <div className="inline-flex items-center gap-2 text-zinc-500">
                     {ttsState === "loading" ? (
