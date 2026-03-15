@@ -68,6 +68,7 @@ export function StepViewer({
     readingVisible,
     openReadingMode,
     closeReadingMode,
+    toggleReadingTts,
     ttsState,
     ttsStatusText,
     activeReadingSegmentIndex
@@ -452,7 +453,21 @@ export function StepViewer({
                   <span aria-hidden="true">·</span>
                   <p>{readingFullscreenEnabled ? "Tela cheia ativa" : "Tela cheia opcional"}</p>
                   <span aria-hidden="true">·</span>
-                  <div className="inline-flex items-center gap-2 text-zinc-500">
+                  <div
+                    onClick={() => {
+                      void toggleReadingTts();
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-zinc-500 transition-colors duration-200 hover:bg-zinc-100 hover:text-zinc-700"
+                    aria-label="Alternar leitura em voz"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        void toggleReadingTts();
+                      }
+                    }}
+                  >
                     {ttsState === "loading" ? (
                       <span
                         className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-700"

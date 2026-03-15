@@ -7,8 +7,7 @@ type KokoroSynthesisInput = {
   timeoutMs?: number;
 };
 
-const DEFAULT_ENDPOINT =
-  process.env.NEXT_PUBLIC_KOKORO_TTS_ENDPOINT || "http://127.0.0.1:8880/v1/audio/speech";
+const DEFAULT_ENDPOINT = process.env.NEXT_PUBLIC_KOKORO_TTS_ENDPOINT || "/api/tts/synthesize";
 const DEFAULT_VOICE = process.env.NEXT_PUBLIC_KOKORO_TTS_VOICE || "pm_santa";
 const DEFAULT_SPEED = Number(process.env.NEXT_PUBLIC_KOKORO_TTS_SPEED || "0.8");
 
@@ -16,8 +15,7 @@ export async function synthesizeKokoroSpeech(input: KokoroSynthesisInput): Promi
   const timeoutMs = input.timeoutMs ?? 180000;
   const endpoint = input.endpoint || DEFAULT_ENDPOINT;
   const payload = {
-    model: "kokoro",
-    input: input.text,
+    text: input.text,
     voice: input.voice || DEFAULT_VOICE,
     speed: input.speed ?? DEFAULT_SPEED
   };
