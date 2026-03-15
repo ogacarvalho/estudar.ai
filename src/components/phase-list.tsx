@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 const JOB_POLL_INTERVAL_MS = 1500;
 const JOB_POLL_TIMEOUT_MS = 10 * 60 * 1000;
+const EXIT_ANIMATION_MS = 320;
 
 type StepItem = {
   id: string;
@@ -80,6 +81,7 @@ export function PhaseList({
   const router = useRouter();
   const [activePhaseId, setActivePhaseId] = useState<string | null>(null);
   const [openingStepId, setOpeningStepId] = useState<string | null>(null);
+  const [isExitingToStep, setIsExitingToStep] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   function togglePhase(phaseId: string) {
@@ -131,7 +133,12 @@ export function PhaseList({
   }, [activePhaseId, router]);
 
   return (
-    <div ref={containerRef} className="space-y-4">
+    <div
+      ref={containerRef}
+      className={`space-y-4 transition-all duration-300 ease-out ${
+        isExitingToStep ? "translate-y-2 opacity-0" : "translate-y-0 opacity-100"
+      }`}
+    >
       {phases.map((phase) => (
         <section
           key={phase.id}
@@ -244,6 +251,7 @@ export function PhaseList({
                         onClick={async () => {
                           if (openingStepId) return;
                           setOpeningStepId(step.id);
+                          let redirected = false;
                           try {
                             const response = await fetch(`/api/steps/${step.id}/generate-substeps`, {
                               method: "POST"
@@ -263,11 +271,17 @@ export function PhaseList({
                               await pollGenerationJob(acceptedJobId);
                             }
 
+                            setIsExitingToStep(true);
+                            await new Promise((resolve) => setTimeout(resolve, EXIT_ANIMATION_MS));
+                            redirected = true;
                             router.push(`/course/${courseId}/step/${step.id}`);
                           } catch (error) {
                             console.error(error);
                           } finally {
-                            setOpeningStepId((current) => (current === step.id ? null : current));
+                            if (!redirected) {
+                              setOpeningStepId((current) => (current === step.id ? null : current));
+                              setIsExitingToStep(false);
+                            }
                           }
                         }}
                         className="rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-600 transition-colors duration-200 hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"

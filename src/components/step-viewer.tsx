@@ -19,6 +19,8 @@ import { useStepLearningFlow } from "@/components/step/hooks/use-step-learning-f
 import { labelByBlockType } from "@/components/step/reading-utils";
 import type { StepViewerProps } from "@/components/step/types";
 
+const EXIT_ANIMATION_MS = 320;
+
 export function StepViewer({
   stepId,
   courseId,
@@ -38,7 +40,9 @@ export function StepViewer({
   const [readNodeIds, setReadNodeIds] = useState<Record<string, boolean>>({});
   const [readingFullscreenEnabled, setReadingFullscreenEnabled] = useState(false);
   const [pendingAutoOpenNodeId, setPendingAutoOpenNodeId] = useState<string | null>(null);
+  const [isExitingToContent, setIsExitingToContent] = useState(false);
   const readTimerRef = useRef<number | null>(null);
+  const openNodeTimeoutRef = useRef<number | null>(null);
   const focusMode = useFocusMode();
 
   const {
@@ -184,8 +188,14 @@ export function StepViewer({
 
     const targetNode = nodes.find((node) => node.id === pendingAutoOpenNodeId);
     if (targetNode?.content) {
-      setActiveNodeId(pendingAutoOpenNodeId);
-      setPendingAutoOpenNodeId(null);
+      const targetId = pendingAutoOpenNodeId;
+      setIsExitingToContent(true);
+      openNodeTimeoutRef.current = window.setTimeout(() => {
+        setActiveNodeId(targetId);
+        setPendingAutoOpenNodeId(null);
+        setIsExitingToContent(false);
+        openNodeTimeoutRef.current = null;
+      }, EXIT_ANIMATION_MS);
       return;
     }
 
@@ -193,6 +203,15 @@ export function StepViewer({
       setPendingAutoOpenNodeId(null);
     }
   }, [generatingNodeId, nodes, pendingAutoOpenNodeId, setActiveNodeId]);
+
+  useEffect(() => {
+    return () => {
+      if (openNodeTimeoutRef.current !== null) {
+        clearTimeout(openNodeTimeoutRef.current);
+        openNodeTimeoutRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
@@ -244,6 +263,8 @@ export function StepViewer({
     <div
       className={`space-y-5 transition-all duration-300 ease-out ${
         isMounted ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
+      } ${
+        isExitingToContent ? "pointer-events-none translate-y-2 opacity-0" : ""
       }`}
       onClickCapture={(event) => {
         if (readingNode) return;
@@ -276,13 +297,6 @@ export function StepViewer({
         />
       ) : (
         <section className="space-y-4">
-          {loadingNodes ? (
-            <StepStatusCard
-              className={`${blurClass} bg-white text-muted`}
-              message="Gerando subetapas desta etapa..."
-            />
-          ) : null}
-
           {nodes.map((node) => {
             const isActiveNode = activeNodeId === node.id;
             const shouldCompactCard = isActiveNode && compactedNodeId === node.id && Boolean(node.content);
