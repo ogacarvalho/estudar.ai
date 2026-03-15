@@ -7,13 +7,18 @@ type KokoroSynthesisInput = {
   timeoutMs?: number;
 };
 
-const DEFAULT_ENDPOINT =
-  process.env.NEXT_PUBLIC_KOKORO_TTS_ENDPOINT || "http://127.0.0.1:8880/v1/audio/speech";
-const DEFAULT_VOICE = process.env.NEXT_PUBLIC_KOKORO_TTS_VOICE || "pf_dora";
+const DEFAULT_ENDPOINT = process.env.NEXT_PUBLIC_KOKORO_TTS_ENDPOINT || "/api/tts/synthesize";
+const DEFAULT_VOICE = process.env.NEXT_PUBLIC_KOKORO_TTS_VOICE || "pm_santa";
 const DEFAULT_SPEED = Number(process.env.NEXT_PUBLIC_KOKORO_TTS_SPEED || "0.8");
 
 export async function synthesizeKokoroSpeech(input: KokoroSynthesisInput): Promise<string> {
   const timeoutMs = input.timeoutMs ?? 180000;
+  const endpoint = input.endpoint || DEFAULT_ENDPOINT;
+  const payload = {
+    text: input.text,
+    voice: input.voice || DEFAULT_VOICE,
+    speed: input.speed ?? DEFAULT_SPEED
+  };
   const controller = new AbortController();
   let timedOut = false;
   let parentAbortHandler: (() => void) | null = null;
@@ -34,18 +39,14 @@ export async function synthesizeKokoroSpeech(input: KokoroSynthesisInput): Promi
 
   let response: Response;
   try {
-    console.log(input.text)
-    response = await fetch(input.endpoint || DEFAULT_ENDPOINT, {
+    console.log("[tts:kokoro] request", { endpoint, payload });
+    response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "kokoro",
-        input: input.text,
-        voice: input.voice || DEFAULT_VOICE,
-        speed: input.speed ?? DEFAULT_SPEED
-      }),
+      body: JSON.stringify(payload),
       signal: controller.signal
     });
+    console.log("[tts:kokoro] response", { endpoint, status: response.status, ok: response.ok });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError" && timedOut) {
       throw new Error("Tempo limite ao gerar audio.");

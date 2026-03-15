@@ -41,7 +41,7 @@ export default async function HomePage() {
   }));
 
   return (
-    <div className="relative mx-auto w-full max-w-[1400px] space-y-4 lg:min-h-[calc(100vh-4rem)]">
+    <div className="mx-auto w-full max-w-[1400px] space-y-4 lg:min-h-[calc(100vh-4rem)]">
       <div className="lg:hidden">
         <details className="rounded-2xl border border-zinc-200 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-[0_16px_38px_rgba(15,23,42,0.10)]">
           <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold">Meus cursos</summary>

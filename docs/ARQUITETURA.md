@@ -1,332 +1,307 @@
-# Arquitetura Atual (Monólito Modular)
+# Arquitetura Atual do Sistema (Monolito Modular)
 
-Documento atualizado para o estado atual do repositório.
+Atualizado em: 2026-03-15
 
-## 1. Visão geral
+## Header Comercial do Projeto
 
-O sistema continua monolítico em Next.js (App Router), mas foi refatorado para um estilo **modular monolith pragmático**.
+**Nome de produto (estado atual):** AI Course Generator MVP  
+**Proposta de valor:** transformar um objetivo de estudo livre em uma trilha estruturada, progressiva e acionavel, com conteudo por subetapa gerado sob demanda e suporte multimodal (texto, imagem contextual opcional e TTS).  
+**Problema que resolve:** usuarios travam na curadoria do que estudar, na ordem de aprendizado e na conversao de teoria em execucao pratica.  
+**Entregavel de negocio:** plano de curso + progresso rastreavel + microconteudos orientados por objetivo, reduzindo tempo entre "quero aprender" e "estou executando".  
+**Diferencial atual:** combinacao de sequenciamento pedagogico/mercado, granularidade por subetapa, bloqueio progressivo de fases e pipeline opcional de assets didaticos sem exigir infraestrutura distribuida.  
+**Perfil de uso atual:** operacao local/dev e MVP funcional para validacao rapida de produto.
 
-Objetivo da organização:
-- separar responsabilidades por camada,
-- reduzir acoplamento entre UI/HTTP e regra de negócio,
-- isolar infraestrutura (Prisma e integrações externas),
-- facilitar testes e evolução incremental.
+## 1. Visao Geral
 
-## 2. Fluxo base (request-first)
+O sistema e um **monolito Next.js App Router** com organizacao em **modular monolith**:
 
-Todo fluxo de API segue este caminho:
+- modulo `courses`: criacao, leitura e remocao de cursos;
+- modulo `learning`: subetapas, conteudo de aula, assets de imagem e conclusao de etapa;
+- modulo `shared`: erros, mapeamento HTTP e utilitarios transversais.
 
-1. `Request` entra em `src/app/api/**/route.ts`.
-2. Route handler valida parâmetros básicos (ex.: id) e delega.
-3. Controller em `modules/*/presentation/http/controllers`:
-   - parseia DTO de entrada,
-   - chama use case,
-   - mapeia sucesso/erro para HTTP.
-4. Use case em `modules/*/application/use-cases`:
-   - orquestra regra,
-   - consulta portas de infraestrutura (repository/adapters),
-   - aplica policies de domínio.
-5. Repository/adapters em `modules/*/infrastructure` executam detalhes técnicos (Prisma, IA, etc.).
-6. Resposta volta padronizada (`NextResponse.json`) e erros passam por `mapErrorToHttpResponse`.
+Persistencia em PostgreSQL via Prisma. Integracoes de IA sao feitas por adapters (OpenAI e Ollama para texto; OpenAI Images para imagem). O frontend usa SSR + client components, consumindo APIs internas para mutacoes.
 
-## 3. Árvore de diretórios (com descrição)
+## 2. Decisoes de Arquitetura Vigentes
+
+1. **Monolito modular em vez de microservicos**
+- Escolha intencional para reduzir custo de entrega e complexidade operacional.
+
+2. **Fluxo API com camadas (route -> controller -> use case -> repository/policies)**
+- Regras de negocio nao ficam em route handlers.
+
+3. **Leitura principal via SSR direto no Prisma; mutacoes via API interna**
+- Paginas `app/` consultam banco direto no servidor para renderizar estado inicial.
+- Acoes do usuario no client usam `/api/*`.
+
+4. **Idempotencia por estado persistido no banco**
+- Status de geracao impedem corrida e reentrada em subetapas/conteudo/assets.
+
+5. **Pipeline de imagem desacoplado e opcional**
+- Conteudo textual nao depende de sucesso da imagem para concluir fluxo.
+
+6. **CreateCourse ainda encapsula nucleo legado (`lib/course-generation`)**
+- Ja isolado em use case, mas nao totalmente migrado para portas de repositorio como os demais fluxos.
+
+## 3. Stack e Ambiente
+
+- Next.js `15.2.2` (App Router)
+- React `19`
+- TypeScript `5.8`
+- Prisma `6.5` + PostgreSQL
+- Vitest para testes unitarios
+- Tailwind CSS
+
+Scripts relevantes:
+
+- `npm run dev`
+- `npm run dev:up` (sobe Kokoro + Postgres + migrate + dev)
+- `npm run test`
+- `npm run prisma:migrate`
+
+## 4. Estrutura Logica do Codigo
 
 ```text
 src/
   app/
-    api/
-      courses/
-        route.ts
-          POST /api/courses (criação de curso)
-      courses/[id]/
-        route.ts
-          GET/DELETE /api/courses/:id
-      steps/[id]/generate-substeps/
-        route.ts
-          POST geração de subetapas
-      steps/[id]/complete/
-        route.ts
-          POST conclusão de etapa
-      lesson-nodes/[id]/generate-content/
-        route.ts
-          POST geração de conteúdo da subetapa
-
+    api/...
     page.tsx
-      Home (lista cursos + entrada de novo curso)
     course/[id]/page.tsx
-      Página do curso (fases, progresso, desbloqueio)
     course/[id]/step/[stepId]/page.tsx
-      Página da etapa (subetapas e conteúdo)
-
   modules/
     courses/
       application/
-        ports/
-          course-repository.port.ts
-            Contrato de persistência para cursos
-        use-cases/
-          create-course.use-case.ts
-            Caso de uso de criação
-          get-course.use-case.ts
-            Caso de uso de leitura detalhada
-          delete-course.use-case.ts
-            Caso de uso de remoção
-
       domain/
-        errors/
-          course-error-codes.ts
-            Códigos de erro do domínio courses
-
       infrastructure/
-        persistence/
-          prisma-course.repository.ts
-            Implementação Prisma do repositório de courses
-
       presentation/
-        http/
-          controllers/
-            create-course.controller.ts
-            get-course.controller.ts
-            delete-course.controller.ts
-          dto/
-            create-course.input.ts
-              Parser/validação de payload de criação
-            course-id.input.ts
-              Parser de courseId de rota
-            course.output.ts
-              Mapeadores de saída HTTP
-
     learning/
       application/
-        ports/
-          learning-repository.port.ts
-            Contrato de persistência e controle de geração
-        use-cases/
-          generate-substeps.use-case.ts
-            Gera subetapas com idempotência persistida
-          generate-lesson-content.use-case.ts
-            Gera conteúdo de subetapa com idempotência persistida
-          complete-step.use-case.ts
-            Conclui etapa com validações de negócio
-
       domain/
-        errors/
-          learning-error-codes.ts
-            Códigos de erro do domínio learning
-        policies/
-          progress.policy.ts
-            Cálculo de progresso e ordem desbloqueada
-          phase-unlock.policy.ts
-            Regra de desbloqueio por fase
-
       infrastructure/
-        persistence/
-          prisma-learning.repository.ts
-            Implementação Prisma para fluxos learning
-
       presentation/
-        http/
-          controllers/
-            generate-substeps.controller.ts
-            generate-lesson-content.controller.ts
-            complete-step.controller.ts
-          dto/
-            generate-lesson-content.input.ts
-              Parser/validação de payload de geração
-
+  lib/
+    ai/
+    course-generation/
+    content-generation/
+    tts/
+    db/
   shared/
     infra/
-      prisma/
-        client.ts
-          Export único do client Prisma
     kernel/
-      app-error.ts
-        Tipo de erro de aplicação e códigos
-      http-error-mapper.ts
-        Mapeamento de erro para resposta HTTP
-      result.ts
-        Tipo utilitário Result (ok/error)
     validation/
-      parse-id.ts
-        Validação simples de ids de rota
-
   components/
-    step-viewer.tsx
-      Container visual da etapa (com hooks de fluxo)
-    step/
-      types.ts
-        Tipos de UI da etapa
-      reading-utils.ts
-        Utilitários de leitura
-      hooks/
-        use-step-learning-flow.ts
-          Hook de geração/conclusão da etapa
-        use-reading-mode-tts.ts
-          Hook de modo leitura + TTS
-        use-focus-mode.ts
-          Hook de modo foco
+    ...
+prisma/schema.prisma
+docs/ARQUITETURA.md
 ```
 
-## 4. Camadas e responsabilidades
+## 5. Modelo de Dados (Prisma)
 
-### Presentation (`app/api` + `modules/*/presentation`)
-Entra:
-- HTTP, parsing de request, DTO de entrada/saída, mapeamento de erro.
+Entidades centrais:
 
-Não entra:
-- query Prisma, regra de negócio complexa, decisão de domínio.
+- `Course` -> `Phase[]`
+- `Phase` -> `Step[]`
+- `Step` -> `LessonNode[]`
+- `LessonNode` -> `LessonContent?` e `LessonAsset[]`
 
-### Application (`modules/*/application`)
-Entra:
-- orquestração do caso de uso,
-- chamadas de repositório/adapters,
-- coordenação de policies de domínio,
-- controle de idempotência por status persistido.
+Enums relevantes:
 
-Não entra:
-- código de framework de UI, JSX, detalhes de transporte HTTP.
+- `OrderingMode`: `foundational | market`
+- `CourseScope`: `small | medium | large`
+- `GenerationStatus`: `idle | running | succeeded | failed`
+- `LessonAssetStatus`: `pending | processing | succeeded | failed`
+- `LessonImageKind`: `photo | illustration`
 
-### Domain (`modules/*/domain`)
-Entra:
-- regras puras (progresso/desbloqueio),
-- catálogo de erros sem dependência de framework.
+Campos de controle arquitetural:
 
-Não entra:
-- Prisma, Next.js, fetch externo.
+- `Step.substepsGenerationStatus/Error/At`
+- `LessonNode.contentGenerationStatus/Error/At`
+- `LessonAsset` com chave unica por (`lessonNodeId`, `promptHash`, `model`, `quality`, `width`, `height`) para deduplicacao de pedido.
 
-### Infrastructure (`modules/*/infrastructure`)
-Entra:
-- implementação de persistência (Prisma),
-- detalhes de banco e atualização de status.
+## 6. Fluxos HTTP Implementados
 
-Não entra:
-- regra de negócio de alto nível.
+### 6.1 `POST /api/courses`
 
-## 5. Fluxos principais (começando pela requisição)
+- Route: `src/app/api/courses/route.ts`
+- Controller: `create-course.controller`
+- Use case: `CreateCourseUseCase`
+- Nucleo chamado: `lib/course-generation/create-course`
 
-### 5.0 Roteamento de modelo por scope
+Fluxo funcional:
 
-- `small`:
-  - criacao de curso/trilha: `gpt-4.1-mini`
-  - geracao de subetapas: `gpt-4.1-mini`
-- `medium`:
-  - criacao de curso/trilha: `gpt-4.1-mini`
-  - geracao de subetapas: `gpt-5`
-- `large`:
-  - criacao de curso/trilha: `gpt-5`
-  - geracao de subetapas: `gpt-5`
-- Geracao de conteudo da subetapa permanece em `gpt-4.1-mini`.
+1. valida payload (`prompt`, `scope`, `orderingMode?`, `ai?`);
+2. infere intencao/ordering;
+3. gera plano com IA;
+4. expande/valida fases e etapas;
+5. persiste curso completo (inclui substeps iniciais);
+6. retorna curso criado.
 
-### 5.1 Criar curso
+### 6.2 `GET /api/courses/:id`
 
-1. `POST /api/courses` (`src/app/api/courses/route.ts`)
-2. `createCourseController`
-3. `parseCreateCourseInput` (DTO)
-4. `CreateCourseUseCase.execute`
-5. (legado ainda encapsulado) geração de plano e persistência
-6. `course.output` + `NextResponse` (201)
+- Use case calcula progresso e desbloqueio por fase.
+- Retorna curso enriquecido com `progress` e `phase.isUnlocked`.
 
-### 5.2 Obter curso por id
+### 6.3 `DELETE /api/courses/:id`
 
-1. `GET /api/courses/:id`
-2. parse de id (`parseCourseIdInput`)
-3. `getCourseController`
-4. `GetCourseUseCase.execute`
-5. `PrismaCourseRepository.findById`
-6. policies de progresso/desbloqueio
-7. retorno do curso enriquecido
+- Verifica existencia antes de remover.
+- Delete cascata pelo schema relacional.
 
-### 5.3 Remover curso
+### 6.4 `POST /api/steps/:id/generate-substeps`
 
-1. `DELETE /api/courses/:id`
-2. parse de id
-3. `deleteCourseController`
-4. `DeleteCourseUseCase.execute`
-5. `PrismaCourseRepository.existsById` + `deleteById`
-6. retorno `{ ok: true }`
+- Aplica policy de fase desbloqueada.
+- Se ja existir `lessonNodes`, retorna sem regerar.
+- Garante exclusao mutua por `substepsGenerationStatus=running`.
+- Gera com IA, normaliza para 3..6 itens, faz upsert e marca status final.
 
-### 5.4 Gerar subetapas
+### 6.5 `POST /api/lesson-nodes/:id/generate-content`
 
-1. `POST /api/steps/:id/generate-substeps`
-2. parse de id (`stepId`)
-3. `generateSubstepsController`
-4. `GenerateSubstepsUseCase.execute`
-5. `PrismaLearningRepository.findStepForSubsteps`
-6. policy `isPhaseUnlockedById`
-7. idempotência persistida:
-   - verifica status,
-   - `tryStartSubstepsGeneration`,
-   - gera com provider IA,
-   - persiste subetapas,
-   - marca `succeeded`/`failed`
-8. retorna `lessonNodes`
+- Aplica policy de fase desbloqueada.
+- Se conteudo ja existe, retorna cache persistido e ultimo asset bem-sucedido.
+- Garante exclusao mutua por `contentGenerationStatus=running`.
+- Gera aula estruturada (JSON), valida contrato e persiste `LessonContent`.
+- Normaliza `imagePlan`; se permitido por limites, cria `LessonAsset` pendente.
 
-### 5.5 Gerar conteúdo da subetapa
+### 6.6 `POST /api/lesson-nodes/:id/generate-asset`
 
-1. `POST /api/lesson-nodes/:id/generate-content`
-2. parse de id (`lessonNodeId`) e payload (`parseGenerateLessonContentInput`)
-3. `generateLessonContentController`
-4. `GenerateLessonContentUseCase.execute`
-5. `PrismaLearningRepository.findLessonNodeForContent`
-6. policy `isPhaseUnlockedById`
-7. idempotência persistida:
-   - verifica status,
-   - `tryStartLessonContentGeneration`,
-   - gera conteúdo,
-   - valida lesson,
-   - upsert conteúdo,
-   - marca `succeeded`/`failed`
-8. retorna `content`
+- Seleciona asset pendente/falho por `lessonNodeId` (ou `assetId` explicito).
+- Aplica policy de geracao de imagem.
+- Marca `processing` via update atomico.
+- Chama provider de imagem, faz upload local e marca `succeeded`.
+- Em erro, marca `failed` e retorna `skipped` sem quebrar fluxo de conteudo.
 
-### 5.6 Concluir etapa
+### 6.7 `POST /api/steps/:id/complete`
 
-1. `POST /api/steps/:id/complete`
-2. parse de id
-3. `completeStepController`
-4. `CompleteStepUseCase.execute`
-5. `findStepForCompletion`
-6. valida desbloqueio de fase
-7. valida conteúdo completo das subetapas
-8. `markStepCompleted`
-9. retorna `step` atualizado
+- Revalida fase desbloqueada.
+- Exige todas as subetapas com conteudo.
+- Marca etapa concluida.
 
-## 6. Erros e contratos
+### 6.8 `POST /api/tts/synthesize`
 
-- Erro base: `AppError` (`code`, `statusCode`, `message`, `details`)
-- Mapper HTTP central: `mapErrorToHttpResponse`
-- Códigos de domínio explícitos:
-  - courses: `COURSE_NOT_FOUND`
-  - learning: `STEP_NOT_FOUND`, `LESSON_NODE_NOT_FOUND`, `PHASE_LOCKED`, `SUBSTEPS_GENERATION_IN_PROGRESS`, `CONTENT_GENERATION_IN_PROGRESS`, `STEP_CONTENT_INCOMPLETE`
+- Proxy para endpoint Kokoro (configuravel por env).
+- Retorna audio binario (`Content-Type` do upstream).
 
-## 7. Testes atuais
+## 7. Frontend e Orquestracao de UX
 
-Runner:
-- `vitest` (`npm test`)
+Paginas server-side:
 
-Cobertura atual:
-- domínio: `progress.policy.test.ts`
-- aplicação: `complete-step.use-case.test.ts`
-- apresentação/DTO: `generate-lesson-content.input.test.ts`
+- `src/app/page.tsx`: lista cursos e progresso (SSR Prisma).
+- `src/app/course/[id]/page.tsx`: curso, fases, desbloqueio e barra de progresso.
+- `src/app/course/[id]/step/[stepId]/page.tsx`: etapa, subetapas, conteudo e ultimo asset.
 
-## 8. Banco e idempotência de geração
+Comportamento client importante:
 
-No schema Prisma:
-- `Step.substepsGenerationStatus|Error|At`
-- `LessonNode.contentGenerationStatus|Error|At`
+- `NewCourseInput`: cria curso via API e redireciona.
+- `useStepLearningFlow`:
+  - gera subetapas automaticamente se etapa desbloqueada e vazia;
+  - gera conteudo por subetapa;
+  - dispara geracao de asset opcional;
+  - conclui etapa quando elegivel.
+- `StepViewer` integra leitura, foco e TTS (`useReadingModeTts`).
 
-Finalidade:
-- evitar dupla geração concorrente por recurso,
-- manter estado auditável da geração,
-- reduzir dependência de deduplicação somente em memória.
+Decisao de UX atual:
 
-## 9. Estado atual e próximos passos naturais
+- Falha de imagem e tratada como nao-bloqueante (`optional-image` no console), mantendo continuidade pedagogica.
 
-Estado atual:
-- fluxo crítico de API já está modularizado,
-- regras centrais de progresso/desbloqueio concentradas em policies,
-- controllers e DTOs principais já padronizados.
+## 8. Integracao com IA
 
-Próximos passos naturais:
-1. aumentar cobertura de testes para `generate-substeps` e `generate-lesson-content` (use case + repository fake),
-2. adicionar testes de contrato HTTP para rotas críticas,
-3. evoluir `create-course` para remover o restante de dependência de lógica legada interna.
+Camada de abstracao:
+
+- `AIProvider` define contratos para:
+  - `generateCoursePlan`
+  - `generateStepSubsteps`
+  - `generateStructuredLesson`
+
+Implementacoes:
+
+- `OpenAIProvider`: `POST /v1/responses`
+- `OllamaProvider`: `POST /api/generate`
+
+Roteamento de modelos por escopo (`model-routing.ts`):
+
+- Course plan:
+  - `small|medium` -> `gpt-4.1-mini`
+  - `large` -> `gpt-5`
+- Substeps:
+  - `small` -> `gpt-4.1-mini`
+  - `medium|large` -> `gpt-5`
+- Conteudo estruturado:
+  - default resolvido por `resolveAISelection` (`gpt-4.1-mini`, salvo override).
+
+Observabilidade:
+
+- `AI_DEBUG_LOGS=1` ativa logs detalhados de prompt e resposta tratada.
+
+## 9. Pipeline de Imagens de Aula
+
+Decisoes ativas:
+
+- provider unico de imagem: OpenAI (`gpt-image-1.5` por padrao);
+- formato default `webp`, qualidade `low`;
+- limite por subetapa: `1` imagem;
+- limite por curso: env `LESSON_IMAGE_MAX_PER_COURSE` (default `120`);
+- `photo` pode ser desabilitado por env (`LESSON_IMAGE_ALLOW_PHOTO`).
+
+Persistencia/local storage:
+
+- arquivos em `public/generated-assets`;
+- URL publica local (`/generated-assets/...`);
+- sem object storage externo nesta versao.
+
+## 10. Regras de Dominio
+
+Politicas centrais:
+
+- `progress.policy`:
+  - progresso percentual considera etapa concluida = 1.0;
+  - etapa nao concluida conta fracao pelas subetapas com conteudo.
+- `phase-unlock.policy`:
+  - desbloqueio sequencial por ordem da fase;
+  - fase atual so libera quando anterior esta 100% concluida.
+- `image-generation.policy`:
+  - decide se gera e normaliza kind permitido.
+
+## 11. Erros, Contratos e Validacao
+
+- erro de aplicacao: `AppError` (`code`, `statusCode`, `message`, `details`);
+- mapper unificado HTTP: `mapErrorToHttpResponse`;
+- validacao de ids de rota: `parseResourceId`;
+- validacoes de DTOs em presentation (`parseCreateCourseInput`, `parseGenerateLessonContentInput`).
+
+Codes de dominio relevantes:
+
+- `COURSE_NOT_FOUND`
+- `STEP_NOT_FOUND`
+- `LESSON_NODE_NOT_FOUND`
+- `PHASE_LOCKED`
+- `SUBSTEPS_GENERATION_IN_PROGRESS`
+- `CONTENT_GENERATION_IN_PROGRESS`
+- `LESSON_ASSET_GENERATION_IN_PROGRESS`
+- `STEP_CONTENT_INCOMPLETE`
+
+## 12. Testes Existentes (estado real)
+
+Suite atual cobre principalmente regras puras e use cases criticos:
+
+- `progress.policy.test.ts`
+- `image-generation.policy.test.ts`
+- `complete-step.use-case.test.ts`
+- `generate-lesson-assets.use-case.test.ts`
+- `generate-lesson-content.input.test.ts`
+- testes de mapeadores/hooks e renderizacao de conteudo (`rich-content`, `step-learning-flow.mapper`, `use-node-card-compaction`)
+- `model-routing.test.ts`
+
+## 13. Limites e Debitos Arquiteturais Atuais
+
+1. `CreateCourseUseCase` ainda depende do pacote legado em `lib/course-generation`.
+2. Nao ha fila/worker para geracao de conteudo/asset; processamento e acionado por request do usuario.
+3. Leitura SSR usa Prisma direto fora da camada `modules/*`, coexistindo com arquitetura em camadas das APIs.
+4. Observabilidade ainda baseada em logs; sem tracing/metrica estruturada.
+5. Storage de assets e local (`public/`), adequado para dev/MVP, nao para escala horizontal.
+
+## 14. Proximos Passos Arquiteturais Recomendados
+
+1. Extrair `course-generation` para portas/use cases do modulo `courses` (eliminar zona legada).
+2. Adicionar testes de contrato HTTP para rotas criticas (`generate-substeps`, `generate-content`, `generate-asset`).
+3. Introduzir fila assíncrona opcional para assets de imagem e retry controlado.
+4. Evoluir storage de assets para backend externo (S3-like) quando houver deploy multi-instancia.
+5. Padronizar leituras SSR atraves de query services para diminuir acoplamento de pagina com Prisma.
+
