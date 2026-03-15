@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { LessonNodeViewer } from "@/components/lesson/lesson-node-viewer";
 import {
@@ -33,6 +34,7 @@ export function StepViewer({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
   const [pendingAutoOpenNodeId, setPendingAutoOpenNodeId] = useState<string | null>(null);
   const focusMode = useFocusMode();
 
@@ -89,6 +91,10 @@ export function StepViewer({
   useEffect(() => {
     const frame = requestAnimationFrame(() => setIsMounted(true));
     return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    setPortalReady(true);
   }, []);
 
   useEffect(() => {
@@ -306,88 +312,90 @@ export function StepViewer({
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-      {readingNode?.content ? (
-        <div
-          className={`fixed inset-0 z-50 bg-white transition-opacity duration-200 ${
-            readingVisible ? "opacity-100" : "opacity-0"
-          }`}
-          onClick={(event) => {
-            event.stopPropagation();
-          }}
-        >
-          <div
-            className={`mx-auto h-full max-w-5xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-8 py-10 transition-all duration-200 sm:px-16 ${
-              readingVisible ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
-            }`}
-          >
-            <div className="mb-12 flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              <p>Modo leitura</p>
-              <span aria-hidden="true">·</span>
-              <p>ESC para sair</p>
-              <span aria-hidden="true">·</span>
-              <div className="inline-flex items-center gap-2 text-zinc-500">
-                {ttsState === "loading" ? (
-                  <span
-                    className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-700"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <span>{ttsStatusText}</span>
-              </div>
-            </div>
-
-            <article
-              className="mx-auto max-w-3xl space-y-10 text-[17px] leading-[1.65] text-zinc-800"
-              style={{ fontFamily: '"IBM Plex Sans", sans-serif' }}
+      {portalReady && readingNode?.content
+        ? createPortal(
+            <div
+              className={`fixed inset-0 z-[80] bg-white transition-opacity duration-200 ${
+                readingVisible ? "opacity-100" : "opacity-0"
+              }`}
+              onClick={(event) => {
+                event.stopPropagation();
+              }}
             >
-              <header className="space-y-4">
-                <h2
-                  className={`rounded-lg px-2 py-1 text-3xl font-semibold leading-tight transition-colors duration-200 sm:text-4xl ${
-                    activeReadingSegmentIndex === 0 ? "bg-emerald-100/80" : ""
-                  }`}
-                >
-                  {readingNode.content.title}
-                </h2>
-                <p
-                  className={`rounded-lg px-2 py-1 leading-[1.65] text-zinc-700 transition-colors duration-200 ${
-                    activeReadingSegmentIndex === 1 ? "bg-emerald-100/80" : ""
-                  }`}
-                >
-                  {readingNode.content.objective}
-                </p>
-              </header>
+              <div
+                className={`mx-auto h-full max-w-5xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-8 py-10 transition-all duration-200 sm:px-16 ${
+                  readingVisible ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
+                }`}
+              >
+                <div className="mb-12 flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                  <p>Modo leitura</p>
+                  <span aria-hidden="true">·</span>
+                  <p>ESC para sair</p>
+                  <span aria-hidden="true">·</span>
+                  <div className="inline-flex items-center gap-2 text-zinc-500">
+                    {ttsState === "loading" ? (
+                      <span
+                        className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-700"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <span>{ttsStatusText}</span>
+                  </div>
+                </div>
 
-              <div className="space-y-10">
-                {readingNode.content.blocks.map((block, index) => (
-                  <section
-                    key={`reader-block-${index}`}
-                    className={`space-y-4 rounded-xl px-2 py-2 transition-colors duration-200 ${
-                      activeReadingSegmentIndex === index + 2 ? "bg-emerald-100/70" : ""
-                    }`}
-                  >
-                    <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                      {block.title || labelByBlockType(block.type)}
+                <article
+                  className="mx-auto max-w-3xl space-y-10 text-[17px] leading-[1.65] text-zinc-800"
+                  style={{ fontFamily: '"IBM Plex Sans", sans-serif', zoom: "1.3" }}
+                >
+                  <header className="space-y-4">
+                    <h2
+                      className={`rounded-lg px-2 py-1 text-3xl font-semibold leading-tight transition-colors duration-200 sm:text-4xl ${
+                        activeReadingSegmentIndex === 0 ? "bg-emerald-100/80" : ""
+                      }`}
+                    >
+                      {readingNode.content.title}
+                    </h2>
+                    <p
+                      className={`rounded-lg px-2 py-1 leading-[1.65] text-zinc-700 transition-colors duration-200 ${
+                        activeReadingSegmentIndex === 1 ? "bg-emerald-100/80" : ""
+                      }`}
+                    >
+                      {readingNode.content.objective}
                     </p>
+                  </header>
 
-                    {block.type === "list" ? (
-                      <ul className="list-disc space-y-2 pl-6 leading-[1.65] text-zinc-800">
-                        {block.items.map((item, itemIndex) => (
-                          <li key={`reader-item-${index}-${itemIndex}`}>{item}</li>
-                        ))}
-                      </ul>
-                    ) : block.type === "practice" ? (
-                      <p className="leading-[1.65] text-zinc-800">{block.instruction}</p>
-                    ) : (
-                      <p className="whitespace-pre-wrap leading-[1.65] text-zinc-800">{block.content}</p>
-                    )}
-                  </section>
-                ))}
+                  <div className="space-y-10">
+                    {readingNode.content.blocks.map((block, index) => (
+                      <section
+                        key={`reader-block-${index}`}
+                        className={`space-y-4 rounded-xl px-2 py-2 transition-colors duration-200 ${
+                          activeReadingSegmentIndex === index + 2 ? "bg-emerald-100/70" : ""
+                        }`}
+                      >
+                        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                          {block.title || labelByBlockType(block.type)}
+                        </p>
+
+                        {block.type === "list" ? (
+                          <ul className="list-disc space-y-2 pl-6 leading-[1.65] text-zinc-800">
+                            {block.items.map((item, itemIndex) => (
+                              <li key={`reader-item-${index}-${itemIndex}`}>{item}</li>
+                            ))}
+                          </ul>
+                        ) : block.type === "practice" ? (
+                          <p className="leading-[1.65] text-zinc-800">{block.instruction}</p>
+                        ) : (
+                          <p className="whitespace-pre-wrap leading-[1.65] text-zinc-800">{block.content}</p>
+                        )}
+                      </section>
+                    ))}
+                  </div>
+                </article>
               </div>
-            </article>
-          </div>
-
-        </div>
-      ) : null}
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }
