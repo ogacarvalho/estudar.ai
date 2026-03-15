@@ -81,6 +81,7 @@ make up
 - `OLLAMA_BASE_URL` e opcional (apenas quando `provider=ollama`).
 - `AI_DEBUG_LOGS=1` habilita logs tecnicos de entrada/saida dos providers de IA.
 - `ASYNC_GENERATION_ENABLED=1` ativa enfileiramento para geracao de subetapas e conteudo de aula (retorno `202` com `job`).
+- `CATALOG_MODE_ENABLED=1` troca a home para modo catalogo (listagem + filtros por idioma/nivel/categoria).
 - `ASSET_STORAGE_PROVIDER=s3` ativa upload de novos assets em storage S3-compatible.
 - Para `ASSET_STORAGE_PROVIDER=s3`, configure: `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
 - `S3_STORAGE_VENDOR` define metadado do provider no banco (`r2|supabase|b2`, default `r2`).
@@ -104,6 +105,11 @@ make up
 - `POST /api/steps/:id/complete`
 - `POST /api/generation-jobs` (enfileirar geracao)
 - `GET /api/generation-jobs/:id` (consultar status de job)
+- `GET /api/catalog/courses` (catalogo publicado com filtros e paginacao)
+- `GET /api/catalog/courses/:variantId` (detalhe publicado por variante)
+- `POST /api/catalog/enrollments` (matricula em variante do catalogo)
+- `GET /api/catalog/enrollments` (listar matriculas do usuario)
+- `POST /api/catalog/enrollments/:enrollmentId/progress` (atualizar progresso por licao)
 
 Fluxo de imagem (opcional):
 - `generate-content` retorna `imagePlan` e pode enfileirar `LessonAsset` pendente.
@@ -124,6 +130,7 @@ Exemplo de parametro de IA:
 - Sem Redis, microservicos ou multiagente real.
 - Fila assincrona e workers ja estao ativos via PostgreSQL (`generation_job` + `worker:generation`).
 - Assets legados ainda existem em `public/generated-assets`, com migracao gradual para storage unificado (`asset`) e provider S3-compatible.
+- Endpoints de catalogo/progresso aceitam `x-user-id`; quando ausente, usam fallback `demo-user` para facilitar testes locais.
 
 ## Fluxo de desenvolvimento (GitFlow basico)
 - Guia completo em `docs/GITFLOW.md`.

@@ -62,7 +62,11 @@ Objetivo de negocio:
 - `Fase 3`: **em andamento (parcialmente concluida)**  
   adapter S3-compatible implementado, tabela `asset` ativa, backfill de assets executado (`npm run backfill:assets`), vinculacao `lesson_asset.unified_asset_id` aplicada.  
   Pendente: finalizar cutover de leitura/escrita 100% em `asset/public_url` e runbook operacional de migracao para bucket em ambiente alvo.
-- `Fase 4+`: **nao iniciadas**.
+- `Fase 4`: **iniciada (primeira entrega)**  
+  APIs `GET /api/catalog/courses` e `GET /api/catalog/courses/:variantId`, home em modo catalogo por `CATALOG_MODE_ENABLED=1` e pagina de detalhe `/catalog/[variantId]`.
+- `Fase 5`: **iniciada (backend base)**  
+  APIs de matricula/progresso (`POST/GET /api/catalog/enrollments`, `POST /api/catalog/enrollments/:enrollmentId/progress`) com calculo de `progress_percent` e `last_lesson_id`.
+- `Fase 6+`: **nao iniciadas**.
 
 Proxima fase recomendada: **fechar Fase 3** e iniciar **Fase 4 (catalogo publico)**.
 
