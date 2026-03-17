@@ -13,6 +13,7 @@ KOKORO_HOST="${KOKORO_HOST:-127.0.0.1}"
 KOKORO_PORT="${KOKORO_PORT:-8880}"
 KOKORO_LOG_FILE="${KOKORO_LOG_FILE:-/tmp/ai-course-kokoro.log}"
 WORKER_LOG_FILE="${WORKER_LOG_FILE:-/tmp/ai-course-generation-worker.log}"
+ALLOW_NON_PERSISTENT_DB="${ALLOW_NON_PERSISTENT_DB:-0}"
 
 is_kokoro_up() {
   if ! command -v curl >/dev/null 2>&1; then
@@ -101,8 +102,6 @@ start_generation_worker() {
   echo "Aviso: nao foi possivel confirmar o generation worker em execucao."
 }
 
-start_generation_worker
-
 if docker info >/dev/null 2>&1; then
   USE_SUDO_DOCKER=0
 else
@@ -138,6 +137,13 @@ fi
 if drun ps -a --format '{{.Names}}' | grep -qx "$CONTAINER_NAME"; then
   HOST_PORT="$(drun inspect -f '{{with (index (index .NetworkSettings.Ports "5432/tcp") 0)}}{{.HostPort}}{{end}}' "$CONTAINER_NAME" 2>/dev/null || true)"
   if [ "$HOST_PORT" != "$DB_PORT" ]; then
+    HAS_DATA_MOUNT="$(drun inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}yes{{end}}{{end}}' "$CONTAINER_NAME" 2>/dev/null || true)"
+    if [ "$HAS_DATA_MOUNT" != "yes" ] && [ "$ALLOW_NON_PERSISTENT_DB" != "1" ]; then
+      echo "Erro: container $CONTAINER_NAME esta sem volume persistente em /var/lib/postgresql/data."
+      echo "Para evitar perda de dados, a recriacao automatica foi bloqueada."
+      echo "Defina ALLOW_NON_PERSISTENT_DB=1 apenas se voce aceitar perder esse banco."
+      exit 1
+    fi
     echo "Recriando $CONTAINER_NAME para usar porta $DB_PORT..."
     drun rm -f "$CONTAINER_NAME" >/dev/null
   fi
@@ -146,9 +152,19 @@ fi
 if drun ps -a --format '{{.Names}}' | grep -qx "$CONTAINER_NAME"; then
   HAS_DATA_MOUNT="$(drun inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}yes{{end}}{{end}}' "$CONTAINER_NAME" 2>/dev/null || true)"
   if [ "$HAS_DATA_MOUNT" != "yes" ]; then
-    echo "Aviso: container $CONTAINER_NAME sem volume em /var/lib/postgresql/data."
-    echo "Risco: se esse container for removido, os dados podem ser perdidos."
-    echo "Recomendado: backup imediato com scripts/db-backup.sh e recriacao com volume ($DB_VOLUME_NAME)."
+    if [ "$ALLOW_NON_PERSISTENT_DB" = "1" ]; then
+      echo "Aviso: container $CONTAINER_NAME sem volume em /var/lib/postgresql/data."
+      echo "Modo permisso ativo por ALLOW_NON_PERSISTENT_DB=1 (ha risco de perda de dados)."
+    else
+      echo "Erro: container $CONTAINER_NAME sem volume em /var/lib/postgresql/data."
+      echo "Para proteger seus dados, o script foi interrompido."
+      echo "Passos recomendados:"
+      echo "  1) backup imediato: bash scripts/db-backup.sh"
+      echo "  2) remover container atual: docker rm -f $CONTAINER_NAME"
+      echo "  3) subir novamente com volume: make up"
+      echo "Se quiser ignorar a protecao temporariamente, rode com ALLOW_NON_PERSISTENT_DB=1."
+      exit 1
+    fi
   fi
 
   if [ "$(drun inspect -f '{{.State.Running}}' "$CONTAINER_NAME")" != "true" ]; then
@@ -180,6 +196,8 @@ fi
 
 echo "Rodando Prisma migrate..."
 npm run prisma:migrate -- --name init
+
+start_generation_worker
 
 echo "Subindo aplicacao em modo dev..."
 npm run dev
