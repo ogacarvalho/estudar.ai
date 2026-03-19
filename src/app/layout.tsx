@@ -3,8 +3,8 @@ import { ThemeBackgroundLayer } from "@/components/theme-background-layer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Course Generator MVP",
-  description: "MVP local para geração de cursos com IA"
+  title: "Dara Tecnologia | Cursos",
+  description: "Sistema de cursos gerados por inteligência artificial."
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
