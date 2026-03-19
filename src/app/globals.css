@@ -55,6 +55,15 @@ a {
   }
 }
 
+@keyframes catalogFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .home-hero-form {
   opacity: 0;
   animation: homeFadeLift 700ms ease-out forwards;
@@ -78,6 +87,11 @@ a {
   animation-play-state: paused;
 }
 
+.catalog-page-enter {
+  opacity: 0;
+  animation: catalogFadeIn 320ms ease-out forwards;
+}
+
 .home-seamless-pattern {
   background-color: #f5f6f8;
   background-repeat: repeat, repeat;
@@ -98,7 +112,8 @@ a {
   .home-hero-form,
   .home-hero-controls,
   .home-courses-tab,
-  .home-catalog-carousel-track {
+  .home-catalog-carousel-track,
+  .catalog-page-enter {
     opacity: 1;
     animation: none;
   }

@@ -220,7 +220,7 @@ export default async function CatalogPage({ searchParams }: { searchParams?: Pag
   };
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] space-y-6 px-4 py-6 md:px-6">
+    <main className="catalog-page-enter mx-auto w-full max-w-[1200px] space-y-6 px-4 py-6 md:px-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">Catalogo</p>
@@ -308,19 +308,17 @@ export default async function CatalogPage({ searchParams }: { searchParams?: Pag
       ) : (
         <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {catalog.items.map((course) => (
-            <article key={course.variantId} className="rounded-2xl border border-zinc-200 bg-white p-4">
+            <article key={course.variantId} className="flex h-full flex-col rounded-2xl border border-zinc-200 bg-white p-4">
               <p className="text-xs uppercase tracking-wide text-zinc-500">
                 {course.language.toUpperCase()} • {levelLabel(course.level)}
               </p>
               <h2 className="mt-1 line-clamp-2 text-lg font-semibold text-zinc-900">{course.title}</h2>
               <p className="mt-2 line-clamp-3 text-sm text-zinc-600">{course.description}</p>
-              <p className="mt-3 text-xs text-zinc-500">
-                {course.moduleCount} modulos • {course.lessonCount} licoes
-              </p>
+              <p className="mt-3 text-xs text-zinc-500">{course.moduleCount} modulos</p>
               {course.categories.length ? (
                 <p className="mt-1 text-xs text-zinc-500">Categoria: {course.categories[0].name}</p>
               ) : null}
-              <div className="mt-4">
+              <div className="mt-auto pt-4">
                 <Link
                   href={`/course/${course.variantId}`}
                   className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white"
