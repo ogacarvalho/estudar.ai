@@ -88,7 +88,7 @@ export default async function CatalogPage({ searchParams }: { searchParams?: Pag
       level,
       category,
       page,
-      pageSize: 24
+      pageSize: 15
     }),
     prisma.category.findMany({
       where: {
@@ -311,13 +311,10 @@ export default async function CatalogPage({ searchParams }: { searchParams?: Pag
             <article key={course.variantId} className="flex h-full flex-col rounded-2xl border border-zinc-200 bg-white p-4">
               <p className="text-xs uppercase tracking-wide text-zinc-500">
                 {course.language.toUpperCase()} • {levelLabel(course.level)}
+                {course.categories.length ? ` • ${course.categories[0].name}` : ""}
               </p>
               <h2 className="mt-1 line-clamp-2 text-lg font-semibold text-zinc-900">{course.title}</h2>
               <p className="mt-2 line-clamp-3 text-sm text-zinc-600">{course.description}</p>
-              <p className="mt-3 text-xs text-zinc-500">{course.moduleCount} modulos</p>
-              {course.categories.length ? (
-                <p className="mt-1 text-xs text-zinc-500">Categoria: {course.categories[0].name}</p>
-              ) : null}
               <div className="mt-auto pt-4">
                 <Link
                   href={`/course/${course.variantId}`}
