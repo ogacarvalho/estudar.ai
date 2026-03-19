@@ -5,7 +5,7 @@ export default function CatalogAdminPage() {
   return (
     <main className="mx-auto w-full max-w-[1200px] space-y-5 px-4 py-6 md:px-6">
       <header className="space-y-2">
-        <Link href="/" className="text-sm text-zinc-600 hover:text-zinc-900">
+        <Link href="/catalog" className="text-sm text-zinc-600 hover:text-zinc-900">
           ← Voltar ao catalogo
         </Link>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">Catalog Admin</p>

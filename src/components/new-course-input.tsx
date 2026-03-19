@@ -210,6 +210,10 @@ export function NewCourseInput({ catalogCourses }: { catalogCourses: CatalogPrev
 
   function handleSwitchMode() {
     if (controlsDisabled) return;
+    if (mode === "create") {
+      router.push("/catalog");
+      return;
+    }
     setError(null);
     setIsModeTransitioning(true);
 
@@ -252,7 +256,7 @@ export function NewCourseInput({ catalogCourses }: { catalogCourses: CatalogPrev
             disabled={controlsDisabled}
             className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors duration-200 hover:border-emerald-500 hover:bg-emerald-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {mode === "create" ? "Buscar" : "Criar"}
+            {mode === "create" ? "Buscar no catalogo" : "Criar"}
           </button>
         </header>
 

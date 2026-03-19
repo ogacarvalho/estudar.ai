@@ -51,7 +51,10 @@ export default async function CatalogMePage({ searchParams }: { searchParams?: P
   return (
     <main className="mx-auto w-full max-w-[1100px] space-y-6 px-4 py-6 md:px-6">
       <header className="space-y-2">
-        <Link href={`/?userId=${encodeURIComponent(userId)}`} className="text-sm text-zinc-600 hover:text-zinc-900">
+        <Link
+          href={`/catalog?userId=${encodeURIComponent(userId)}`}
+          className="text-sm text-zinc-600 hover:text-zinc-900"
+        >
           ← Voltar ao catalogo
         </Link>
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">Meus Estudos</p>
@@ -74,8 +77,8 @@ export default async function CatalogMePage({ searchParams }: { searchParams?: P
               0;
 
             const continueHref = enrollment.lastLessonId
-              ? `/catalog/${enrollment.courseVariant.id}#lesson-${enrollment.lastLessonId}`
-              : `/catalog/${enrollment.courseVariant.id}`;
+              ? `/course/${enrollment.courseVariant.id}#lesson-${enrollment.lastLessonId}`
+              : `/course/${enrollment.courseVariant.id}`;
 
             return (
               <article key={enrollment.id} className="rounded-2xl border border-zinc-200 bg-white p-4">
@@ -97,7 +100,7 @@ export default async function CatalogMePage({ searchParams }: { searchParams?: P
                     Continuar
                   </a>
                   <a
-                    href={`/catalog/${enrollment.courseVariant.id}`}
+                    href={`/course/${enrollment.courseVariant.id}`}
                     className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
                   >
                     Abrir curso
