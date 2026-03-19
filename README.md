@@ -66,6 +66,11 @@ make up
 - `OPENAI_API_KEY` e a unica chave obrigatoria para o fluxo default.
 - `OLLAMA_BASE_URL` e opcional (apenas quando `provider=ollama`).
 - `AI_DEBUG_LOGS=1` habilita logs tecnicos de entrada/saida dos providers de IA.
+- Auth simples temporaria:
+  - `SIMPLE_AUTH_ENABLED=1` habilita protecao por login/senha
+  - `SIMPLE_AUTH_USERNAME` usuario
+  - `SIMPLE_AUTH_PASSWORD` senha
+  - `SIMPLE_AUTH_SECRET` segredo usado para assinar a sessao em cookie
 - `ASYNC_GENERATION_ENABLED=1` ativa enfileiramento para geracao de subetapas e conteudo de aula (retorno `202` com `job`).
 - `CATALOG_MODE_ENABLED=1` troca a home para modo catalogo (listagem + filtros por idioma/nivel/categoria).
 - `LEGACY_COURSE_CREATION_ENABLED` controla `POST /api/courses`:

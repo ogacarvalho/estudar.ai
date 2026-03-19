@@ -293,6 +293,14 @@ export function CourseLibrary({ courses }: CourseLibraryProps) {
             />
           </button>
         </div>
+        <form action="/api/auth/logout" method="POST" className="mt-2">
+          <button
+            type="submit"
+            className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
+          >
+            Sair
+          </button>
+        </form>
       </div>
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
