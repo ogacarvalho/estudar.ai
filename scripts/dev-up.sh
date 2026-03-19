@@ -7,19 +7,30 @@ CONTAINER_DB_PORT="5432"
 DB_VOLUME_NAME="${DB_VOLUME_NAME:-ai-course-db-data}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-KOKORO_PROJECT_DIR="${KOKORO_PROJECT_DIR:-$PROJECT_ROOT/../ia}"
-KOKORO_START_SCRIPT="$KOKORO_PROJECT_DIR/start_kokoro.sh"
+KOKORO_PROJECT_DIR="${KOKORO_PROJECT_DIR:-$PROJECT_ROOT/../TTS}"
 KOKORO_HOST="${KOKORO_HOST:-127.0.0.1}"
 KOKORO_PORT="${KOKORO_PORT:-8880}"
+KOKORO_HEALTH_PATH="${KOKORO_HEALTH_PATH:-/health}"
 KOKORO_LOG_FILE="${KOKORO_LOG_FILE:-/tmp/ai-course-kokoro.log}"
 WORKER_LOG_FILE="${WORKER_LOG_FILE:-/tmp/ai-course-generation-worker.log}"
 ALLOW_NON_PERSISTENT_DB="${ALLOW_NON_PERSISTENT_DB:-0}"
+KOKORO_PYTHON_BIN="${KOKORO_PYTHON_BIN:-}"
+
+if [ -z "$KOKORO_PYTHON_BIN" ]; then
+  if [ -x "$KOKORO_PROJECT_DIR/.venv/bin/python" ]; then
+    KOKORO_PYTHON_BIN="$KOKORO_PROJECT_DIR/.venv/bin/python"
+  elif command -v python3 >/dev/null 2>&1; then
+    KOKORO_PYTHON_BIN="$(command -v python3)"
+  else
+    KOKORO_PYTHON_BIN="python"
+  fi
+fi
 
 is_kokoro_up() {
   if ! command -v curl >/dev/null 2>&1; then
     return 1
   fi
-  curl -fsS "http://$KOKORO_HOST:$KOKORO_PORT/openapi.json" >/dev/null 2>&1
+  curl -fsS "http://$KOKORO_HOST:$KOKORO_PORT$KOKORO_HEALTH_PATH" >/dev/null 2>&1
 }
 
 start_kokoro() {
@@ -28,7 +39,7 @@ start_kokoro() {
     return
   fi
 
-  if pgrep -f "$KOKORO_PROJECT_DIR/kokoro/start_server.sh" >/dev/null 2>&1; then
+  if pgrep -f "tts_api.server" >/dev/null 2>&1 || pgrep -f "kokoro-api" >/dev/null 2>&1; then
     echo "Kokoro em inicializacao. Aguardando ficar pronto..."
     for _ in $(seq 1 30); do
       if is_kokoro_up; then
@@ -42,9 +53,9 @@ start_kokoro() {
     exit 1
   fi
 
-  if [ ! -x "$KOKORO_START_SCRIPT" ]; then
-    echo "Erro: script do Kokoro nao encontrado ou sem permissao de execucao em:"
-    echo "  $KOKORO_START_SCRIPT"
+  if [ ! -d "$KOKORO_PROJECT_DIR" ]; then
+    echo "Erro: diretorio do Kokoro nao encontrado:"
+    echo "  $KOKORO_PROJECT_DIR"
     exit 1
   fi
 
@@ -53,10 +64,16 @@ start_kokoro() {
     exit 1
   fi
 
+  if ! command -v "$KOKORO_PYTHON_BIN" >/dev/null 2>&1 && [ ! -x "$KOKORO_PYTHON_BIN" ]; then
+    echo "Erro: Python para iniciar Kokoro nao encontrado:"
+    echo "  $KOKORO_PYTHON_BIN"
+    exit 1
+  fi
+
   echo "Iniciando Kokoro TTS..."
   (
     cd "$KOKORO_PROJECT_DIR"
-    nohup bash "$KOKORO_START_SCRIPT" >"$KOKORO_LOG_FILE" 2>&1 &
+    nohup "$KOKORO_PYTHON_BIN" -m tts_api.server >"$KOKORO_LOG_FILE" 2>&1 &
   )
 
   echo "Aguardando Kokoro ficar pronto..."
