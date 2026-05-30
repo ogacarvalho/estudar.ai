@@ -98,6 +98,20 @@ function buildImagePrompt(input: { prompt: string; kind: ImageGenerationInput["k
     ].join("\n");
   }
 
+    // return [
+    //   "Goal: generate a realistic and detailed PHOTO.",
+    //   `Subject: ${base}`,
+    //   "Mandatory rules (no exceptions):",
+    //   "- Do not add any text, words, or labels inside the image.",
+    //   "- Maintain high visual fidelity with rich detail.",
+    //   "- Emphasize texture, depth, and natural lighting.",
+    //   "- Keep composition clean and avoid generic-looking results.",
+    //   ...(technical
+    //     ? ["- Use close-up framing on the main technical object."]
+    //     : []),
+    //   "- Do not use cartoon or drawing styles."
+    // ].join("\n");
+
   return [
     "Goal: generate an educational image.",
     `Subject: ${base}`,

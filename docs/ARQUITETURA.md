@@ -240,7 +240,7 @@ Observabilidade:
 
 Decisoes ativas:
 
-- provider unico de imagem: OpenAI (`gpt-image-1.5` por padrao);
+- provider unico de imagem: OpenAI (`gpt-image-2` por padrao);
 - formato default `webp`, qualidade `low`;
 - limite por subetapa: `1` imagem;
 - limite por curso: env `LESSON_IMAGE_MAX_PER_COURSE` (default `120`);

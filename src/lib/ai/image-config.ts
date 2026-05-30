@@ -19,7 +19,7 @@ export type ImageGenerationConfig = {
 };
 
 export const DEFAULT_IMAGE_KIND: Exclude<LessonImageKind, "none"> = "illustration";
-const DEFAULT_IMAGE_MODEL = "gpt-image-1.5";
+const DEFAULT_IMAGE_MODEL = "gpt-image-2";
 const DEFAULT_IMAGE_QUALITY: ImageQuality = "low";
 const DEFAULT_IMAGE_SIZE: ImageSize = "auto";
 const DEFAULT_IMAGE_OUTPUT_FORMAT: ImageOutputFormat = "webp";

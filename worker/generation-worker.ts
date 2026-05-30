@@ -129,7 +129,7 @@ async function enqueueCoverJob(input: { lessonNodeId: string }): Promise<void> {
         stage: "cover",
         status: "pending",
         provider: "openai",
-        model: "gpt-image-1",
+        model: "gpt-image-2",
         maxAttempts: 5,
         priority: 0,
         idempotencyKey
