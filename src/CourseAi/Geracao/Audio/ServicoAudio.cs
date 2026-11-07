@@ -7,6 +7,35 @@ using Npgsql;
 
 namespace CourseAi.Geracao.Audio;
 
+/// <summary>Início (em segundos) de um bloco dentro do áudio da aula. Bloco -1 é o título.</summary>
+public sealed record MarcaAudio(double Inicio, int Bloco);
+
+/// <summary>Duração de um WAV PCM pelo cabeçalho (o Kokoro pode mandar o tamanho do "data" zerado, então usa o tamanho real).</summary>
+public static class DuracaoWav
+{
+    public static double Segundos(byte[] wav)
+    {
+        if (wav.Length < 44 || wav[0] != 'R' || wav[1] != 'I' || wav[2] != 'F' || wav[3] != 'F') return 0;
+        var bytesPorSegundo = 0;
+        var posicao = 12;
+        while (posicao + 8 <= wav.Length)
+        {
+            var id = System.Text.Encoding.ASCII.GetString(wav, posicao, 4);
+            var tamanho = BitConverter.ToInt32(wav, posicao + 4);
+            if (id == "fmt ") bytesPorSegundo = BitConverter.ToInt32(wav, posicao + 16);
+            if (id == "data")
+            {
+                var dados = wav.Length - (posicao + 8);
+                if (tamanho > 0 && tamanho <= dados) dados = tamanho;
+                return bytesPorSegundo > 0 ? (double)dados / bytesPorSegundo : 0;
+            }
+            if (tamanho < 0) break;
+            posicao += 8 + tamanho + (tamanho % 2);
+        }
+        return 0;
+    }
+}
+
 /// <summary>Áudio das aulas (Kokoro → WAV por trecho → Opus) e audiolivro (junção das aulas).</summary>
 public sealed class ServicoAudio(
     NpgsqlDataSource dataSource, ClienteKokoro kokoro, Ffmpeg ffmpeg, RepositorioArquivos arquivos, ILogger<ServicoAudio> logger)
@@ -31,18 +60,25 @@ public sealed class ServicoAudio(
             throw new InvalidOperationException("A aula ainda não tem conteúdo para narrar.");
 
         using var documento = JsonDocument.Parse(aula.Conteudo);
-        var trechos = Narracao.Trechos(aula.Titulo, documento.RootElement);
+        var trechos = Narracao.TrechosPorBloco(aula.Titulo, documento.RootElement);
 
         var pasta = Directory.CreateTempSubdirectory("courseai-audio-");
         try
         {
             // Um WAV por trecho: o Kokoro lida melhor com textos curtos e uma falha não perde a aula inteira.
+            // Guarda em que segundo começa cada bloco: o front desfoca o resto enquanto o bloco é lido.
             var wavs = new List<string>();
+            var marcas = new List<MarcaAudio>();
+            var tempo = 0d;
             for (var i = 0; i < trechos.Count; i++)
             {
                 var wav = Path.Combine(pasta.FullName, $"{i:D4}.wav");
-                await File.WriteAllBytesAsync(wav, await kokoro.Sintetizar(trechos[i], ct), ct);
+                var bytes = await kokoro.Sintetizar(trechos[i].Texto, ct);
+                await File.WriteAllBytesAsync(wav, bytes, ct);
                 wavs.Add(wav);
+                if (marcas.Count == 0 || marcas[^1].Bloco != trechos[i].Bloco)
+                    marcas.Add(new MarcaAudio(Math.Round(tempo, 2), trechos[i].Bloco));
+                tempo += DuracaoWav.Segundos(bytes);
             }
 
             var saida = Path.Combine(pasta.FullName, "aula.ogg");
@@ -56,8 +92,8 @@ public sealed class ServicoAudio(
                 await arquivos.SalvarConteudo(arquivoId, TiposArquivo.AudioAula, "ogg", "audio/ogg", conteudo, "kokoro", ct: ct);
 
             await using (var conexao = await dataSource.OpenConnectionAsync(ct))
-                await conexao.ExecuteAsync("UPDATE courseai.aula SET audio_arquivo_id = @ArquivoId WHERE id = @AulaId",
-                    new { ArquivoId = arquivoId, AulaId = aulaId });
+                await conexao.ExecuteAsync("UPDATE courseai.aula SET audio_arquivo_id = @ArquivoId, audio_marcas = @Marcas::jsonb WHERE id = @AulaId",
+                    new { ArquivoId = arquivoId, AulaId = aulaId, Marcas = JsonSerializer.Serialize(marcas, JsonSerializerOptions.Web) });
 
             logger.LogInformation("Áudio da aula {Aula}: {Trechos} trechos", aulaId, trechos.Count);
             return arquivoId;

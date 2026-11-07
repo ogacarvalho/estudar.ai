@@ -175,7 +175,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
         await using var transacao = await conexao.BeginTransactionAsync(ct);
 
         await conexao.ExecuteAsync("""
-            UPDATE courseai.aula a SET status = 'pendente', conteudo_json = NULL, audio_arquivo_id = NULL, erro = NULL,
+            UPDATE courseai.aula a SET status = 'pendente', conteudo_json = NULL, audio_arquivo_id = NULL, audio_marcas = NULL, erro = NULL,
                    gerada_em = NULL, versao_conteudo = versao_conteudo + 1
             FROM courseai.modulo m WHERE m.id = a.modulo_id AND m.curso_id = @CursoId
             """, new { CursoId = cursoId }, transacao);

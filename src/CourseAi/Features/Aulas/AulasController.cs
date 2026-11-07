@@ -13,7 +13,7 @@ public sealed record AulaVizinha(Guid Id, string Titulo);
 public sealed record AulaResponse(
     Guid Id, string Titulo, string? Objetivo, string Status, JsonElement? Conteudo, int MinutosEstimados, bool Concluida,
     Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo,
-    AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual, string? AudioUrl, bool ImagensPendentes, string? Erro);
+    AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual, string? AudioUrl, JsonElement? AudioMarcas, bool ImagensPendentes, string? Erro);
 
 [ApiController]
 [Route("api/aulas")]
@@ -21,7 +21,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
 {
     private sealed record LinhaAula(
         Guid Id, string Titulo, string Status, string? Conteudo, int MinutosEstimados, int VersaoConteudo,
-        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId, string? Objetivo, string? Erro);
+        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId, string? Objetivo, string? Erro, string? AudioMarcas);
 
     private sealed record LinhaOrdem(Guid Id, string Titulo, Guid ModuloId, string Status, int VersaoConteudo, bool Concluida);
 
@@ -74,7 +74,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
             aula.CursoId, aula.CursoTitulo, aula.ModuloOrdem, aula.ModuloTitulo,
             anterior is null ? null : new AulaVizinha(anterior.Id, anterior.Titulo),
             proxima is null ? null : new AulaVizinha(proxima.Id, proxima.Titulo),
-            percentual, audioUrl, imagensPendentes, falhou ? "Não foi possível escrever esta aula agora." : null));
+            percentual, audioUrl, audioUrl is null ? null : Marcas(aula.AudioMarcas), imagensPendentes, falhou ? "Não foi possível escrever esta aula agora." : null));
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
         await using var conexao = await dataSource.OpenConnectionAsync(ct);
         if (aula.AudioArquivoId is { } audioId
             && await conexao.ExecuteScalarAsync<string>("SELECT status FROM courseai.arquivo WHERE id = @audioId", new { audioId }) == "pronto")
-            return Ok(new { status = "pronto", url = $"/api/arquivos/{audioId}" });
+            return Ok(new { status = "pronto", url = $"/api/arquivos/{audioId}", marcas = Marcas(aula.AudioMarcas) });
 
         var chave = FilaJobs.ChaveAudioAula(id, aula.VersaoConteudo);
         var job = await conexao.QuerySingleOrDefaultAsync<(string Status, string? Erro)?>(
@@ -103,6 +103,8 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
         await FilaJobs.Enfileirar(conexao, TiposJob.GerarAudioAula, id, chave, Prioridades.Usuario, maxTentativas: 2);
         return Ok(new { status = "gerando" });
     }
+
+    private static JsonElement? Marcas(string? json) => json is null ? null : JsonDocument.Parse(json).RootElement.Clone();
 
     /// <summary>Troca o id do arquivo de cada bloco "imagem" pela URL, quando a imagem já estiver pronta.</summary>
     private static async Task<(JsonElement? Conteudo, bool Pendentes)> ResolverImagens(NpgsqlConnection conexao, string conteudoJson)
@@ -177,7 +179,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
             aula = await conexao.QuerySingleOrDefaultAsync<LinhaAula>("""
                 SELECT a.id, a.titulo, a.status, a.conteudo_json::text AS conteudo, a.minutos_estimados, a.versao_conteudo,
                        c.id AS curso_id, c.titulo AS curso_titulo, m.ordem AS modulo_ordem, m.titulo AS modulo_titulo,
-                       a.audio_arquivo_id, a.plano_json->>'objetivo' AS objetivo, a.erro
+                       a.audio_arquivo_id, a.plano_json->>'objetivo' AS objetivo, a.erro, a.audio_marcas::text AS audio_marcas
                 FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id JOIN courseai.curso c ON c.id = m.curso_id
                 WHERE a.id = @AulaId
                 """, new { AulaId = aulaId });

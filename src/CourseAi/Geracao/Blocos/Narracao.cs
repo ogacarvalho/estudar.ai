@@ -9,12 +9,20 @@ namespace CourseAi.Geracao.Blocos;
 /// </summary>
 public static partial class Narracao
 {
-    public static IReadOnlyList<string> Trechos(string titulo, JsonElement conteudo)
+    public static IReadOnlyList<string> Trechos(string titulo, JsonElement conteudo) =>
+        TrechosPorBloco(titulo, conteudo).Select(t => t.Texto).ToList();
+
+    /// <summary>Trechos com o índice do bloco de origem (-1 = título), para sincronizar o destaque com o áudio.</summary>
+    public static IReadOnlyList<(string Texto, int Bloco)> TrechosPorBloco(string titulo, JsonElement conteudo)
     {
-        var trechos = new List<string> { titulo };
+        var trechos = new List<(string, int)> { (titulo, -1) };
+        var indice = 0;
         foreach (var b in conteudo.GetProperty("blocos").EnumerateArray())
-            trechos.AddRange(DoBloco(b));
-        return trechos.Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
+        {
+            var atual = indice++;
+            trechos.AddRange(DoBloco(b).Select(t => (t, atual)));
+        }
+        return trechos.Where(t => !string.IsNullOrWhiteSpace(t.Item1)).ToList();
     }
 
     private static IEnumerable<string> DoBloco(JsonElement b)
