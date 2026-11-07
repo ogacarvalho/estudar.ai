@@ -1,63 +1,74 @@
 @for (bloco of blocos(); track $index) {
-  <section class="bloco bloco-{{ bloco.tipo }}">
-    @switch (bloco.tipo) {
-      @case ('texto') {
-        <app-markdown [texto]="bloco.markdown" />
-      }
+  @switch (bloco.tipo) {
+    @case ('texto') {
+      <section class="bloco"><app-markdown [texto]="bloco.markdown" /></section>
+    }
 
-      @case ('passo_a_passo') {
-        @if (bloco.titulo) { <h3>{{ bloco.titulo }}</h3> }
+    @case ('passo_a_passo') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">{{ bloco.titulo || 'Passo a passo' }}</h4>
         <ol class="passos">
           @for (passo of bloco.passos; track $index) {
             <li>
               <strong>{{ passo.titulo }}</strong>
               <app-markdown [texto]="passo.descricao" />
-              @if (passo.dica) { <p class="nota">💡 {{ passo.dica }}</p> }
+              @if (passo.dica) { <p class="nota">Dica: {{ passo.dica }}</p> }
             </li>
           }
         </ol>
-      }
+      </section>
+    }
 
-      @case ('lista_materiais') {
-        <h3>{{ bloco.titulo }}</h3>
+    @case ('lista_materiais') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">{{ bloco.titulo }}</h4>
         <ul class="materiais">
           @for (item of bloco.itens; track $index) {
             <li>
-              <span>{{ item.nome }}</span>
+              <span>{{ item.nome }}@if (item.observacao) { <span class="nota"> — {{ item.observacao }}</span> }</span>
               @if (item.quantidade) { <span class="quantidade">{{ item.quantidade }}</span> }
-              @if (item.observacao) { <span class="nota">{{ item.observacao }}</span> }
             </li>
           }
         </ul>
-      }
+      </section>
+    }
 
-      @case ('codigo') {
-        <div class="codigo">
-          <div class="codigo-cabecalho">{{ bloco.linguagem }}</div>
-          <pre><code>{{ bloco.codigo }}</code></pre>
-        </div>
-        <app-markdown [texto]="bloco.explicacao" />
-      }
+    @case ('codigo') {
+      <section class="bloco bloco-exemplo">
+        <h4 class="titulo-bloco">Código <span class="nota">{{ bloco.linguagem }}</span></h4>
+        <pre class="codigo"><code>{{ bloco.codigo }}</code></pre>
+        <app-markdown class="texto-exemplo" [texto]="bloco.explicacao" />
+      </section>
+    }
 
-      @case ('formula') {
+    @case ('formula') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Fórmula</h4>
         <app-formula [latex]="bloco.latex" />
         <app-markdown [texto]="bloco.explicacao" />
-      }
+      </section>
+    }
 
-      @case ('exemplo_resolvido') {
-        <p><strong>Exemplo.</strong> {{ bloco.enunciado }}</p>
-        <ol class="passos-simples">
+    @case ('exemplo_resolvido') {
+      <section class="bloco bloco-exemplo">
+        <h4 class="titulo-bloco">Exemplo resolvido</h4>
+        <p class="texto-exemplo">{{ bloco.enunciado }}</p>
+        <ol class="passos-simples texto-exemplo">
           @for (passo of bloco.passos; track $index) { <li><app-markdown [texto]="passo" /></li> }
         </ol>
-        <p class="resposta"><strong>Resposta:</strong> {{ bloco.resposta }}</p>
-      }
+        <p class="texto-exemplo"><strong>Resposta:</strong> {{ bloco.resposta }}</p>
+      </section>
+    }
 
-      @case ('exercicio') {
+    @case ('exercicio') {
+      <section class="bloco bloco-pratica">
         <app-exercicio [bloco]="bloco" />
-      }
+      </section>
+    }
 
-      @case ('tabela') {
-        @if (bloco.titulo) { <h3>{{ bloco.titulo }}</h3> }
+    @case ('tabela') {
+      <section class="bloco">
+        @if (bloco.titulo) { <h4 class="titulo-bloco">{{ bloco.titulo }}</h4> }
         <div class="tabela-rolagem">
           <table>
             <thead><tr>@for (coluna of bloco.colunas; track $index) { <th>{{ coluna }}</th> }</tr></thead>
@@ -68,10 +79,12 @@
             </tbody>
           </table>
         </div>
-      }
+      </section>
+    }
 
-      @case ('atalhos') {
-        <h3>Atalhos</h3>
+    @case ('atalhos') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Atalhos</h4>
         <div class="tabela-rolagem">
           <table>
             <thead><tr><th>Ação</th><th>Windows</th><th>Mac</th></tr></thead>
@@ -82,21 +95,26 @@
             </tbody>
           </table>
         </div>
-      }
+      </section>
+    }
 
-      @case ('vocabulario') {
-        <h3>Vocabulário</h3>
+    @case ('vocabulario') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Vocabulário</h4>
         <dl class="vocabulario">
           @for (item of bloco.itens; track $index) {
             <div>
               <dt>{{ item.termo }}</dt>
-              <dd>{{ item.traducao }}@if (item.exemplo) { <span class="nota"> · {{ item.exemplo }}</span> }</dd>
+              <dd>{{ item.traducao }}@if (item.exemplo) { <span class="nota"> • {{ item.exemplo }}</span> }</dd>
             </div>
           }
         </dl>
-      }
+      </section>
+    }
 
-      @case ('dialogo') {
+    @case ('dialogo') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Diálogo</h4>
         <div class="dialogo">
           @for (fala of bloco.falas; track $index) {
             <p><strong>{{ fala.personagem }}:</strong> {{ fala.texto }}
@@ -104,50 +122,57 @@
             </p>
           }
         </div>
-      }
+      </section>
+    }
 
-      @case ('dica') {
-        <div class="destaque dica"><strong>Dica</strong><app-markdown [texto]="bloco.texto" /></div>
-      }
+    @case ('dica') {
+      <section class="bloco bloco-dica">
+        <h4 class="titulo-bloco">Dica</h4>
+        <app-markdown [texto]="bloco.texto" />
+      </section>
+    }
 
-      @case ('alerta') {
-        <div class="destaque alerta" [class.seguranca]="bloco.nivel === 'seguranca'">
-          <strong>{{ bloco.nivel === 'seguranca' ? 'Segurança' : 'Atenção' }}</strong>
-          <app-markdown [texto]="bloco.texto" />
-        </div>
-      }
+    @case ('alerta') {
+      <section class="bloco" [class.bloco-alerta]="bloco.nivel === 'seguranca'" [class.bloco-atencao]="bloco.nivel !== 'seguranca'">
+        <h4 class="titulo-bloco">{{ bloco.nivel === 'seguranca' ? 'Segurança' : 'Atenção' }}</h4>
+        <app-markdown [texto]="bloco.texto" />
+      </section>
+    }
 
-      @case ('diagrama') {
+    @case ('diagrama') {
+      <section class="bloco bloco-midia">
         <figure>
           <app-diagrama [codigo]="bloco.mermaid" />
           <figcaption>{{ bloco.legenda }}</figcaption>
         </figure>
-      }
+      </section>
+    }
 
-      @case ('imagem') {
-        <!-- Sem arquivo ainda (a geração de imagens é uma fase futura): o bloco fica oculto. -->
-        @if (bloco.url) {
-          <figure>
-            <img class="surgir" [src]="bloco.url" [alt]="bloco.alt" loading="lazy" />
-            <figcaption>{{ bloco.legenda }}</figcaption>
-          </figure>
-        }
-      }
-
-      @case ('resumo') {
-        <div class="resumo">
-          <h3>Resumo</h3>
-          <ul>@for (ponto of bloco.pontos; track $index) { <li>{{ ponto }}</li> }</ul>
-        </div>
-      }
-
-      @case ('checklist') {
-        <ul class="checklist">
-          @for (item of bloco.itens; track $index) {
-            <li><label><input type="checkbox" /> {{ item }}</label></li>
-          }
-        </ul>
+    @case ('imagem') {
+      <!-- Sem arquivo ainda, o bloco não aparece; ele entra quando a imagem fica pronta. -->
+      @if (bloco.url) {
+        <section class="bloco bloco-midia">
+          <app-imagem-aula [url]="bloco.url" [alt]="bloco.alt" [legenda]="bloco.legenda" />
+        </section>
       }
     }
-  </section>
+
+    @case ('resumo') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Resumo</h4>
+        <ul class="lista">@for (ponto of bloco.pontos; track $index) { <li>{{ ponto }}</li> }</ul>
+      </section>
+    }
+
+    @case ('checklist') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Checklist</h4>
+        <ul class="checklist">
+          @for (item of bloco.itens; track $index) {
+            <li><label><input type="checkbox" /> <span>{{ item }}</span></label></li>
+          }
+        </ul>
+      </section>
+    }
+  }
 }

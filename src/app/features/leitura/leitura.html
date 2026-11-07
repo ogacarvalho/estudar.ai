@@ -1,33 +1,44 @@
-<div class="leitura">
-  <nav class="controles" [class.oculto]="!controlesVisiveis()">
-    <button class="botao botao-texto" type="button" (click)="sair()">✕ Sair</button>
-    <div class="direita">
-      @if (estado.aula()?.status === 'pronta') {
-        <button class="botao botao-texto" type="button" (click)="alternarVelocidade()">{{ player.velocidade() }}×</button>
-        <button class="botao botao-secundario" type="button" (click)="ouvir()">{{ player.rotulo() }}</button>
+<div class="tela-leitura" [class.visivel]="visivel()">
+  <div class="coluna">
+    <nav class="dicas">
+      <button type="button" (click)="sair()">Modo leitura</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" (click)="sair()">Esc para sair</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" (click)="alternarTelaCheia()">{{ telaCheia() ? 'Tela cheia ativa' : 'Tela cheia opcional (F)' }}</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="audio" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()">
+        @if (player.estado() === 'preparando') { <span class="carregando"></span> }
+        {{ textoAudio() }}
+      </button>
+      @if (player.estado() !== 'parado') {
+        <span aria-hidden="true">·</span>
+        <button type="button" (click)="alternarVelocidade()">Velocidade {{ player.velocidade() }}×</button>
       }
-    </div>
-  </nav>
+    </nav>
 
-  <article class="texto">
-    @if (estado.aula(); as aula) {
-      <p class="modulo">Módulo {{ aula.moduloOrdem }} · {{ aula.moduloTitulo }}</p>
-      <h1>{{ aula.titulo }}</h1>
+    <article class="texto">
+      @if (estado.aula(); as aula) {
+        <header class="cabecalho">
+          <h1>{{ aula.titulo }}</h1>
+          @if (aula.objetivo) { <p class="objetivo">{{ aula.objetivo }}</p> }
+        </header>
 
-      @if (aula.status === 'pronta') {
-        <app-blocos class="surgir" [blocos]="aula.conteudo!.blocos" [leitura]="true" />
+        @if (aula.status === 'pronta') {
+          <app-blocos [blocos]="aula.conteudo!.blocos" [leitura]="true" />
 
-        @if (aula.proxima; as proxima) {
-          <a class="proxima" [routerLink]="['/curso', aula.cursoId, 'aula', proxima.id, 'leitura']">
-            <span class="texto-suave">Próxima aula</span>
-            <strong>{{ proxima.titulo }} →</strong>
-          </a>
+          @if (aula.proxima; as proxima) {
+            <a class="proxima" [routerLink]="['/curso', aula.cursoId, 'aula', proxima.id, 'leitura']">
+              <span>Próxima aula</span>
+              <strong>{{ proxima.titulo }} →</strong>
+            </a>
+          }
+        } @else {
+          <p class="objetivo">Escrevendo esta aula...</p>
         }
-      } @else {
-        <p class="texto-suave">Escrevendo esta aula…</p>
+      } @else if (estado.erro(); as mensagem) {
+        <p class="erro">{{ mensagem }}</p>
       }
-    } @else if (estado.erro(); as mensagem) {
-      <p class="erro">{{ mensagem }}</p>
-    }
-  </article>
+    </article>
+  </div>
 </div>

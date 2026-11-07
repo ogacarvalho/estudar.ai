@@ -1,10 +1,9 @@
-import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CursosApi, formatarDuracao } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { Acao, CursoDetalhe, Derivados, EstadoCertificado } from '../../core/api/modelos';
-import { BarraProgresso } from '../../shared/ui/barra-progresso';
 import { Modal } from '../../shared/ui/modal';
 
 interface ConfigAcao {
@@ -59,7 +58,7 @@ const STATUS_EM_ANDAMENTO = new Set(['gerando_roteiro', 'completando']);
 
 @Component({
   selector: 'app-curso',
-  imports: [RouterLink, FormsModule, BarraProgresso, Modal],
+  imports: [RouterLink, FormsModule, Modal],
   templateUrl: './curso.html',
   styleUrl: './curso.css',
 })
@@ -85,6 +84,15 @@ export class Curso {
   readonly erroCertificado = signal<string | null>(null);
   private temporizadorExtras: ReturnType<typeof setTimeout> | undefined;
 
+  /** Módulo expandido: os demais elementos da página ficam desfocados (modo foco do original). */
+  readonly moduloAberto = signal<string | null>(null);
+  /** Percentual exibido: começa em 0 e anima até o valor real, como a barra do original. */
+  readonly percentualAnimado = signal(0);
+  private animacaoProgresso: ReturnType<typeof setTimeout> | undefined;
+
+  readonly aulasConcluidas = computed(() =>
+    (this.curso()?.modulos ?? []).reduce((total, m) => total + m.aulas.filter((a) => a.concluida).length, 0));
+
   readonly acoesMenu = computed(() => (this.curso()?.acoes ?? []).filter((a) => ACOES_MENU.has(a)));
   readonly podeBaixar = computed(() => this.curso()?.acoes.includes('baixar_pdf') ?? false);
   readonly percentual = computed(() => this.curso()?.inscricao?.percentual ?? 0);
@@ -101,10 +109,26 @@ export class Curso {
 
   constructor() {
     effect(() => void this.carregar(this.id()));
+    effect(() => {
+      const alvo = this.percentual();
+      clearTimeout(this.animacaoProgresso);
+      this.animacaoProgresso = setTimeout(() => this.percentualAnimado.set(alvo), 500);
+    });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.temporizador);
       clearTimeout(this.temporizadorExtras);
+      clearTimeout(this.animacaoProgresso);
     });
+  }
+
+  alternarModulo(id: string): void {
+    this.moduloAberto.update((atual) => (atual === id ? null : id));
+    this.menuAberto.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  fecharModulo(): void {
+    if (!this.confirmando() && !this.pedindoNome()) this.moduloAberto.set(null);
   }
 
   async carregar(id: string): Promise<void> {

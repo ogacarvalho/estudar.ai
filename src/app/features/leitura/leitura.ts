@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CursosApi } from '../../core/api/cursos.api';
 import { Blocos } from '../../shared/blocos/blocos';
@@ -7,7 +7,10 @@ import { EstadoAula } from '../aula/estado-aula';
 
 const VELOCIDADES = [0.8, 1, 1.25, 1.5];
 
-/** Modo leitura: tela cheia, sem distrações, texto grande. Controles somem quando o usuário para de mexer. */
+/**
+ * Modo leitura (leitor do original): tela branca sem distrações, texto ampliado.
+ * Atalhos: Espaço ouve/pausa, F alterna tela cheia, Esc sai.
+ */
 @Component({
   selector: 'app-leitura',
   imports: [RouterLink, Blocos],
@@ -17,49 +20,67 @@ const VELOCIDADES = [0.8, 1, 1.25, 1.5];
 export class Leitura {
   private readonly router = inject(Router);
   protected readonly player = inject(PlayerAula);
-  private ocultarControles: ReturnType<typeof setTimeout> | undefined;
 
   readonly id = input.required<string>();
   readonly aulaId = input.required<string>();
 
   readonly estado = new EstadoAula(inject(CursosApi));
-  readonly controlesVisiveis = signal(true);
+  readonly telaCheia = signal(false);
+  readonly visivel = signal(false);
+
+  readonly textoAudio = computed(() => ({
+    parado: 'Pressione espaço para ouvir',
+    preparando: 'Preparando áudio...',
+    tocando: 'Ouvindo (espaço pausa)',
+    pausado: 'Pausado (espaço continua)',
+  })[this.player.estado()]);
 
   constructor() {
     effect(() => {
       this.player.parar();
       void this.estado.carregar(this.aulaId());
-      window.scrollTo({ top: 0 });
     });
-    this.mostrarControles();
+    requestAnimationFrame(() => this.visivel.set(true));
+
+    const aoMudarTelaCheia = () => this.telaCheia.set(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', aoMudarTelaCheia);
     inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('fullscreenchange', aoMudarTelaCheia);
       this.estado.destruir();
       this.player.parar();
-      clearTimeout(this.ocultarControles);
+      if (document.fullscreenElement) void document.exitFullscreen();
     });
   }
 
-  @HostListener('document:mousemove')
-  @HostListener('document:touchstart')
-  @HostListener('document:keydown')
-  mostrarControles(): void {
-    this.controlesVisiveis.set(true);
-    clearTimeout(this.ocultarControles);
-    this.ocultarControles = setTimeout(() => this.controlesVisiveis.set(false), 3000);
+  @HostListener('document:keydown', ['$event'])
+  aoTeclar(evento: KeyboardEvent): void {
+    if (evento.target instanceof HTMLInputElement || evento.target instanceof HTMLTextAreaElement) return;
+    if (evento.code === 'Space') {
+      evento.preventDefault();
+      this.ouvir();
+    } else if (evento.key === 'f' || evento.key === 'F') {
+      this.alternarTelaCheia();
+    } else if (evento.key === 'Escape' && !document.fullscreenElement) {
+      this.sair();
+    }
   }
 
-  @HostListener('document:keydown.escape')
   sair(): void {
     void this.router.navigate(['/curso', this.id(), 'aula', this.aulaId()]);
   }
 
   ouvir(): void {
     const aula = this.estado.aula();
-    if (aula) this.player.alternar(aula);
+    if (aula?.status === 'pronta') this.player.alternar(aula);
   }
 
   alternarVelocidade(): void {
     const atual = this.player.velocidade();
     this.player.definirVelocidade(VELOCIDADES[(VELOCIDADES.indexOf(atual) + 1) % VELOCIDADES.length]);
+  }
+
+  alternarTelaCheia(): void {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   }
 }

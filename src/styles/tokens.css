@@ -1,27 +1,24 @@
 /*
  * Tokens de design — ÚNICA fonte de cores, tipografia, espaçamento, raios, sombras e movimento.
- * Nenhum componente deve usar valores "soltos". Referência: docs/FRONTEND.md §4.
+ * O tema claro reproduz o visual do projeto original (course.ai): fundo branco com padrão sutil,
+ * tinta #151515, bordas zinc, verde esmeralda nas ações. Referência: docs/FRONTEND.md §4.
  */
 
 :root {
-  /* Marca */
-  --cor-acao: #10b981;            /* verde esmeralda: botões de ação e detalhes */
-  --cor-acao-hover: #059669;
-  --cor-acao-texto: #ffffff;
-  --cor-perigo: #ef4444;
-
-  /* Tipografia */
-  --fonte-base: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
-  --fonte-leitura: "Literata", "Iowan Old Style", Georgia, serif;
-  --texto-xs: 0.75rem;
-  --texto-sm: 0.875rem;
-  --texto-md: 1rem;
-  --texto-lg: 1.25rem;
-  --texto-xl: 1.75rem;
-  --texto-2xl: 2.5rem;
-  --texto-leitura: 1.375rem;
+  /* Tipografia (mesma pilha do original) */
+  --fonte-base: "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --fonte-leitura: "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --texto-xs: 0.75rem;     /* 12px */
+  --texto-sm: 0.875rem;    /* 14px */
+  --texto-md: 0.9375rem;   /* 15px: texto das aulas */
+  --texto-lg: 1.125rem;    /* 18px */
+  --texto-xl: 1.5rem;      /* 24px */
+  --texto-2xl: 1.875rem;   /* 30px */
+  --texto-3xl: 2.25rem;    /* 36px */
+  --texto-leitura: 1.0625rem; /* 17px, ampliado 1,3× no modo leitura */
   --altura-linha: 1.5;
-  --altura-linha-leitura: 1.75;
+  --altura-linha-texto: 1.75;
+  --altura-linha-leitura: 1.65;
   --peso-normal: 400;
   --peso-medio: 500;
   --peso-forte: 600;
@@ -31,57 +28,110 @@
   --esp-2: 8px;
   --esp-3: 12px;
   --esp-4: 16px;
+  --esp-5: 20px;
   --esp-6: 24px;
   --esp-8: 32px;
+  --esp-10: 40px;
   --esp-12: 48px;
   --esp-16: 64px;
 
   /* Raios */
-  --raio-sm: 8px;
-  --raio-md: 14px;
-  --raio-lg: 22px;
+  --raio-sm: 8px;      /* botões */
+  --raio-md: 12px;     /* itens de lista */
+  --raio-lg: 16px;     /* cartões */
+  --raio-xl: 24px;     /* cartão de destaque (criar curso) */
   --raio-total: 999px;
 
   /* Movimento */
-  --duracao-rapida: 150ms;
-  --duracao-padrao: 250ms;
-  --duracao-lenta: 400ms;
-  --curva-padrao: cubic-bezier(0.2, 0, 0, 1);
-  --curva-saida: cubic-bezier(0.4, 0, 1, 1);
+  --duracao-rapida: 200ms;
+  --duracao-padrao: 300ms;
+  --duracao-lenta: 500ms;
+  --curva-padrao: cubic-bezier(0.22, 1, 0.36, 1);
+  --curva-saida: ease-out;
 
   /* Layout */
-  --largura-conteudo: 960px;
-  --largura-leitura: 68ch;
-  --largura-aba: 320px;
-  --alca-aba: 44px;
-}
+  --largura-catalogo: 1200px;
+  --largura-conteudo-aula: 66.5rem;
+  --largura-leitura: 48rem;
+  --largura-aba: 300px;
 
-[data-tema="escuro"] {
-  color-scheme: dark;
-  --cor-fundo: #18181b;           /* cinza escuro */
-  --cor-superficie: #232327;
-  --cor-superficie-elevada: #2c2c31;
-  --cor-borda: #34343a;
-  --cor-texto: #f4f4f5;
-  --cor-texto-suave: #a1a1aa;
-  --cor-acao-suave: rgb(16 185 129 / 0.14);
-  --sombra-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --sombra-md: 0 8px 24px rgb(0 0 0 / 0.45);
-  --sombra-lg: 0 24px 64px rgb(0 0 0 / 0.55);
+  /* Cores fixas do sistema (iguais nos dois temas) */
+  --verde-500: #10b981;
+  --verde-600: #059669;
+  --verde-700: #047857;
+  --verde-800: #065f46;
+  --vermelho-600: #dc2626;
 }
 
 [data-tema="claro"] {
   color-scheme: light;
-  --cor-fundo: #f7f9fa;           /* branco gelo */
+  --cor-fundo: #ffffff;
   --cor-superficie: #ffffff;
-  --cor-superficie-elevada: #ffffff;
-  --cor-borda: #e4e7eb;
-  --cor-texto: #18181b;
-  --cor-texto-suave: #6b7280;
-  --cor-acao-suave: rgb(16 185 129 / 0.10);
-  --sombra-sm: 0 1px 2px rgb(16 24 40 / 0.06);
-  --sombra-md: 0 8px 24px rgb(16 24 40 / 0.08);
-  --sombra-lg: 0 24px 64px rgb(16 24 40 / 0.12);
+  --cor-superficie-2: #fafafa;      /* zinc-50: hover de cartão, fundo de campo */
+  --cor-superficie-3: #f4f4f5;      /* zinc-100: trilho de progresso, item pendente */
+  --cor-borda: #e4e4e7;             /* zinc-200 */
+  --cor-borda-forte: #d4d4d8;       /* zinc-300 */
+  --cor-texto: #151515;             /* ink */
+  --cor-texto-2: #3f3f46;           /* zinc-700 */
+  --cor-texto-suave: #6b7280;       /* muted */
+  --cor-texto-fraco: #71717a;       /* zinc-500 */
+
+  --cor-acao: #10b981;
+  --cor-acao-fundo: #ecfdf5;        /* emerald-50 */
+  --cor-acao-borda: #a7f3d0;        /* emerald-200 */
+  --cor-acao-texto: #047857;        /* emerald-700 */
+  --cor-liberado-fundo: #f0fdfa;    /* teal-50 */
+  --cor-liberado-texto: #115e59;    /* teal-800 */
+
+  /* Blocos de aula (iguais aos do original) */
+  --bloco-exemplo: #fffbeb;  --bloco-exemplo-texto: #78350f;   /* amber */
+  --bloco-pratica: #f0f9ff;  --bloco-pratica-texto: #0c4a6e;   /* sky */
+  --bloco-dica: #ecfdf5;     --bloco-dica-texto: #065f46;      /* emerald */
+  --bloco-alerta: #fff1f2;   --bloco-alerta-texto: #881337;    /* rose */
+  --bloco-atencao: #fffbeb;  --bloco-atencao-texto: #78350f;   /* amber */
+  --destaque-leitura: rgba(209, 250, 229, 0.8);                /* emerald-100/80 */
+
+  --sombra-sm: 0 8px 24px rgba(15, 23, 42, 0.06);
+  --sombra-md: 0 10px 24px rgba(15, 23, 42, 0.08);
+  --sombra-hover: 0 16px 38px rgba(15, 23, 42, 0.10);
+  --sombra-destaque: 0 16px 40px rgba(15, 23, 42, 0.08);
+  --sombra-destaque-hover: 0 20px 46px rgba(15, 23, 42, 0.12);
+  --sombra-pilula: 0 10px 26px rgba(15, 23, 42, 0.10);
+}
+
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --cor-fundo: #18181b;
+  --cor-superficie: #1f1f23;
+  --cor-superficie-2: #26262b;
+  --cor-superficie-3: #2e2e34;
+  --cor-borda: #34343a;
+  --cor-borda-forte: #45454d;
+  --cor-texto: #f4f4f5;
+  --cor-texto-2: #d4d4d8;
+  --cor-texto-suave: #a1a1aa;
+  --cor-texto-fraco: #8b8b94;
+
+  --cor-acao: #10b981;
+  --cor-acao-fundo: rgba(16, 185, 129, 0.12);
+  --cor-acao-borda: rgba(16, 185, 129, 0.35);
+  --cor-acao-texto: #34d399;
+  --cor-liberado-fundo: rgba(45, 212, 191, 0.12);
+  --cor-liberado-texto: #5eead4;
+
+  --bloco-exemplo: rgba(245, 158, 11, 0.10);  --bloco-exemplo-texto: #fcd34d;
+  --bloco-pratica: rgba(14, 165, 233, 0.10);  --bloco-pratica-texto: #7dd3fc;
+  --bloco-dica: rgba(16, 185, 129, 0.10);     --bloco-dica-texto: #6ee7b7;
+  --bloco-alerta: rgba(244, 63, 94, 0.10);    --bloco-alerta-texto: #fda4af;
+  --bloco-atencao: rgba(245, 158, 11, 0.10);  --bloco-atencao-texto: #fcd34d;
+  --destaque-leitura: rgba(16, 185, 129, 0.18);
+
+  --sombra-sm: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --sombra-md: 0 10px 24px rgba(0, 0, 0, 0.4);
+  --sombra-hover: 0 16px 38px rgba(0, 0, 0, 0.45);
+  --sombra-destaque: 0 16px 40px rgba(0, 0, 0, 0.4);
+  --sombra-destaque-hover: 0 20px 46px rgba(0, 0, 0, 0.5);
+  --sombra-pilula: 0 10px 26px rgba(0, 0, 0, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

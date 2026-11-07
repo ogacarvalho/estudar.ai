@@ -1,20 +1,25 @@
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { SessaoService, Tema } from '../auth/sessao.service';
 
-const CHAVE = 'courseai.tema';
+const CHAVE_TEMA = 'courseai.tema';
+const CHAVE_FUNDO = 'courseai.fundo';
 
 /**
- * Tema claro/escuro. Aplica em <html data-tema="...">.
- * Logado: segue (e salva) a preferência do perfil. Sempre espelha no localStorage
- * para o index.html aplicar o tema certo antes do Angular carregar.
+ * Aparência: tema (claro/escuro) e padrão de fundo ("Tema de fundo" do original).
+ * O tema segue o perfil quando há sessão e é espelhado no localStorage para o index.html
+ * aplicá-lo antes do Angular carregar. O padrão de fundo é preferência local do navegador.
  */
 @Injectable({ providedIn: 'root' })
 export class TemaService {
   private readonly sessao = inject(SessaoService);
-  readonly atual = signal<Tema>(this.lerLocal());
+
+  readonly atual = signal<Tema>(this.ler(CHAVE_TEMA) === 'escuro' ? 'escuro' : 'claro');
+  readonly fundoAtivo = signal(this.ler(CHAVE_FUNDO) !== '0');
+
+  /** O padrão de fundo só aparece no tema claro (no escuro ele apagaria o contraste). */
+  readonly fundoVisivel = computed(() => this.fundoAtivo() && this.atual() === 'claro');
 
   constructor() {
-    // Quando a sessão carrega, adota o tema do perfil.
     effect(() => {
       const tema = this.sessao.usuario()?.tema;
       if (tema) this.atual.set(tema);
@@ -23,19 +28,27 @@ export class TemaService {
     effect(() => {
       const tema = this.atual();
       document.documentElement.dataset['tema'] = tema;
-      try { localStorage.setItem(CHAVE, tema); } catch { /* modo privado */ }
+      this.gravar(CHAVE_TEMA, tema);
     });
+
+    effect(() => this.gravar(CHAVE_FUNDO, this.fundoAtivo() ? '1' : '0'));
   }
 
-  async alternar(): Promise<void> {
+  async alternarTema(): Promise<void> {
     const novo: Tema = this.atual() === 'escuro' ? 'claro' : 'escuro';
     this.atual.set(novo);
-    if (this.sessao.logado()) {
-      await this.sessao.atualizarPerfil({ tema: novo });
-    }
+    if (this.sessao.logado()) await this.sessao.atualizarPerfil({ tema: novo });
   }
 
-  private lerLocal(): Tema {
-    try { return localStorage.getItem(CHAVE) === 'claro' ? 'claro' : 'escuro'; } catch { return 'escuro'; }
+  alternarFundo(): void {
+    this.fundoAtivo.update((ativo) => !ativo);
+  }
+
+  private ler(chave: string): string | null {
+    try { return localStorage.getItem(chave); } catch { return null; }
+  }
+
+  private gravar(chave: string, valor: string): void {
+    try { localStorage.setItem(chave, valor); } catch { /* modo privado */ }
   }
 }

@@ -1,52 +1,58 @@
-<section class="biblioteca surgir">
-  <header class="topo">
-    <h1>Biblioteca</h1>
-    @if (sessao.podeGerar()) {
-      <a class="botao botao-primario" routerLink="/gerar">Gerar curso</a>
-    }
-  </header>
+<main class="pagina">
+  <div class="biblioteca surgir">
+    <header class="topo">
+      <div class="titulos">
+        <p class="sobretitulo-largo">Biblioteca</p>
+        <h1>{{ secao() === 'meus' ? 'Meus cursos' : 'Cursos da comunidade' }}</h1>
+        <p class="subtitulo">
+          @if (cursos(); as lista) {
+            {{ lista.length }} curso(s) {{ secao() === 'meus' ? 'em que você está inscrito.' : 'públicos para explorar.' }}
+          } @else {
+            Carregando...
+          }
+        </p>
+      </div>
+      @if (sessao.podeGerar()) {
+        <a class="botao botao-acao botao-topo" routerLink="/gerar">Criar curso</a>
+      }
+    </header>
 
-  <div class="barra">
-    <nav class="secoes" role="tablist">
-      <button role="tab" type="button" [class.ativa]="secao() === 'meus'" [attr.aria-selected]="secao() === 'meus'" (click)="secao.set('meus')">
-        Meus cursos
-      </button>
-      <button role="tab" type="button" [class.ativa]="secao() === 'comunidade'" [attr.aria-selected]="secao() === 'comunidade'" (click)="secao.set('comunidade')">
-        Comunidade
-      </button>
-    </nav>
+    <section class="filtros cartao">
+      <div class="abas" role="tablist">
+        <button role="tab" type="button" class="botao botao-neutro" [class.ativa]="secao() === 'meus'" [attr.aria-selected]="secao() === 'meus'" (click)="secao.set('meus')">
+          Meus cursos
+        </button>
+        <button role="tab" type="button" class="botao botao-neutro" [class.ativa]="secao() === 'comunidade'" [attr.aria-selected]="secao() === 'comunidade'" (click)="secao.set('comunidade')">
+          Comunidade
+        </button>
+      </div>
+      @if (secao() === 'comunidade') {
+        <input class="campo busca" type="search" placeholder="Buscar por título ou descrição" [ngModel]="busca()" (ngModelChange)="buscar($event)" />
+      }
+    </section>
 
-    @if (secao() === 'comunidade') {
-      <input class="campo busca surgir" type="search" placeholder="Buscar cursos" [ngModel]="busca()" (ngModelChange)="buscar($event)" />
+    @if (erro(); as mensagem) {
+      <section class="cartao aviso"><p class="erro">{{ mensagem }}</p></section>
+    } @else if (cursos(); as lista) {
+      @if (lista.length > 0) {
+        <section class="grade">
+          @for (curso of lista; track curso.id) {
+            <app-cartao-curso [curso]="curso" />
+          }
+        </section>
+      } @else {
+        <section class="cartao aviso">
+          @if (secao() === 'meus') {
+            Nenhum curso por aqui ainda. {{ sessao.podeGerar() ? 'Crie seu primeiro curso ou explore a comunidade.' : 'Explore a comunidade e inscreva-se em um curso.' }}
+          } @else {
+            {{ busca() ? 'Nenhum curso encontrado para essa busca.' : 'Os cursos públicos aparecerão aqui.' }}
+          }
+        </section>
+      }
+    } @else {
+      <section class="grade">
+        @for (i of [1, 2, 3]; track i) { <div class="cartao esqueleto"></div> }
+      </section>
     }
   </div>
-
-  @if (erro(); as mensagem) {
-    <p class="erro">{{ mensagem }}</p>
-  } @else if (cursos(); as lista) {
-    @if (lista.length > 0) {
-      <div class="grade">
-        @for (curso of lista; track curso.id) {
-          <app-cartao-curso class="surgir" [curso]="curso" />
-        }
-      </div>
-    } @else if (secao() === 'meus') {
-      <div class="vazio cartao surgir">
-        <h2>Nenhum curso por aqui ainda</h2>
-        <p class="texto-suave">
-          {{ sessao.podeGerar() ? 'Gere seu primeiro curso ou explore a comunidade.' : 'Explore a comunidade e inscreva-se em um curso.' }}
-        </p>
-        <button class="botao botao-secundario" type="button" (click)="secao.set('comunidade')">Ver comunidade</button>
-      </div>
-    } @else {
-      <div class="vazio cartao surgir">
-        <h2>{{ busca() ? 'Nada encontrado' : 'A comunidade está começando' }}</h2>
-        <p class="texto-suave">{{ busca() ? 'Tente outras palavras.' : 'Os cursos públicos aparecerão aqui.' }}</p>
-      </div>
-    }
-  } @else {
-    <div class="grade">
-      @for (i of [1, 2, 3]; track i) { <div class="cartao esqueleto"></div> }
-    </div>
-  }
-</section>
+</main>

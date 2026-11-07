@@ -8,7 +8,7 @@ import { CertificadoVerificado } from '../../core/api/modelos';
   selector: 'app-verificar-certificado',
   imports: [DatePipe],
   template: `
-    <main class="verificar">
+    <main class="pagina verificar">
       <div class="caixa surgir">
         <div class="marca"><span class="ponto"></span><strong>CourseAI</strong></div>
 
@@ -39,7 +39,7 @@ import { CertificadoVerificado } from '../../core/api/modelos';
     .caixa { width: 100%; max-width: 520px; display: grid; gap: var(--esp-3); text-align: center; justify-items: center; }
     .marca { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-8); }
     .ponto { width: 10px; height: 10px; border-radius: var(--raio-total); background: var(--cor-acao); }
-    .selo { padding: var(--esp-1) var(--esp-3); border-radius: var(--raio-total); background: var(--cor-acao-suave); color: var(--cor-acao); font-size: var(--texto-sm); font-weight: var(--peso-medio); }
+    .selo { padding: var(--esp-1) var(--esp-3); border-radius: var(--raio-total); border: 1px solid var(--cor-acao-borda); background: var(--cor-acao-fundo); color: var(--cor-acao-texto); font-size: var(--texto-sm); font-weight: var(--peso-medio); }
     h1 { font-size: var(--texto-2xl); }
     h2 { font-size: var(--texto-lg); }
     dl { display: flex; gap: var(--esp-8); margin: var(--esp-6) 0 0; flex-wrap: wrap; justify-content: center; }

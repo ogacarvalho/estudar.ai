@@ -4,12 +4,11 @@ import { CursosApi } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { Blocos } from '../../shared/blocos/blocos';
 import { PlayerAula } from '../../shared/blocos/player-aula';
-import { BarraProgresso } from '../../shared/ui/barra-progresso';
 import { EstadoAula } from './estado-aula';
 
 @Component({
   selector: 'app-aula',
-  imports: [RouterLink, Blocos, BarraProgresso],
+  imports: [RouterLink, Blocos],
   templateUrl: './aula.html',
   styleUrl: './aula.css',
 })

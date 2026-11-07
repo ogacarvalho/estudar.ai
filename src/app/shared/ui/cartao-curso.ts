@@ -1,84 +1,71 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CursoResumo } from '../../core/api/modelos';
 import { formatarDuracao } from '../../core/api/cursos.api';
-import { BarraProgresso } from './barra-progresso';
+import { CursoResumo } from '../../core/api/modelos';
 
+/** Cartão de curso no estilo do catálogo original, com a capa no topo. */
 @Component({
   selector: 'app-cartao-curso',
-  imports: [RouterLink, BarraProgresso],
+  imports: [RouterLink],
   template: `
-    <a class="cartao-curso cartao" [routerLink]="['/curso', curso().id]">
+    <article class="cartao-curso cartao">
       @if (curso().capaUrl) {
         <img class="capa" [src]="curso().capaUrl" alt="" loading="lazy" />
-      } @else {
-        <div class="capa vazia"></div>
       }
-      <div class="topo">
-        <span class="selo">{{ curso().genero }}</span>
-        <span class="selo" [class.plataforma]="curso().origem === 'plataforma'">
-          {{ curso().origem === 'plataforma' ? 'Plataforma' : 'Comunidade' }}
-        </span>
-      </div>
-      <h3>{{ curso().titulo }}</h3>
-      <p class="texto-suave descricao">{{ curso().descricao || 'Preparando o roteiro do curso…' }}</p>
+      <p class="sobretitulo">{{ curso().genero }} • {{ curso().origem === 'plataforma' ? 'Plataforma' : 'Comunidade' }}</p>
+      <h2>{{ curso().titulo }}</h2>
+      <p class="descricao">{{ curso().descricao || 'Preparando o roteiro do curso...' }}</p>
       <div class="rodape">
-        <span class="texto-suave">{{ rotulo() }}</span>
-        @if (curso().inscrito && curso().percentual !== null) {
-          <app-barra-progresso [valor]="curso().percentual ?? 0" />
+        @if (curso().inscrito && curso().status !== 'gerando_roteiro') {
+          <div class="progresso">
+            <div class="trilho"><div class="preenchimento" [style.width.%]="curso().percentual ?? 0"></div></div>
+          </div>
         }
+        <div class="linha">
+          <a class="botao botao-acao" [routerLink]="['/curso', curso().id]">{{ curso().inscrito ? 'Abrir curso' : 'Ver curso' }}</a>
+          <span class="meta">{{ meta() }}</span>
+        </div>
       </div>
-    </a>
+    </article>
   `,
   styles: `
-    .cartao-curso {
-      display: flex;
-      flex-direction: column;
-      gap: var(--esp-3);
-      height: 100%;
-      padding: var(--esp-6);
-      text-decoration: none;
-      transition: transform var(--duracao-padrao) var(--curva-padrao), box-shadow var(--duracao-padrao) var(--curva-padrao);
+    :host { display: block; height: 100%; }
+    .cartao-curso { display: flex; flex-direction: column; height: 100%; padding: var(--esp-4); }
+    .capa { width: 100%; aspect-ratio: 16 / 9; margin-bottom: var(--esp-3); object-fit: cover; border-radius: var(--raio-md); }
+    h2 {
+      margin-top: var(--esp-1);
+      font-size: var(--texto-lg);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
-    .cartao-curso:hover { transform: translateY(-2px); box-shadow: var(--sombra-md); }
-    .capa {
-      width: calc(100% + 2 * var(--esp-6));
-      margin: calc(-1 * var(--esp-6)) calc(-1 * var(--esp-6)) var(--esp-1);
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      border-radius: var(--raio-lg) var(--raio-lg) 0 0;
-    }
-    .capa.vazia { background: linear-gradient(135deg, var(--cor-superficie-elevada), var(--cor-acao-suave)); }
-    .topo { display: flex; gap: var(--esp-2); flex-wrap: wrap; }
-    .selo {
-      padding: 2px var(--esp-2);
-      border-radius: var(--raio-total);
-      background: var(--cor-fundo);
-      color: var(--cor-texto-suave);
-      font-size: var(--texto-xs);
-    }
-    .selo.plataforma { background: var(--cor-acao-suave); color: var(--cor-acao); }
-    h3 { font-size: var(--texto-lg); line-height: 1.3; }
     .descricao {
-      flex: 1;
+      margin-top: var(--esp-2);
       font-size: var(--texto-sm);
+      color: var(--cor-texto-2);
       display: -webkit-box;
       -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .rodape { display: grid; gap: var(--esp-2); font-size: var(--texto-sm); }
+    .rodape { display: grid; gap: var(--esp-3); margin-top: auto; padding-top: var(--esp-4); }
+    .trilho { height: 6px; overflow: hidden; border-radius: var(--raio-total); background: var(--cor-superficie-3); }
+    .preenchimento { height: 100%; border-radius: inherit; background: var(--cor-acao); transition: width 1400ms ease-out; }
+    .linha { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
+    .meta { font-size: var(--texto-xs); color: var(--cor-texto-fraco); }
   `,
 })
 export class CartaoCurso {
   readonly curso = input.required<CursoResumo>();
 
-  readonly rotulo = computed(() => {
+  readonly meta = computed(() => {
     const c = this.curso();
-    if (c.status === 'gerando_roteiro') return 'Gerando roteiro…';
+    if (c.status === 'gerando_roteiro') return 'Gerando roteiro...';
     if (c.concluido) return 'Concluído';
     const partes = [`${c.totalAulas} aulas`, formatarDuracao(c.minutosEstimados)];
     if (c.inscrito && c.percentual) partes.unshift(`${c.percentual}%`);
-    return partes.join(' · ');
+    return partes.join(' • ');
   });
 }

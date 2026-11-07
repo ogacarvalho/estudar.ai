@@ -1,29 +1,56 @@
-<section class="gerar">
-  <div class="caixa surgir">
-    <h1>O que você quer aprender?</h1>
-    <p class="texto-suave">Descreva o tema. A IA monta um curso completo para você.</p>
+<section class="pagina gerar">
+  <div class="conjunto" [class.saindo]="saindo()">
+    <form class="cartao-criar surgir-destaque" (ngSubmit)="gerar()">
+      <header class="cabecalho">
+        <h1>{{ preparando() ? 'Estamos preparando o seu curso...' : 'Criar curso' }}</h1>
+        @if (!preparando()) {
+          <a class="botao" routerLink="/biblioteca">Biblioteca</a>
+        }
+      </header>
 
-    <form class="formulario cartao" [class.ocupado]="enviando()" (ngSubmit)="gerar()">
-      <input
-        class="campo-busca"
-        name="pedido"
-        placeholder="Ex.: Gestão administrativa para hostels no Brasil"
-        autocomplete="off"
-        maxlength="300"
-        [disabled]="enviando()"
-        [ngModel]="pedido()"
-        (ngModelChange)="pedido.set($event); erro.set(null)"
-      />
-      <button class="botao botao-primario" type="submit" [disabled]="!pedido().trim() || enviando()">
-        {{ enviando() ? 'Analisando…' : 'Gerar curso' }}
-      </button>
+      <div class="area-campo">
+      <div class="recolhivel" [class.aberto]="!preparando()">
+        <div class="recolhivel-interno">
+          <div class="moldura-campo">
+            <input
+              name="pedido"
+              aria-label="Objetivo de estudo"
+              placeholder="Eu quero aprender sobre planadores!"
+              autocomplete="off"
+              maxlength="300"
+              [disabled]="preparando()"
+              [ngModel]="pedido()"
+              (ngModelChange)="pedido.set($event); erro.set(null)"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="recolhivel" [class.aberto]="preparando()">
+        <div class="recolhivel-interno">
+          <div class="trilho"><div class="preenchimento" [style.width.%]="percentual()"></div></div>
+        </div>
+      </div>
+      </div>
     </form>
 
-    @if (erro(); as mensagem) {
-      <p class="erro surgir">{{ mensagem }}</p>
-    }
+    <div class="pilula-ancora" [class.oculta]="preparando()">
+      <div class="pilula aparecer-atrasado">
+        <button
+          type="button"
+          class="gerar-botao"
+          [class.digitando]="pedido().trim().length > 0"
+          [disabled]="pedido().trim().length < 5 || preparando()"
+          (click)="gerar()"
+        >
+          Gerar
+        </button>
+      </div>
+    </div>
 
-    <a class="botao botao-texto" routerLink="/biblioteca">Biblioteca</a>
+    @if (erro(); as mensagem) {
+      <p class="erro mensagem-erro">{{ mensagem }}</p>
+    }
   </div>
 </section>
 
@@ -38,6 +65,8 @@
         </button>
       }
     </div>
-    <button type="button" class="botao botao-texto" (click)="similares.set(null)">Voltar</button>
+    <div class="acoes-modal">
+      <button type="button" class="botao botao-neutro" (click)="similares.set(null)">Voltar</button>
+    </div>
   </app-modal>
 }

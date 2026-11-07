@@ -41,6 +41,41 @@ export class Formula {
   }
 }
 
+/** Imagem da aula que amplia ao clicar (LessonImageCard do original). */
+@Component({
+  selector: 'app-imagem-aula',
+  template: `
+    <figure>
+      <button type="button" class="alternar" [attr.aria-label]="expandida() ? 'Recolher imagem' : 'Expandir imagem'" (click)="expandida.set(!expandida())">
+        <img [src]="url()" [alt]="alt()" loading="lazy" [class.expandida]="expandida()" />
+      </button>
+      @if (legenda()) { <figcaption>{{ legenda() }}</figcaption> }
+    </figure>
+  `,
+  styles: `
+    figure { margin: 0; }
+    .alternar { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--raio-md); background: none; cursor: zoom-in; }
+    img {
+      display: block;
+      width: 100%;
+      max-height: 540px;
+      margin: 0 auto;
+      object-fit: cover;
+      border-radius: var(--raio-md);
+      transition: max-height var(--duracao-lenta) ease-in-out;
+      animation: aparecer var(--duracao-lenta) ease-out both;
+    }
+    img.expandida { max-height: 88vh; object-fit: contain; cursor: zoom-out; }
+    figcaption { padding: var(--esp-2) var(--esp-1) 0; font-size: var(--texto-xs); line-height: 1.6; color: var(--cor-texto-fraco); }
+  `,
+})
+export class ImagemAula {
+  readonly url = input.required<string>();
+  readonly alt = input('');
+  readonly legenda = input('');
+  readonly expandida = signal(false);
+}
+
 let contadorDiagramas = 0;
 
 /** Diagrama Mermaid → SVG. A biblioteca (grande) só é carregada quando a aula tem diagrama. */

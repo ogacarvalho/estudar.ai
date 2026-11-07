@@ -1,40 +1,66 @@
-<main class="conteudo">
-  <router-outlet />
-</main>
+<router-outlet />
 
 @if (abaAberta()) {
   <div class="veu" (click)="alternarAba()"></div>
 }
 
-<aside class="aba" [class.aberta]="abaAberta()" aria-label="Meus cursos">
-  <button class="alca" type="button" (click)="alternarAba()" [attr.aria-expanded]="abaAberta()">
-    <span>Cursos</span>
-  </button>
+<button class="alca" type="button" [class.aberta]="abaAberta()" (click)="alternarAba()" [attr.aria-expanded]="abaAberta()">
+  <span>Cursos</span>
+</button>
 
-  <div class="painel">
-    <header>
-      <h2>Meus cursos</h2>
-      <p class="texto-suave">{{ sessao.usuario()?.nomeExibicao }}</p>
-    </header>
+<aside class="painel" [class.aberto]="abaAberta()" aria-label="Meus cursos">
+  <div class="busca">
+    <input class="campo" placeholder="Buscar curso por título..." [value]="busca()" (input)="busca.set($any($event.target).value)" />
+  </div>
 
-    <div class="lista">
+  <div class="lista">
+    <div class="degrade-topo"></div>
+    <div class="rolagem">
       @if (cursos(); as lista) {
-        @for (curso of lista; track curso.id) {
-          <a class="item" [routerLink]="['/curso', curso.id]">
-            <span class="titulo">{{ curso.titulo }}</span>
-            <app-barra-progresso [valor]="curso.percentual ?? 0" />
-          </a>
-        } @empty {
-          <p class="texto-suave vazio">Você ainda não está inscrito em nenhum curso.</p>
-        }
+        <div class="itens">
+          @for (curso of cursosFiltrados(); track curso.id) {
+            <article class="item">
+              <button type="button" class="item-cabecalho" (click)="alternarCurso(curso.id)">
+                <div class="item-texto">
+                  <p class="item-titulo" [title]="curso.titulo">{{ curso.titulo }}</p>
+                  <p class="item-meta">{{ curso.percentual ?? 0 }}% • {{ curso.totalAulas }} aulas</p>
+                  <div class="trilho"><div class="preenchimento" [style.width.%]="curso.percentual ?? 0"></div></div>
+                </div>
+                <span class="seta" [class.aberta]="expandido() === curso.id">›</span>
+              </button>
+              <div class="item-detalhe" [class.aberto]="expandido() === curso.id">
+                <div class="item-detalhe-interno">
+                  <p class="texto-suave descricao">{{ curso.descricao }}</p>
+                  <div class="item-acoes">
+                    <a class="botao" [routerLink]="['/curso', curso.id]">Abrir</a>
+                  </div>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            <div class="vazio">{{ busca() ? 'Nenhum curso encontrado.' : 'Você ainda não está inscrito em nenhum curso.' }}</div>
+          }
+        </div>
+      } @else {
+        <div class="vazio">Carregando...</div>
       }
     </div>
-
-    <footer>
-      <button class="botao botao-secundario" type="button" (click)="tema.alternar()">
-        Tema {{ tema.atual() === 'escuro' ? 'claro' : 'escuro' }}
-      </button>
-      <button class="botao botao-texto" type="button" (click)="sair()">Sair</button>
-    </footer>
+    <div class="degrade-base"></div>
   </div>
+
+  <footer class="rodape">
+    <div class="chave-linha">
+      <span>Tema de fundo</span>
+      <button type="button" class="chave" [class.ligada]="tema.fundoAtivo()" role="switch" [attr.aria-checked]="tema.fundoAtivo()" (click)="tema.alternarFundo()">
+        <span></span>
+      </button>
+    </div>
+    <div class="chave-linha">
+      <span>Modo escuro</span>
+      <button type="button" class="chave" [class.ligada]="tema.atual() === 'escuro'" role="switch" [attr.aria-checked]="tema.atual() === 'escuro'" (click)="tema.alternarTema()">
+        <span></span>
+      </button>
+    </div>
+    <button type="button" class="botao sair botao-neutro" (click)="sair()">Sair</button>
+  </footer>
 </aside>

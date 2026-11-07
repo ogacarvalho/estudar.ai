@@ -1,40 +1,53 @@
-.aula {
-  max-width: 720px;
+.aula { display: grid; gap: var(--esp-5); }
+
+.voltar { justify-self: start; font-size: var(--texto-sm); color: var(--cor-texto-suave); transition: color var(--duracao-rapida); }
+.voltar:hover { color: var(--cor-texto); }
+
+/* Cabeçalho (StepHeader do original) */
+.cabecalho { display: grid; gap: var(--esp-1); padding: var(--esp-5); }
+h1 { font-size: var(--texto-xl); }
+.modulo { margin-top: var(--esp-1); font-size: var(--texto-sm); }
+.trilho { height: 6px; margin-top: var(--esp-3); overflow: hidden; border-radius: var(--raio-total); background: var(--cor-superficie-3); }
+.preenchimento { height: 100%; border-radius: inherit; background: var(--cor-acao); transition: width 1400ms ease-out; }
+
+/* Cartão da aula: centralizado e mais estreito, como a subetapa expandida do original. */
+.conteudo {
+  width: 100%;
+  max-width: var(--largura-conteudo-aula);
   margin: 0 auto;
-  padding: var(--esp-8) var(--esp-6) var(--esp-16);
-  display: grid;
-  gap: var(--esp-8);
+  padding: var(--esp-5);
+  box-shadow: var(--sombra-hover);
 }
+.conteudo-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); }
+.conteudo-titulo { min-width: 0; font-size: var(--texto-lg); }
+.ferramentas { display: flex; flex: none; align-items: center; gap: var(--esp-2); }
+.ferramentas .ativo { border-color: var(--cor-acao-borda); background: var(--cor-acao-fundo); color: var(--cor-acao-texto); }
+.oculos { display: inline-flex; padding: 6px; color: var(--cor-texto-fraco); transition: color var(--duracao-padrao); }
+.oculos:hover { color: var(--cor-texto-2); }
+.oculos svg { width: 32px; height: 32px; }
 
-.cabecalho { display: grid; gap: var(--esp-3); }
-.voltar { justify-self: start; margin-left: calc(-1 * var(--esp-3)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.modulo { font-size: var(--texto-sm); margin-top: var(--esp-4); }
-h1 { font-size: var(--texto-xl); line-height: 1.2; }
-
-.ferramentas { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; margin-top: var(--esp-2); }
-.ferramentas .botao { height: 36px; padding: 0 var(--esp-4); font-size: var(--texto-sm); }
-.ferramentas .texto-suave { font-size: var(--texto-sm); margin-right: auto; }
-.ferramentas .ativo { border-color: var(--cor-acao); color: var(--cor-acao); }
+/* Conteúdo (LessonNodeViewer do original) */
+.leitor { display: grid; gap: var(--esp-6); max-width: 64rem; margin: var(--esp-4) auto 0; }
+.leitor-cabecalho { padding: var(--esp-6) var(--esp-6) 0; }
+.leitor-cabecalho h3 { margin-top: var(--esp-1); font-size: var(--texto-2xl); letter-spacing: -0.01em; }
+.objetivo { margin-top: var(--esp-3); font-size: var(--texto-md); line-height: var(--altura-linha-texto); color: var(--cor-texto-2); }
 
 .rodape {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: var(--esp-4);
-  padding-top: var(--esp-8);
+  margin-top: var(--esp-6);
+  padding-top: var(--esp-5);
   border-top: 1px solid var(--cor-borda);
 }
-
-.parabens { flex: 1; display: grid; justify-items: center; gap: var(--esp-3); padding: var(--esp-8); text-align: center; }
+.parabens { display: grid; flex: 1; justify-items: center; gap: var(--esp-2); padding: var(--esp-6); text-align: center; }
 .parabens h2 { font-size: var(--texto-lg); }
 
-.escrevendo { display: grid; gap: var(--esp-3); }
-.linha, .bloco-cinza { border-radius: var(--raio-sm); background: var(--cor-superficie); animation: pulsar 1.4s var(--curva-padrao) infinite; }
-.linha { height: 16px; width: 92%; }
-.linha.larga { width: 100%; }
+.escrevendo { display: grid; gap: var(--esp-3); padding: var(--esp-6); }
+.escrevendo p { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--texto-sm); }
+.linha, .bloco-cinza { border-radius: var(--raio-sm); background: var(--cor-superficie-3); animation: pulsar 1.4s ease-in-out infinite; }
+.linha { height: 14px; width: 92%; }
+.linha.larga { height: 28px; width: 60%; }
 .linha.curta { width: 55%; }
-.bloco-cinza { height: 140px; margin: var(--esp-4) 0; border-radius: var(--raio-md); }
-
-.erro-pagina { display: grid; gap: var(--esp-4); justify-items: start; }
-
-@keyframes pulsar { 50% { opacity: 0.45; } }
+.bloco-cinza { height: 160px; margin: var(--esp-3) 0; border-radius: var(--raio-lg); }

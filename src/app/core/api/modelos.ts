@@ -96,6 +96,7 @@ export type Bloco =
 export interface Aula {
   id: string;
   titulo: string;
+  objetivo: string | null;
   status: 'pronta' | 'gerando' | 'indisponivel';
   conteudo: { blocos: Bloco[] } | null;
   minutosEstimados: number;

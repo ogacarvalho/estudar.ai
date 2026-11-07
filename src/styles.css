@@ -3,7 +3,7 @@
 /* ── Base ─────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 
-html, body { height: 100%; }
+html, body { min-height: 100%; }
 
 body {
   margin: 0;
@@ -13,90 +13,153 @@ body {
   color: var(--cor-texto);
   background: var(--cor-fundo);
   -webkit-font-smoothing: antialiased;
-  transition: background-color var(--duracao-lenta) var(--curva-padrao),
-              color var(--duracao-lenta) var(--curva-padrao);
 }
 
-h1, h2, h3 { margin: 0; font-weight: var(--peso-forte); letter-spacing: -0.02em; }
-p { margin: 0; }
-a { color: inherit; }
+/* Barras de rolagem ocultas, como no original. */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
-:focus-visible { outline: 2px solid var(--cor-acao); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; font-weight: var(--peso-forte); }
+p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+
+:focus-visible { outline: 2px solid var(--cor-acao-borda); outline-offset: 2px; }
+
+/* ── Página padrão: largura total com respiro lateral (igual ao original) ── */
+.pagina {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  padding: var(--esp-8) var(--esp-4);
+}
+@media (min-width: 640px) { .pagina { padding-left: var(--esp-6); padding-right: var(--esp-6); } }
+@media (min-width: 1024px) { .pagina { padding-left: var(--esp-8); padding-right: var(--esp-8); } }
 
 /* ── Transição entre páginas (View Transitions API) ───────────── */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--duracao-padrao);
-  animation-timing-function: var(--curva-padrao);
+  animation-timing-function: var(--curva-saida);
 }
 
-/* Entrada suave de qualquer elemento marcado */
-.surgir { animation: surgir var(--duracao-lenta) var(--curva-padrao) both; }
+/* Entrada de página: sobe 8px e aparece (CoursePageShell do original). */
+.surgir { animation: surgir var(--duracao-lenta) var(--curva-saida) both; }
+@keyframes surgir { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-@keyframes surgir {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: none; }
-}
+/* Cartão de destaque da home: sobe 20px em 700ms (homeFadeLift). */
+.surgir-destaque { animation: surgir-destaque 700ms ease-out both; }
+@keyframes surgir-destaque { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
 
-/* ── Botões ───────────────────────────────────────────────────── */
+.aparecer { animation: aparecer 520ms ease-out both; }
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes girar { to { transform: rotate(360deg); } }
+@keyframes pulsar { 50% { opacity: 0.5; } }
+
+/* ── Botões (pequenos, com borda; hover verde, como no original) ── */
 .botao {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--esp-2);
-  height: 44px;
-  padding: 0 var(--esp-6);
-  border: 1px solid transparent;
-  border-radius: var(--raio-total);
+  padding: 6px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-sm);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-2);
   font: inherit;
+  font-size: var(--texto-xs);
   font-weight: var(--peso-medio);
-  text-decoration: none;
+  line-height: 1.5;
   cursor: pointer;
-  background: transparent;
-  color: var(--cor-texto);
-  transition: background-color var(--duracao-rapida) var(--curva-padrao),
-              border-color var(--duracao-rapida) var(--curva-padrao),
-              opacity var(--duracao-rapida) var(--curva-padrao),
-              transform var(--duracao-rapida) var(--curva-padrao);
+  white-space: nowrap;
+  transition: background-color var(--duracao-rapida), border-color var(--duracao-rapida), color var(--duracao-rapida), opacity var(--duracao-rapida);
 }
-.botao:active:not(:disabled) { transform: scale(0.98); }
-.botao:disabled { opacity: 0.45; cursor: default; }
+.botao:hover:not(:disabled) { border-color: var(--cor-acao); background: var(--cor-acao); color: #fff; }
+.botao:disabled { opacity: 0.6; cursor: not-allowed; }
 
-.botao-primario { background: var(--cor-acao); color: var(--cor-acao-texto); }
-.botao-primario:hover:not(:disabled) { background: var(--cor-acao-hover); }
+/* Neutro: hover cinza em vez de verde (botões "Abrir" do original). */
+.botao-neutro:hover:not(:disabled) { border-color: var(--cor-borda-forte); background: var(--cor-superficie-2); color: var(--cor-texto-2); }
 
-.botao-secundario { border-color: var(--cor-borda); background: var(--cor-superficie); }
-.botao-secundario:hover:not(:disabled) { border-color: var(--cor-texto-suave); }
+/* Ação principal: fundo verde-claro (botões "Abrir curso", "Filtrar", "Gerar"). */
+.botao-acao { border-color: var(--cor-acao-borda); background: var(--cor-acao-fundo); color: var(--cor-acao-texto); }
 
-.botao-texto { padding: 0 var(--esp-3); color: var(--cor-texto-suave); }
-.botao-texto:hover:not(:disabled) { color: var(--cor-texto); }
+.botao-perigo { border-color: #fecaca; background: transparent; color: #b91c1c; }
+.botao-perigo:hover:not(:disabled) { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+
+.botao-texto { border-color: transparent; background: transparent; color: var(--cor-texto-suave); padding: 0; font-size: var(--texto-sm); font-weight: var(--peso-normal); }
+.botao-texto:hover:not(:disabled) { border-color: transparent; background: transparent; color: var(--cor-texto); }
+
+.botao-md { padding: 8px 16px; font-size: var(--texto-sm); }
+
+.carregando {
+  width: 14px; height: 14px;
+  border-radius: var(--raio-total);
+  border: 2px solid var(--cor-borda-forte);
+  border-top-color: var(--cor-texto-2);
+  animation: girar 0.8s linear infinite;
+}
 
 /* ── Campos ───────────────────────────────────────────────────── */
 .campo {
   width: 100%;
-  height: 48px;
-  padding: 0 var(--esp-4);
+  padding: 8px 12px;
   border: 1px solid var(--cor-borda);
-  border-radius: var(--raio-md);
+  border-radius: var(--raio-sm);
   background: var(--cor-superficie);
   color: var(--cor-texto);
   font: inherit;
-  transition: border-color var(--duracao-rapida) var(--curva-padrao),
-              box-shadow var(--duracao-rapida) var(--curva-padrao);
+  font-size: var(--texto-sm);
+  outline: none;
+  transition: border-color var(--duracao-rapida);
 }
-.campo::placeholder { color: var(--cor-texto-suave); }
-.campo:focus { outline: none; border-color: var(--cor-acao); box-shadow: 0 0 0 4px var(--cor-acao-suave); }
+.campo::placeholder { color: var(--cor-texto-fraco); }
+.campo:focus { border-color: var(--cor-acao); }
 
-.rotulo { display: block; margin-bottom: var(--esp-2); font-size: var(--texto-sm); color: var(--cor-texto-suave); }
+/* Campo "moldurado" da home: moldura branca com campo cinza dentro. */
+.moldura-campo { padding: var(--esp-2); border: 1px solid var(--cor-borda); border-radius: var(--raio-xl); background: var(--cor-superficie); }
+.moldura-campo input {
+  width: 100%;
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid transparent;
+  border-radius: var(--raio-lg);
+  background: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  font: inherit;
+  font-size: var(--texto-sm);
+  outline: none;
+  transition: border-color var(--duracao-rapida), background-color var(--duracao-rapida);
+}
+.moldura-campo input:focus { border-color: var(--cor-acao-borda); background: var(--cor-superficie); }
+.moldura-campo input::placeholder { color: var(--cor-texto-fraco); }
 
-.erro { font-size: var(--texto-sm); color: var(--cor-perigo); }
+.rotulo { display: block; margin-bottom: var(--esp-1); font-size: var(--texto-xs); color: var(--cor-texto-suave); }
+.erro { font-size: var(--texto-sm); color: var(--vermelho-600); }
 
-/* ── Superfícies ──────────────────────────────────────────────── */
+/* ── Cartões ──────────────────────────────────────────────────── */
 .cartao {
-  background: var(--cor-superficie);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-lg);
-  box-shadow: var(--sombra-sm);
+  background: var(--cor-superficie);
+  transition: border-color var(--duracao-rapida), background-color var(--duracao-rapida), box-shadow var(--duracao-rapida), transform var(--duracao-rapida);
 }
+.cartao-interativo:hover { border-color: var(--cor-borda-forte); background: var(--cor-superficie-2); }
+.cartao-elevavel:hover { transform: translateY(-2px); border-color: var(--cor-borda-forte); box-shadow: var(--sombra-hover); }
+
+/* Rótulo em caixa-alta acima de títulos ("FASE 1", "CATÁLOGO", "AULA"). */
+.sobretitulo { font-size: var(--texto-xs); text-transform: uppercase; letter-spacing: 0.05em; color: var(--cor-texto-suave); }
+
+/* Selos ("Liberada", "Bloqueada", "Concluída"). */
+.selo { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: var(--raio-total); font-size: var(--texto-xs); font-weight: var(--peso-medio); background: var(--cor-superficie-3); color: var(--cor-texto-fraco); }
+.selo-liberado { background: var(--cor-liberado-fundo); color: var(--cor-liberado-texto); }
+.selo-concluido { padding: 2px 8px; border: 1px solid var(--cor-acao-borda); background: var(--cor-acao-fundo); color: var(--cor-acao-texto); }
 
 .texto-suave { color: var(--cor-texto-suave); }
+
+/* Modo foco: o que não está em foco fica desfocado e apagado. */
+.desfocado { filter: blur(4px); opacity: 0.35; transform: scale(0.995); pointer-events: none; }
+.focavel { transition: filter var(--duracao-lenta) var(--curva-saida), opacity var(--duracao-lenta) var(--curva-saida), transform var(--duracao-lenta) var(--curva-saida); }
+
+/* Seta "›" que gira ao expandir. */
+.seta { display: inline-block; font-size: var(--texto-sm); font-weight: var(--peso-forte); color: var(--cor-texto-fraco); transition: transform var(--duracao-padrao); }
+.seta.aberta { transform: rotate(90deg); }

@@ -1,68 +1,87 @@
-<article class="aula">
+<main class="pagina">
   @if (estado.aula(); as aula) {
-    <header class="cabecalho">
-      <a class="botao botao-texto voltar" [routerLink]="['/curso', aula.cursoId]">← {{ aula.cursoTitulo }}</a>
-      <app-barra-progresso [valor]="aula.percentual" />
-      <p class="texto-suave modulo">Módulo {{ aula.moduloOrdem }} · {{ aula.moduloTitulo }}</p>
-      <h1>{{ aula.titulo }}</h1>
+    <div class="aula surgir">
+      <a class="voltar" [routerLink]="['/curso', aula.cursoId]">← Voltar para curso</a>
 
-      @if (aula.status === 'pronta') {
-        <div class="ferramentas">
-          <span class="texto-suave">{{ aula.minutosEstimados }} min</span>
-          <button class="botao botao-secundario" type="button" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()">
-            {{ player.rotulo() }}
-          </button>
-          <a class="botao botao-secundario" [routerLink]="['leitura']">Modo leitura</a>
-        </div>
-      }
-    </header>
+      <header class="cartao cartao-interativo cabecalho">
+        <p class="sobretitulo">Aula • {{ aula.minutosEstimados }} min</p>
+        <h1>{{ aula.cursoTitulo }}</h1>
+        <p class="texto-suave modulo">Módulo {{ aula.moduloOrdem }}: {{ aula.moduloTitulo }}</p>
+        <div class="trilho"><div class="preenchimento" [style.width.%]="aula.percentual"></div></div>
+      </header>
 
-    @switch (aula.status) {
-      @case ('pronta') {
-        <app-blocos class="surgir" [blocos]="aula.conteudo!.blocos" />
-
-        <footer class="rodape">
-          @if (cursoConcluido()) {
-            <div class="parabens cartao surgir">
-              <h2>Parabéns, você concluiu o curso!</h2>
-              <p class="texto-suave">Seu certificado já está disponível na página do curso.</p>
-              <a class="botao botao-primario" [routerLink]="['/curso', aula.cursoId]">Emitir certificado</a>
+      <article class="cartao conteudo">
+        <div class="conteudo-topo">
+          <h2 class="conteudo-titulo">{{ aula.titulo }} <span class="seta aberta">›</span></h2>
+          @if (aula.status === 'pronta') {
+            <div class="ferramentas">
+              <button type="button" class="botao botao-neutro" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()">
+                @if (player.estado() === 'preparando') { <span class="carregando"></span> }
+                {{ player.rotulo() }}
+              </button>
+              <a class="oculos" [routerLink]="['leitura']" aria-label="Abrir modo leitura" title="Modo leitura">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="6" cy="15" r="4" /><circle cx="18" cy="15" r="4" /><line x1="10" y1="15" x2="14" y2="15" />
+                </svg>
+              </a>
             </div>
-          } @else {
-            @if (aula.anterior; as anterior) {
-              <a class="botao botao-texto" [routerLink]="['/curso', aula.cursoId, 'aula', anterior.id]">← Anterior</a>
-            } @else {
-              <span></span>
-            }
-            <button class="botao botao-primario" type="button" [disabled]="concluindo()" (click)="concluir()">
-              {{ aula.proxima ? 'Concluir e continuar' : 'Concluir curso' }}
-            </button>
           }
-        </footer>
-        @if (erroAcao(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
-      }
-
-      @case ('gerando') {
-        <div class="escrevendo surgir">
-          <p class="texto-suave">Escrevendo esta aula para você…</p>
-          <div class="linha larga"></div>
-          <div class="linha"></div>
-          <div class="linha"></div>
-          <div class="linha curta"></div>
-          <div class="bloco-cinza"></div>
-          <div class="linha"></div>
-          <div class="linha curta"></div>
         </div>
-      }
 
-      @case ('indisponivel') {
-        <p class="texto-suave">Esta aula ainda não está disponível.</p>
-      }
-    }
+        @switch (aula.status) {
+          @case ('pronta') {
+            <div class="leitor">
+              <header class="leitor-cabecalho">
+                <p class="sobretitulo">Aula</p>
+                <h3>{{ aula.titulo }}</h3>
+                @if (aula.objetivo) { <p class="objetivo">{{ aula.objetivo }}</p> }
+              </header>
+              <app-blocos [blocos]="aula.conteudo!.blocos" />
+            </div>
+
+            <footer class="rodape">
+              @if (cursoConcluido()) {
+                <div class="parabens aparecer">
+                  <h2>Parabéns, você concluiu o curso!</h2>
+                  <p class="texto-suave">Seu certificado já está disponível na página do curso.</p>
+                  <a class="botao botao-acao botao-md" [routerLink]="['/curso', aula.cursoId]">Emitir certificado</a>
+                </div>
+              } @else {
+                @if (aula.anterior; as anterior) {
+                  <a class="botao botao-neutro botao-md" [routerLink]="['/curso', aula.cursoId, 'aula', anterior.id]">← Anterior</a>
+                } @else {
+                  <span></span>
+                }
+                <button class="botao botao-acao botao-md" type="button" [disabled]="concluindo()" (click)="concluir()">
+                  @if (concluindo()) { <span class="carregando"></span> }
+                  {{ aula.proxima ? 'Concluir e continuar' : 'Concluir curso' }}
+                </button>
+              }
+            </footer>
+            @if (erroAcao(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+          }
+
+          @case ('gerando') {
+            <div class="escrevendo aparecer">
+              <p class="texto-suave"><span class="carregando"></span> Abrindo... estamos escrevendo esta aula para você.</p>
+              <div class="linha larga"></div>
+              <div class="linha"></div>
+              <div class="linha curta"></div>
+              <div class="bloco-cinza"></div>
+              <div class="linha"></div>
+            </div>
+          }
+
+          @case ('indisponivel') {
+            <p class="texto-suave">Esta aula ainda não está disponível.</p>
+          }
+        }
+      </article>
+    </div>
   } @else if (estado.erro(); as mensagem) {
-    <div class="erro-pagina">
+    <div class="aula">
       <p class="erro">{{ mensagem }}</p>
-      <a class="botao botao-secundario" [routerLink]="['/curso', id()]">Voltar ao curso</a>
+      <a class="botao botao-neutro botao-md" [routerLink]="['/curso', id()]">Voltar ao curso</a>
     </div>
   }
-</article>
+</main>

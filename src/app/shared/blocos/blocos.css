@@ -1,109 +1,91 @@
-:host {
-  display: grid;
-  gap: var(--esp-8);
-  font-size: var(--texto-md);
-  line-height: 1.7;
+/* Blocos da aula no estilo do original: cartões rounded-2xl com p-6 e fundo por tipo. */
+:host { display: grid; gap: var(--esp-6); font-size: var(--texto-md); line-height: var(--altura-linha-texto); color: var(--cor-texto-2); }
+
+.bloco { display: grid; gap: var(--esp-3); min-width: 0; padding: var(--esp-6); border-radius: var(--raio-lg); background: var(--cor-superficie); }
+.bloco-exemplo { background: var(--bloco-exemplo); }
+.bloco-pratica { background: var(--bloco-pratica); }
+.bloco-dica { background: var(--bloco-dica); }
+.bloco-alerta { background: var(--bloco-alerta); }
+.bloco-atencao { background: var(--bloco-atencao); }
+.bloco-midia { padding: var(--esp-3); }
+.bloco-exemplo .texto-exemplo, .bloco-atencao :is(p, li) { color: var(--bloco-exemplo-texto); }
+.bloco-pratica :is(p, li, dd) { color: var(--bloco-pratica-texto); }
+.bloco-dica :is(p, li) { color: var(--bloco-dica-texto); }
+.bloco-alerta :is(p, li) { color: var(--bloco-alerta-texto); }
+
+.titulo-bloco, :host ::ng-deep .markdown :is(h1, h2, h3, h4) {
+  margin: 0;
+  font-size: var(--texto-lg);
+  font-weight: var(--peso-forte);
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  color: var(--cor-texto);
 }
+:host ::ng-deep .markdown { display: grid; gap: var(--esp-3); }
+:host ::ng-deep .markdown :is(h1, h2, h3, h4):not(:first-child) { margin-top: var(--esp-4); }
+:host ::ng-deep .markdown :is(p, ul, ol) { margin: 0; }
+:host ::ng-deep .markdown :is(ul, ol) { display: grid; gap: var(--esp-2); padding-left: var(--esp-5); }
+:host ::ng-deep .markdown strong { color: var(--cor-texto); font-weight: var(--peso-forte); }
+:host ::ng-deep .markdown code { padding: 1px 6px; border-radius: 6px; background: var(--cor-superficie-3); font-size: 0.9em; }
 
-:host(.leitura) {
-  font-family: var(--fonte-leitura);
-  font-size: var(--texto-leitura);
-  line-height: var(--altura-linha-leitura);
-  gap: var(--esp-12);
-}
+.nota { font-size: 0.9em; color: var(--cor-texto-suave); }
 
-.bloco { display: grid; gap: var(--esp-3); min-width: 0; }
-
-h3 { font-size: var(--texto-lg); font-family: var(--fonte-base); }
-
-:host ::ng-deep .markdown p + p { margin-top: var(--esp-3); }
-:host ::ng-deep .markdown ul, :host ::ng-deep .markdown ol { margin: var(--esp-2) 0; padding-left: var(--esp-6); }
-:host ::ng-deep .markdown code {
-  padding: 1px 6px;
-  border-radius: var(--raio-sm);
-  background: var(--cor-superficie-elevada);
-  font-size: 0.9em;
-}
-
-.nota { color: var(--cor-texto-suave); font-size: 0.9em; }
-
-/* Passo a passo: números verdes em círculo */
-.passos { list-style: none; counter-reset: passo; padding: 0; margin: 0; display: grid; gap: var(--esp-4); }
-.passos li { counter-increment: passo; position: relative; padding-left: var(--esp-12); display: grid; gap: var(--esp-1); }
+.passos { display: grid; gap: var(--esp-4); margin: 0; padding: 0; list-style: none; counter-reset: passo; }
+.passos li { position: relative; display: grid; gap: var(--esp-1); padding-left: 44px; counter-increment: passo; }
 .passos li::before {
   content: counter(passo);
-  position: absolute; left: 0; top: 0;
-  width: 32px; height: 32px;
+  position: absolute; top: 0; left: 0;
   display: grid; place-items: center;
+  width: 28px; height: 28px;
   border-radius: var(--raio-total);
-  background: var(--cor-acao-suave);
-  color: var(--cor-acao);
-  font-family: var(--fonte-base);
+  background: var(--cor-acao-fundo);
+  color: var(--cor-acao-texto);
+  font-size: var(--texto-xs);
   font-weight: var(--peso-forte);
-  font-size: var(--texto-sm);
 }
-.passos-simples { padding-left: var(--esp-6); margin: 0; display: grid; gap: var(--esp-2); }
+.passos strong { color: var(--cor-texto); }
+.passos-simples { display: grid; gap: var(--esp-2); margin: 0; padding-left: var(--esp-5); }
 
-.materiais { list-style: none; padding: 0; margin: 0; }
-.materiais li {
-  display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-4); justify-content: space-between;
-  padding: var(--esp-3) 0;
-  border-bottom: 1px solid var(--cor-borda);
-}
-.quantidade { color: var(--cor-acao); font-weight: var(--peso-medio); }
+.lista { display: grid; gap: var(--esp-2); margin: 0; padding-left: var(--esp-5); list-style: disc; }
 
-.codigo { border-radius: var(--raio-md); overflow: hidden; border: 1px solid var(--cor-borda); background: var(--cor-superficie-elevada); }
-.codigo-cabecalho { padding: var(--esp-2) var(--esp-4); font-family: var(--fonte-base); font-size: var(--texto-xs); color: var(--cor-texto-suave); border-bottom: 1px solid var(--cor-borda); }
-.codigo pre { margin: 0; padding: var(--esp-4); overflow-x: auto; font-size: var(--texto-sm); line-height: 1.6; }
-:host(.leitura) .codigo pre { font-size: var(--texto-md); }
+.materiais { margin: 0; padding: 0; list-style: none; }
+.materiais li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-4); padding: var(--esp-3) 0; border-bottom: 1px solid var(--cor-borda); }
+.materiais li:last-child { border-bottom: 0; }
+.quantidade { font-weight: var(--peso-medio); color: var(--cor-acao-texto); }
 
-.resposta { color: var(--cor-acao); }
+.codigo { margin: 0; padding: var(--esp-3); overflow-x: auto; border-radius: var(--raio-sm); background: color-mix(in srgb, var(--bloco-exemplo-texto) 10%, transparent); color: var(--bloco-exemplo-texto); font-size: var(--texto-xs); line-height: 1.6; }
 
 .tabela-rolagem { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+table { width: 100%; border-collapse: collapse; font-size: var(--texto-sm); }
 th, td { padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--cor-borda); text-align: left; vertical-align: top; }
-th { color: var(--cor-texto-suave); font-weight: var(--peso-medio); font-family: var(--fonte-base); }
-kbd { padding: 1px 6px; border: 1px solid var(--cor-borda); border-radius: var(--raio-sm); font-size: 0.85em; }
+th { font-size: var(--texto-xs); font-weight: var(--peso-medio); color: var(--cor-texto-suave); }
+kbd { padding: 1px 6px; border: 1px solid var(--cor-borda); border-radius: 6px; font-size: 0.85em; }
 
-.vocabulario { margin: 0; display: grid; gap: var(--esp-2); }
+.vocabulario { display: grid; gap: var(--esp-2); margin: 0; }
 .vocabulario div { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
-.vocabulario dt { font-weight: var(--peso-forte); }
+.vocabulario dt { font-weight: var(--peso-forte); color: var(--cor-texto); }
 .vocabulario dd { margin: 0; }
 
 .dialogo { display: grid; gap: var(--esp-2); padding-left: var(--esp-4); border-left: 2px solid var(--cor-borda); }
 
-.destaque {
-  display: grid; gap: var(--esp-1);
-  padding: var(--esp-4) var(--esp-6);
-  border-radius: var(--raio-md);
-  background: var(--cor-superficie);
-  border-left: 3px solid var(--cor-borda);
-}
-.destaque strong { font-family: var(--fonte-base); font-size: var(--texto-sm); }
-.dica { border-left-color: var(--cor-acao); background: var(--cor-acao-suave); }
-.dica strong { color: var(--cor-acao); }
-.alerta { border-left-color: #f59e0b; }
-.alerta.seguranca { border-left-color: var(--cor-perigo); }
-
 figure { margin: 0; display: grid; gap: var(--esp-2); }
-figcaption { text-align: center; color: var(--cor-texto-suave); font-size: var(--texto-sm); font-family: var(--fonte-base); }
-img { width: 100%; border-radius: var(--raio-md); }
-.imagem-pendente {
-  aspect-ratio: 16 / 9;
-  border-radius: var(--raio-md);
-  background: linear-gradient(110deg, var(--cor-superficie) 30%, var(--cor-superficie-elevada) 50%, var(--cor-superficie) 70%);
-  background-size: 200% 100%;
-  animation: pulso 1.6s var(--curva-padrao) infinite;
-}
+figcaption { padding: 0 var(--esp-1); font-size: var(--texto-xs); color: var(--cor-texto-fraco); }
 
-.resumo { padding: var(--esp-6); border-radius: var(--raio-lg); border: 1px solid var(--cor-borda); background: var(--cor-superficie); }
-.resumo ul { margin: var(--esp-2) 0 0; padding-left: var(--esp-6); display: grid; gap: var(--esp-1); }
-
-.checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--esp-2); }
-.checklist label { display: flex; gap: var(--esp-3); align-items: baseline; cursor: pointer; }
+.checklist { display: grid; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
+.checklist label { display: flex; align-items: baseline; gap: var(--esp-3); cursor: pointer; }
 .checklist input { accent-color: var(--cor-acao); }
 
-@keyframes pulso { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-
-/* Bloco de imagem sem arquivo não ocupa espaço na grade. */
-.bloco-imagem:empty { display: none; }
+/* ── Modo leitura: sem caixas, rótulos em caixa-alta, texto ampliado (como o leitor do original) ── */
+:host(.leitura) { gap: var(--esp-10); font-family: var(--fonte-leitura); font-size: var(--texto-leitura); line-height: var(--altura-linha-leitura); color: var(--cor-texto-2); }
+:host(.leitura) .bloco { padding: var(--esp-2); border-radius: var(--raio-md); background: transparent; gap: var(--esp-4); }
+:host(.leitura) .bloco :is(p, li, dd) { color: var(--cor-texto-2); }
+:host(.leitura) .titulo-bloco,
+:host(.leitura) ::ng-deep .markdown :is(h1, h2, h3, h4) {
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cor-texto-fraco);
+}
+:host(.leitura) ::ng-deep .markdown :is(h1, h2, h3, h4):not(:first-child) { margin-top: var(--esp-6); }
+:host(.leitura) .nota { font-size: 0.85em; }

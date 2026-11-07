@@ -1,6 +1,6 @@
 import { Component, input, signal } from '@angular/core';
 import { Bloco } from '../../core/api/modelos';
-import { Diagrama, Formula, Markdown } from './renderizadores';
+import { Diagrama, Formula, ImagemAula, Markdown } from './renderizadores';
 
 type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
 
@@ -9,7 +9,8 @@ type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
   selector: 'app-exercicio',
   imports: [Markdown],
   template: `
-    <p class="enunciado"><strong>Exercício.</strong> {{ bloco().enunciado }}</p>
+    <h4 class="titulo">Atividade prática</h4>
+    <p class="enunciado">{{ bloco().enunciado }}</p>
     @if (bloco().modalidade === 'multipla_escolha' && bloco().alternativas) {
       <div class="alternativas">
         @for (alt of bloco().alternativas; track alt) {
@@ -37,12 +38,16 @@ type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
           <app-markdown [texto]="bloco().explicacao" />
         </div>
       } @else {
-        <button type="button" class="botao botao-secundario" (click)="revelada.set(true)">Ver resposta</button>
+        <button type="button" class="botao botao-neutro" (click)="revelada.set(true)">Ver resposta</button>
       }
     }
   `,
   styles: `
     :host { display: grid; gap: var(--esp-3); }
+    .titulo { margin: 0; font-size: var(--texto-lg); font-weight: var(--peso-forte); letter-spacing: -0.01em; color: var(--cor-texto); }
+    :host-context(.leitura) .titulo { font-size: var(--texto-xs); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cor-texto-fraco); }
+    .enunciado { color: var(--bloco-pratica-texto); }
+    :host-context(.leitura) .enunciado { color: var(--cor-texto-2); }
     .alternativas { display: grid; gap: var(--esp-2); }
     .alternativa {
       padding: var(--esp-3) var(--esp-4);
@@ -51,14 +56,15 @@ type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
       background: var(--cor-superficie);
       color: var(--cor-texto);
       font: inherit;
+      font-size: var(--texto-sm);
       text-align: left;
       cursor: pointer;
-      transition: border-color var(--duracao-rapida) var(--curva-padrao), background-color var(--duracao-rapida) var(--curva-padrao);
+      transition: transform var(--duracao-rapida), border-color var(--duracao-rapida), background-color var(--duracao-rapida);
     }
-    .alternativa:hover:not(:disabled) { border-color: var(--cor-acao); }
+    .alternativa:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--cor-borda-forte); }
     .alternativa:disabled { cursor: default; }
-    .alternativa.certa { border-color: var(--cor-acao); background: var(--cor-acao-suave); }
-    .alternativa.errada { border-color: var(--cor-perigo); }
+    .alternativa.certa { border-color: var(--cor-acao-borda); background: var(--cor-acao-fundo); color: var(--cor-acao-texto); }
+    .alternativa.errada { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
     .explicacao { display: grid; gap: var(--esp-2); }
     .botao { justify-self: start; }
   `,
@@ -75,7 +81,7 @@ export class Exercicio {
  */
 @Component({
   selector: 'app-blocos',
-  imports: [Markdown, Formula, Diagrama, Exercicio],
+  imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio],
   templateUrl: './blocos.html',
   styleUrl: './blocos.css',
   host: { '[class.leitura]': 'leitura()' },
