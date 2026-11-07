@@ -1,7 +1,7 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { CursosApi } from '../../core/api/cursos.api';
 import { Aula } from '../../core/api/modelos';
-import { LeitorVoz, textoNarracao } from './narracao';
+import { LeitorVoz, MarcaAudio, marcasEstimadas, trechosNarrados } from './narracao';
 
 type Estado = 'parado' | 'preparando' | 'tocando' | 'pausado';
 
@@ -20,7 +20,16 @@ export class PlayerAula {
   readonly estado = signal<Estado>('parado');
   readonly fonte = signal<'kokoro' | 'navegador' | null>(null);
   readonly velocidade = signal(1);
+  /** Bloco sendo lido agora (índice em aula.conteudo.blocos); null quando nenhum. A tela desfoca os demais. */
+  readonly blocoAtual = signal<number | null>(null);
   readonly rotulo = computed(() => ({ parado: 'Ouvir', preparando: 'Preparando áudio…', tocando: 'Pausar', pausado: 'Continuar' })[this.estado()]);
+
+  constructor() {
+    // A voz do navegador terminou de ler: volta ao estado parado (e tira o foco do último bloco).
+    effect(() => {
+      if (!this.voz.falando() && this.fonte() === 'navegador' && this.estado() === 'tocando') this.parar();
+    });
+  }
 
   /** Botão único: ouvir → pausar → continuar. */
   alternar(aula: Aula): void {
@@ -43,6 +52,7 @@ export class PlayerAula {
     this.audio = null;
     this.voz.parar();
     this.aulaAtual = null;
+    this.blocoAtual.set(null);
     this.estado.set('parado');
     this.fonte.set(null);
   }
@@ -50,7 +60,7 @@ export class PlayerAula {
   private async iniciar(aula: Aula): Promise<void> {
     this.parar();
     this.aulaAtual = aula.id;
-    if (aula.audioUrl) return this.tocarArquivo(aula.audioUrl);
+    if (aula.audioUrl) return this.tocarArquivo(aula, aula.audioUrl, aula.audioMarcas);
 
     this.estado.set('preparando');
     await this.aguardarAudio(aula, Date.now());
@@ -61,7 +71,7 @@ export class PlayerAula {
     try {
       const resposta = await this.api.audio(aula.id);
       if (this.aulaAtual !== aula.id) return;
-      if (resposta.status === 'pronto' && resposta.url) return this.tocarArquivo(resposta.url);
+      if (resposta.status === 'pronto' && resposta.url) return this.tocarArquivo(aula, resposta.url, resposta.marcas ?? null);
       // Kokoro fora do ar ou demorando demais (3 min): voz do navegador.
       if (resposta.status === 'falhou' || Date.now() - inicio > 180_000) return this.tocarNavegador(aula);
       this.espera = setTimeout(() => this.aguardarAudio(aula, inicio), 2000);
@@ -70,9 +80,18 @@ export class PlayerAula {
     }
   }
 
-  private tocarArquivo(url: string): void {
-    this.audio = new Audio(url);
+  private tocarArquivo(aula: Aula, url: string, marcasServidor: MarcaAudio[] | null): void {
+    const audio = new Audio(url);
+    this.audio = audio;
     this.audio.playbackRate = this.velocidade();
+    let marcas = marcasServidor;
+    audio.ontimeupdate = () => {
+      if (!marcas && aula.conteudo && Number.isFinite(audio.duration)) marcas = marcasEstimadas(aula.titulo, aula.conteudo.blocos, audio.duration);
+      if (!marcas) return;
+      let atual: MarcaAudio | undefined;
+      for (const m of marcas) { if (m.inicio <= audio.currentTime + 0.05) atual = m; else break; }
+      this.blocoAtual.set(atual && atual.bloco >= 0 ? atual.bloco : null);
+    };
     this.audio.onended = () => this.parar();
     this.fonte.set('kokoro');
     this.estado.set('tocando');
@@ -83,7 +102,9 @@ export class PlayerAula {
     if (!this.voz.disponivel || !aula.conteudo) return this.parar();
     this.fonte.set('navegador');
     this.estado.set('tocando');
-    this.voz.ler([aula.titulo, ...textoNarracao(aula.conteudo.blocos)], this.velocidade());
+    this.voz.ler(trechosNarrados(aula.titulo, aula.conteudo.blocos), this.velocidade(), (bloco) => {
+      if (this.fonte() === 'navegador') this.blocoAtual.set(bloco >= 0 ? bloco : null);
+    });
   }
 
   private pausar(): void {

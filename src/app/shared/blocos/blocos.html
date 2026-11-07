@@ -1,4 +1,7 @@
 @for (bloco of blocos(); track $index) {
+  <!-- Imagem ainda sem arquivo não ocupa espaço (o bloco entra quando a imagem fica pronta). -->
+  @if (bloco.tipo !== 'imagem' || bloco.url) {
+  <div class="item" [class.em-foco]="$index === ativo()" [attr.data-bloco]="$index">
   @switch (bloco.tipo) {
     @case ('texto') {
       <section class="bloco"><app-markdown [texto]="bloco.markdown" /></section>
@@ -149,12 +152,9 @@
     }
 
     @case ('imagem') {
-      <!-- Sem arquivo ainda, o bloco não aparece; ele entra quando a imagem fica pronta. -->
-      @if (bloco.url) {
-        <section class="bloco bloco-midia">
-          <app-imagem-aula [url]="bloco.url" [alt]="bloco.alt" [legenda]="bloco.legenda" />
-        </section>
-      }
+      <section class="bloco bloco-midia">
+        <app-imagem-aula [url]="bloco.url!" [alt]="bloco.alt" [legenda]="bloco.legenda" />
+      </section>
     }
 
     @case ('resumo') {
@@ -174,5 +174,7 @@
         </ul>
       </section>
     }
+  }
+  </div>
   }
 }

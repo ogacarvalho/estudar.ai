@@ -121,6 +121,8 @@ export interface Aula {
   proxima: { id: string; titulo: string } | null;
   percentual: number;
   audioUrl: string | null;
+  /** Em que segundo começa cada bloco no áudio (bloco -1 = título). */
+  audioMarcas: { inicio: number; bloco: number }[] | null;
   imagensPendentes: boolean;
 }
 
@@ -133,6 +135,7 @@ export interface ResultadoConclusao {
 export interface EstadoAudio {
   status: 'pronto' | 'gerando' | 'falhou';
   url?: string;
+  marcas?: { inicio: number; bloco: number }[] | null;
   erro?: string;
 }
 

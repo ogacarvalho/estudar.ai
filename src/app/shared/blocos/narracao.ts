@@ -14,7 +14,12 @@ function textoPuro(markdown: string): string {
 
 /** Texto narrado de cada bloco (mesma regra da coluna "Narração" em docs/GERACAO.md §6). */
 export function textoNarracao(blocos: Bloco[]): string[] {
-  return blocos.flatMap((b): string[] => {
+  return narracaoPorBloco(blocos).flat();
+}
+
+/** Trechos narrados de cada bloco, na mesma ordem dos blocos (para saber qual bloco está sendo lido). */
+export function narracaoPorBloco(blocos: Bloco[]): string[][] {
+  return blocos.map((b): string[] => {
     switch (b.tipo) {
       case 'texto': return [textoPuro(b.markdown)];
       case 'passo_a_passo': return [...(b.titulo ? [b.titulo] : []), ...b.passos.map((p, i) => `Passo ${i + 1}: ${p.titulo}. ${textoPuro(p.descricao)}`)];
@@ -34,7 +39,30 @@ export function textoNarracao(blocos: Bloco[]): string[] {
       case 'resumo': return [`Resumo: ${b.pontos.join('. ')}`];
       case 'checklist': return [`Checklist: ${b.itens.join('; ')}.`];
     }
-  }).filter((t) => t.length > 0);
+  }).map((trechos) => trechos.filter((t) => t.length > 0));
+}
+
+/** Trecho narrado com o índice do bloco de origem (-1 = título da aula). */
+export interface TrechoNarrado { texto: string; bloco: number }
+
+/** Início de cada bloco no áudio (segundos). Vem do servidor; sem ele, é estimado pelo tamanho do texto. */
+export interface MarcaAudio { inicio: number; bloco: number }
+
+export function trechosNarrados(titulo: string, blocos: Bloco[]): TrechoNarrado[] {
+  return [{ texto: titulo, bloco: -1 }, ...narracaoPorBloco(blocos).flatMap((trechos, bloco) => trechos.map((texto) => ({ texto, bloco })))];
+}
+
+/** Estimativa das marcas para áudios antigos (gerados antes das marcas): proporcional ao número de caracteres. */
+export function marcasEstimadas(titulo: string, blocos: Bloco[], duracao: number): MarcaAudio[] {
+  const trechos = trechosNarrados(titulo, blocos);
+  const total = trechos.reduce((soma, t) => soma + t.texto.length + 20, 0);   // +20: pausa entre trechos
+  const marcas: MarcaAudio[] = [];
+  let acumulado = 0;
+  for (const t of trechos) {
+    if (marcas.at(-1)?.bloco !== t.bloco) marcas.push({ inicio: (acumulado / total) * duracao, bloco: t.bloco });
+    acumulado += t.texto.length + 20;
+  }
+  return marcas;
 }
 
 /**
@@ -46,14 +74,16 @@ export class LeitorVoz {
   readonly falando = signal(false);
   readonly disponivel = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-  ler(trechos: string[], velocidade = 1): void {
+  ler(trechos: string[] | TrechoNarrado[], velocidade = 1, aoComecarBloco?: (bloco: number) => void): void {
     if (!this.disponivel) return;
     this.parar();
     const voz = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('pt-br'))
       ?? speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith('pt'));
 
-    trechos.forEach((texto, i) => {
+    trechos.forEach((trecho, i) => {
+      const texto = typeof trecho === 'string' ? trecho : trecho.texto;
       const fala = new SpeechSynthesisUtterance(texto);
+      if (typeof trecho !== 'string' && aoComecarBloco) fala.onstart = () => aoComecarBloco(trecho.bloco);
       fala.lang = 'pt-BR';
       fala.rate = velocidade;
       if (voz) fala.voice = voz;

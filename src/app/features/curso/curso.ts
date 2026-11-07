@@ -144,9 +144,11 @@ export class Curso {
     this.menuAberto.set(false);
   }
 
-  @HostListener('document:keydown.escape')
-  fecharModulo(): void {
-    if (!this.confirmando() && !this.pedindoNome()) this.moduloAberto.set(null);
+  @HostListener('document:keydown.escape', ['$event'])
+  fecharModulo(evento: Event): void {
+    if (this.confirmando() || this.pedindoNome() || !this.moduloAberto()) return;
+    evento.preventDefault();   // o Esc fechou o módulo: o próximo é que volta de tela
+    this.moduloAberto.set(null);
   }
 
   async carregar(id: string): Promise<void> {

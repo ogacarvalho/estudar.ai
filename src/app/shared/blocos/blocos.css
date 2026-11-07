@@ -1,6 +1,10 @@
 /* Blocos da aula no estilo do original: cartões rounded-2xl com p-6 e fundo por tipo. */
 :host { display: grid; gap: var(--esp-8); font-size: var(--texto-md); line-height: var(--altura-linha-texto); color: var(--cor-texto-2); }
 
+/* Narração: o bloco lido fica nítido; o resto, levemente desfocado (mesmo desfoque leve do menu lateral). */
+.item { display: grid; min-width: 0; transition: filter var(--duracao-lenta) var(--curva-padrao), opacity var(--duracao-lenta) var(--curva-padrao); }
+:host(.lendo) .item:not(.em-foco) { filter: blur(1.5px); opacity: 0.45; }
+
 /* Blocos de texto puro fluem como texto corrido (só recuo lateral); os coloridos são cartões com p-6. */
 .bloco { display: grid; gap: var(--esp-3); min-width: 0; padding: 0 var(--esp-6); border-radius: var(--raio-lg); background: var(--cor-superficie); }
 .bloco-exemplo, .bloco-pratica, .bloco-dica, .bloco-alerta, .bloco-atencao { padding: var(--esp-6); }

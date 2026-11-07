@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ativarRolagemElastica } from './core/interacao/rolagem-elastica';
 import { FundoPadrao } from './shared/ui/fundo-padrao';
 import { Notificacao } from './shared/ui/notificacao';
 
@@ -12,4 +13,8 @@ import { Notificacao } from './shared/ui/notificacao';
     <app-notificacao />
   `,
 })
-export class App {}
+export class App {
+  constructor() {
+    inject(DestroyRef).onDestroy(ativarRolagemElastica());
+  }
+}

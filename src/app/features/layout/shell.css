@@ -5,8 +5,13 @@
   /* Véu quase imperceptível: separa a aba do conteúdo sem escurecer a tela. */
   background: rgba(15, 23, 42, 0.06);
   backdrop-filter: blur(1.5px);
-  animation: aparecer var(--duracao-padrao) ease-out both;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* Abre e fecha esmaecendo; visibility só some depois do fade, para não cortar a saída. */
+  transition: opacity var(--duracao-padrao) ease-out, visibility 0s linear var(--duracao-padrao);
 }
+.veu.aberto { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--duracao-padrao) ease-out; }
 
 /* Alça vertical "CURSOS" presa ao canto superior direito. */
 .alca {

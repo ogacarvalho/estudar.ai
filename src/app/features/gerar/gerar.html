@@ -51,16 +51,20 @@
     </div>
 
     @if (erro(); as mensagem) {
-      <p class="erro mensagem-erro">{{ mensagem }}</p>
-    } @else if (!preparando()) {
+      <p class="erro mensagem-erro surgir">{{ mensagem }}</p>
+    }
+    <div class="rodape-saida" [class.oculto]="preparando() || erro()" [attr.inert]="preparando() || erro() ? '' : null">
       <div class="rodape-criar aparecer-atrasado">
-        @if (!pedido().trim()) {
-          <div class="sugestoes-rapidas">
-            @for (s of sugestoes; track s) {
-              <button type="button" class="sugestao-rapida" (click)="usarSugestao(s)">{{ s }}</button>
-            }
+        <!-- Recolhe com o mesmo movimento do campo (altura + opacidade) quando o usuário começa a escrever. -->
+        <div class="recolhivel" [class.aberto]="!pedido().trim()" [attr.inert]="pedido().trim() ? '' : null">
+          <div class="recolhivel-interno">
+            <div class="sugestoes-rapidas">
+              @for (s of sugestoes; track s) {
+                <button type="button" class="sugestao-rapida" (click)="usarSugestao(s)">{{ s }}</button>
+              }
+            </div>
           </div>
-        }
+        </div>
         @if (limite(); as l) {
           @if (!l.ilimitado) {
             <p class="limite" [class.esgotado]="l.restantes === 0">
@@ -70,7 +74,7 @@
           }
         }
       </div>
-    }
+    </div>
   </div>
 </section>
 

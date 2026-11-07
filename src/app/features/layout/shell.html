@@ -1,8 +1,6 @@
 <router-outlet />
 
-@if (abaAberta()) {
-  <div class="veu" (click)="alternarAba()"></div>
-}
+<div class="veu" [class.aberto]="abaAberta()" (click)="alternarAba()"></div>
 
 <button class="alca" type="button" [class.aberta]="abaAberta()" (click)="alternarAba()" [attr.aria-expanded]="abaAberta()">
   <span>Cursos</span>
@@ -71,12 +69,6 @@
   </div>
 
   <footer class="rodape">
-    <div class="chave-linha">
-      <span>Tema de fundo</span>
-      <button type="button" class="chave" [class.ligada]="tema.fundoAtivo()" role="switch" [attr.aria-checked]="tema.fundoAtivo()" (click)="tema.alternarFundo()">
-        <span></span>
-      </button>
-    </div>
     <div class="chave-linha">
       <span>Modo escuro</span>
       <button type="button" class="chave" [class.ligada]="tema.atual() === 'escuro'" role="switch" [attr.aria-checked]="tema.atual() === 'escuro'" (click)="tema.alternarTema()">

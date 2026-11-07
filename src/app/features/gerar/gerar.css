@@ -106,6 +106,9 @@
 .acoes-modal { display: flex; justify-content: flex-end; }
 
 /* Sugestões e limite, abaixo da pílula "Gerar". */
+.rodape-saida { transition: opacity var(--duracao-padrao) ease-out, transform var(--duracao-padrao) ease-out; }
+.rodape-saida.oculto { opacity: 0; transform: translateY(6px); pointer-events: none; }
+.erro ~ .rodape-saida.oculto { display: none; }
 .rodape-criar { display: grid; justify-items: center; gap: var(--esp-4); margin-top: var(--esp-12); }
 .sugestoes-rapidas { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); }
 .sugestao-rapida {

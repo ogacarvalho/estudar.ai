@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -6,6 +6,7 @@ import { CursosApi } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { Acao, CursoResumo } from '../../core/api/modelos';
 import { SessaoService } from '../../core/auth/sessao.service';
+import { rotaAcima } from '../../core/interacao/voltar-com-esc';
 import { TemaService } from '../../core/tema/tema.service';
 
 interface AcaoAba {
@@ -57,6 +58,27 @@ export class Shell {
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => this.abaAberta.set(false));
+  }
+
+  /**
+   * Esc em camadas: sai do campo em foco → fecha o menu → sobe um nível de tela.
+   * Escuta na window, depois dos handlers de document (modais, módulo aberto, modo leitura),
+   * que chamam preventDefault quando já usaram o Esc.
+   */
+  @HostListener('window:keydown.escape', ['$event'])
+  aoEsc(evento: Event): void {
+    if (evento.defaultPrevented) return;
+    const foco = document.activeElement;
+    if (foco instanceof HTMLInputElement || foco instanceof HTMLTextAreaElement || foco instanceof HTMLSelectElement) {
+      foco.blur();
+      return;
+    }
+    if (this.abaAberta()) {
+      this.abaAberta.set(false);
+      return;
+    }
+    const destino = rotaAcima(this.router.url, this.sessao.rotaInicial());
+    if (destino) void this.router.navigateByUrl(destino);
   }
 
   async alternarAba(): Promise<void> {

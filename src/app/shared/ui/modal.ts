@@ -45,8 +45,9 @@ export class Modal {
   readonly titulo = input<string>('');
   readonly fechar = output<void>();
 
-  @HostListener('document:keydown.escape')
-  aoEsc(): void {
+  @HostListener('document:keydown.escape', ['$event'])
+  aoEsc(evento: Event): void {
+    evento.preventDefault();   // o Esc fechou o modal: não deve também voltar de tela
     this.fechar.emit();
   }
 }

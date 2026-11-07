@@ -2,22 +2,19 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { SessaoService, Tema } from '../auth/sessao.service';
 
 const CHAVE_TEMA = 'courseai.tema';
-const CHAVE_FUNDO = 'courseai.fundo';
 
 /**
- * Aparência: tema (claro/escuro) e padrão de fundo ("Tema de fundo" do original).
- * O tema segue o perfil quando há sessão e é espelhado no localStorage para o index.html
- * aplicá-lo antes do Angular carregar. O padrão de fundo é preferência local do navegador.
+ * Aparência: tema (claro/escuro). O tema segue o perfil quando há sessão e é espelhado no localStorage
+ * para o index.html aplicá-lo antes do Angular carregar. O padrão de fundo faz parte do tema claro.
  */
 @Injectable({ providedIn: 'root' })
 export class TemaService {
   private readonly sessao = inject(SessaoService);
 
   readonly atual = signal<Tema>(this.ler(CHAVE_TEMA) === 'escuro' ? 'escuro' : 'claro');
-  readonly fundoAtivo = signal(this.ler(CHAVE_FUNDO) !== '0');
 
   /** O padrão de fundo só aparece no tema claro (no escuro ele apagaria o contraste). */
-  readonly fundoVisivel = computed(() => this.fundoAtivo() && this.atual() === 'claro');
+  readonly fundoVisivel = computed(() => this.atual() === 'claro');
 
   constructor() {
     // Adota o tema do perfil só quando a sessão muda de usuário (login/carregamento).
@@ -38,17 +35,13 @@ export class TemaService {
       this.gravar(CHAVE_TEMA, tema);
     });
 
-    effect(() => this.gravar(CHAVE_FUNDO, this.fundoAtivo() ? '1' : '0'));
+    try { localStorage.removeItem('courseai.fundo'); } catch { /* preferência antiga, não existe mais */ }
   }
 
   async alternarTema(): Promise<void> {
     const novo: Tema = this.atual() === 'escuro' ? 'claro' : 'escuro';
     this.atual.set(novo);
     if (this.sessao.logado()) await this.sessao.atualizarPerfil({ tema: novo });
-  }
-
-  alternarFundo(): void {
-    this.fundoAtivo.update((ativo) => !ativo);
   }
 
   private ler(chave: string): string | null {

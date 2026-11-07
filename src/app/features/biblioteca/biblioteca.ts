@@ -9,6 +9,10 @@ import { CartaoCurso } from '../../shared/ui/cartao-curso';
 
 type Secao = 'meus' | 'comunidade';
 
+/** Mesmo tempo de --duracao-padrao: o conteúdo antigo termina de esmaecer antes do novo entrar. */
+const DURACAO_FADE = 300;
+const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** Biblioteca: cursos em que o usuário está inscrito e cursos públicos da comunidade. */
 @Component({
   selector: 'app-biblioteca',
@@ -21,39 +25,62 @@ export class Biblioteca {
   protected readonly sessao = inject(SessaoService);
   private buscaPendente: ReturnType<typeof setTimeout> | undefined;
 
+  /** Aba escolhida (o indicador desliza na hora)... */
   readonly secao = signal<Secao>('meus');
+  /** ...e aba cujo conteúdo está na tela (troca só quando a lista nova chega, junto com o fade). */
+  readonly exibida = signal<Secao>('meus');
   readonly cursos = signal<CursoResumo[] | null>(null);
   readonly busca = signal('');
   readonly erro = signal<string | null>(null);
+  readonly trocando = signal(false);
+  readonly atualizando = signal(false);
   readonly pluralCursos = pluralCursos;
   /** Na primeira visita sem cursos, abre direto na Comunidade (em vez de uma lista vazia). */
   private primeiraCarga = true;
+  private requisicao = 0;
 
   constructor() {
     effect(() => void this.carregar(this.secao()));
   }
 
-  async carregar(secao: Secao): Promise<void> {
-    this.cursos.set(null);
-    this.erro.set(null);
+  /**
+   * Carrega a lista sem "piscar": o conteúdo atual esmaece (troca de aba) ou fica translúcido (busca)
+   * enquanto a resposta chega; o novo conteúdo entra com o mesmo movimento.
+   */
+  async carregar(secao: Secao, motivo: 'aba' | 'busca' = 'aba'): Promise<void> {
+    const id = ++this.requisicao;
+    const temConteudo = this.cursos() !== null || this.erro() !== null;
+    const mudouDeAba = secao !== this.exibida();
+    if (temConteudo && motivo === 'aba' && mudouDeAba) this.trocando.set(true);
+    if (temConteudo && motivo === 'busca') this.atualizando.set(true);
+
     try {
-      const lista = secao === 'meus' ? await this.api.meus() : await this.api.comunidade(this.busca());
+      const [lista] = await Promise.all([
+        secao === 'meus' ? this.api.meus() : this.api.comunidade(this.busca()),
+        this.trocando() ? esperar(DURACAO_FADE) : Promise.resolve(),
+      ]);
+      if (id !== this.requisicao) return;
       if (this.primeiraCarga && secao === 'meus' && lista.length === 0) {
         this.primeiraCarga = false;
         this.secao.set('comunidade');
         return;
       }
       this.primeiraCarga = false;
+      this.erro.set(null);
       this.cursos.set(lista);
     } catch (e) {
+      if (id !== this.requisicao) return;
       this.erro.set(mensagensDeErro(e)[0]);
     }
+    this.exibida.set(secao);
+    this.trocando.set(false);
+    this.atualizando.set(false);
   }
 
   /** Busca com pequeno atraso para não consultar a cada tecla. */
   buscar(texto: string): void {
     this.busca.set(texto);
     clearTimeout(this.buscaPendente);
-    this.buscaPendente = setTimeout(() => this.carregar('comunidade'), 300);
+    this.buscaPendente = setTimeout(() => this.carregar('comunidade', 'busca'), 300);
   }
 }

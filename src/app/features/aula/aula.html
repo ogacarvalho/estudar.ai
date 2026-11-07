@@ -70,7 +70,7 @@
         @switch (aula.status) {
           @case ('pronta') {
             <div class="leitor">
-              <app-blocos [blocos]="aula.conteudo!.blocos" />
+              <app-blocos [blocos]="aula.conteudo!.blocos" [ativo]="player.blocoAtual()" />
             </div>
 
             <footer class="rodape">

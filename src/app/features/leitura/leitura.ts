@@ -61,6 +61,7 @@ export class Leitura {
     } else if (evento.key === 'f' || evento.key === 'F') {
       this.alternarTelaCheia();
     } else if (evento.key === 'Escape' && !document.fullscreenElement) {
+      evento.preventDefault();   // já volta para a aula; o atalho global não deve subir mais um nível
       this.sair();
     }
   }

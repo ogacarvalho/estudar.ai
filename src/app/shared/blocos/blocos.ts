@@ -1,4 +1,4 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, ElementRef, effect, inject, input, signal } from '@angular/core';
 import { Bloco } from '../../core/api/modelos';
 import { Diagrama, Formula, ImagemAula, Markdown } from './renderizadores';
 
@@ -100,9 +100,26 @@ export class Exercicio {
   imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio],
   templateUrl: './blocos.html',
   styleUrl: './blocos.css',
-  host: { '[class.leitura]': 'leitura()' },
+  host: { '[class.leitura]': 'leitura()', '[class.lendo]': 'ativo() !== null' },
 })
 export class Blocos {
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly blocos = input.required<Bloco[]>();
   readonly leitura = input(false);
+  /** Bloco sendo narrado: fica nítido e os demais levemente desfocados. */
+  readonly ativo = input<number | null>(null);
+
+  constructor() {
+    // Acompanha a narração: se o bloco lido sai da tela, rola suavemente até ele.
+    effect(() => {
+      const indice = this.ativo();
+      if (indice === null) return;
+      const item = this.elemento.nativeElement.querySelector<HTMLElement>(`[data-bloco="${indice}"]`);
+      if (!item) return;
+      const caixa = item.getBoundingClientRect();
+      const fora = caixa.top < 80 || caixa.bottom > window.innerHeight - 40;
+      if (fora) item.scrollIntoView({ behavior: 'smooth', block: caixa.height > window.innerHeight * 0.7 ? 'start' : 'center' });
+    });
+  }
 }
