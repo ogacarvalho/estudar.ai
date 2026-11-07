@@ -1,0 +1,101 @@
+# Produto — CourseAI (MVP fase 2)
+
+Atualizado em: 2026-11-07
+Origem: `prototipo/planejamento.md` + decisões tomadas em revisão.
+
+## 1. Proposta
+
+Plataforma de cursos online gerados por IA. Cada curso é uma **imersão básica/intermediária** num tema: um primeiro contato amigável antes de um curso "de verdade", ou um curso sob medida para um tema que não existe em lugar nenhum (ex.: "Gestão administrativa para hostels no Brasil").
+
+Princípio: **simplificar ao máximo** código, recursos e custo.
+
+## 2. Papéis e planos
+
+| Papel | Pode |
+|---|---|
+| **Free** | Ver e fazer cursos públicos da comunidade. Emitir certificado dos cursos concluídos. |
+| **Assinante** (R$ 99/mês) | Tudo do Free + gerar **5 cursos por mês**, escolher se cada curso é público ou privado, baixar PDF e áudio dos próprios cursos concluídos (pode compartilhar ou vender). |
+| **Administrador** | Tudo do Assinante + deletar cursos, re-gerar cursos, completar cursos, gerar cursos da plataforma. |
+
+- Plano (`free`/`assinante`) é um campo do usuário; `admin` é um papel.
+- **Cobrança fica para depois da validação**: no MVP o admin ativa o plano manualmente.
+
+## 3. Cursos
+
+### 3.1 Origem e visibilidade
+- Todo curso tem **origem**: `plataforma` (gerado pelo admin) ou `usuario` (gerado por assinante). A interface exibe essa distinção.
+- Curso de assinante nasce **privado**. Publicar é uma ação explícita.
+- **Publicar = completar.** Ao publicar, o curso inteiro entra na fila de geração e só aparece na comunidade quando estiver 100% gerado. Com isso, o usuário Free nunca dispara custo de geração.
+
+### 3.2 Tamanho
+- Não existe mais pequeno/médio/grande. O tamanho é **único e dinâmico**: o roteiro escolhe entre **4 e 8 módulos** com **2 a 5 aulas** cada (total de 15 a 30 aulas), conforme a complexidade do tema.
+- **Teto de custo: US$ 1,00 por curso** (IA de texto + imagens), medido e aplicado pelo sistema.
+
+### 3.3 Gêneros
+- Cursos de programação, culinária e matemática têm formatos diferentes. Cada curso pertence a um **gênero**, e o gênero define o formato pedagógico e os tipos de bloco usados nas aulas.
+- Gêneros são **dados (templates)**, não código. Criar um gênero novo = cadastrar um template. Ver `docs/GERACAO.md` e `generos/`.
+
+### 3.4 Conteúdo das aulas
+- Uma aula é uma sequência de **blocos** (texto, passo a passo, código, fórmula, exercício, ingredientes, diagrama, imagem, etc.).
+- **Imagens**: equilíbrio entre **diagramas** (gerados como texto e renderizados em SVG, custo ~zero) e **imagens geradas por IA** (quando agregam: fotos de pratos, telas de software, objetos físicos). O roteiro decide onde cada uma entra, respeitando o orçamento.
+- Exercícios são opcionais e dependem do gênero.
+- **Toda aula tem áudio** (narração), gerado sob demanda na primeira vez que alguém ouve e depois reaproveitado.
+
+### 3.5 Geração preguiçosa
+- Ao criar o curso, o sistema gera só o **roteiro** (estrutura completa e detalhada).
+- Cada aula é gerada **quando o dono a abre**, com pré-carga da próxima aula para não haver espera.
+- O admin pode mandar **completar** um curso (gerar tudo) via fila.
+
+### 3.6 Similaridade e moderação
+- Antes de gerar, o pedido passa por uma **triagem**: bloqueia temas maliciosos e procura cursos iguais ou muito parecidos.
+- Se encontrar, exibe um modal (fade leve) com os cursos sugeridos para o usuário se inscrever.
+- Todo curso guarda internamente **palavras-chave** e **título canônico**, usados no cálculo de similaridade por score.
+
+### 3.7 Re-gerar
+Duas ações distintas, **só permitidas quando não há inscritos além do próprio administrador**:
+- **Re-gerar conteúdo**: mantém a estrutura (módulos/aulas) e refaz o texto das aulas.
+- **Re-gerar roteiro**: refaz a estrutura inteira (nova versão; conteúdo anterior descartado).
+
+### 3.8 Deletar
+- Sempre **arquivamento** (exclusão lógica).
+- Assinante dono pode arquivar o próprio curso **se não houver outros inscritos**.
+- Admin pode arquivar qualquer curso.
+
+## 4. Derivados (sempre em fila, só com o curso 100% gerado)
+- **PDF** do curso (assinante dono / admin).
+- **Audiolivro** (junção dos áudios das aulas) (assinante dono / admin).
+- **Certificado** (qualquer usuário que concluiu o curso):
+  - nome completo (pedido na emissão do primeiro certificado, não no cadastro);
+  - carga horária estimada e temas abordados;
+  - **código de verificação** com URL pública de autenticidade;
+  - aviso de certificado livre, sem reconhecimento oficial.
+
+## 5. Experiência do usuário
+
+Referência visual e de fluxo: projeto Node (`course.ai`).
+
+- **Minimalista, estilo Apple**: poucos botões, interface limpa, transições suaves de fade in/out, sensação premium.
+- **Dois temas**: escuro (cinza escuro + verde esmeralda) e claro (branco gelo + verde esmeralda). O verde é reservado a ações e detalhes.
+- **Tudo padronizado** por tokens de design (tempos de fade, sombras, raios, espaçamentos).
+
+### 5.1 Trilha
+1. **Login** com e-mail e senha (depois: login social e autenticação em dois fatores).
+2. **Assinante** cai na tela **Gerar**: página limpa com um campo central estilo Google. Um botão "Biblioteca" troca para a biblioteca com transição fluida.
+3. **Free** cai direto na **Biblioteca**: "Meus cursos" (inscritos) e "Comunidade" (todos os cursos públicos).
+4. **Aba lateral "Cursos"**, parcialmente oculta: lista dos cursos inscritos, troca de tema e gerenciamento de cada curso.
+5. Opções de gerenciamento conforme o papel em relação ao curso:
+   - **Free**: desinscrever; baixar certificado (bloqueado até concluir).
+   - **Assinante**: desinscrever; arquivar se for dono e não houver outros inscritos; baixar PDF e áudio (só curso completo); publicar/despublicar.
+   - **Admin**: desinscrever; re-gerar roteiro ou conteúdo; arquivar; completar curso.
+6. **Iniciar / Continuar** curso.
+7. **Barra de progresso** do curso ao entrar.
+8. Cada **módulo só libera após concluir o anterior**.
+9. **Modo leitura**: tela cheia, sem distrações, texto grande e agradável, com opção de ouvir.
+10. Ao concluir: **certificado**.
+
+## 6. Fora do escopo do MVP fase 2
+- Cobrança automática (gateway de pagamento).
+- Login social e 2FA (a base técnica já fica pronta).
+- SEO / páginas públicas sem login.
+- Tradução de cursos para outros idiomas.
+- Armazenamento em nuvem (começa local, com a interface pronta para R2/S3).

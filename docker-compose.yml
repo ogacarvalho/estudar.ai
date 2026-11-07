@@ -1,0 +1,17 @@
+# Banco local de desenvolvimento. Uso: docker compose up -d
+services:
+  banco:
+    image: postgres:16
+    container_name: courseai-v2-banco
+    environment:
+      POSTGRES_DB: courseai
+      POSTGRES_USER: courseai
+      POSTGRES_PASSWORD: courseai
+    ports:
+      - "127.0.0.1:5444:5432"
+    volumes:
+      - courseai-v2-dados:/var/lib/postgresql/data
+    restart: unless-stopped
+
+volumes:
+  courseai-v2-dados:

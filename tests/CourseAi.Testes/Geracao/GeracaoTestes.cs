@@ -1,0 +1,155 @@
+using System.Text.Json;
+using CourseAi.Fila.Handlers;
+using CourseAi.Geracao;
+using CourseAi.Geracao.Aula;
+using CourseAi.Geracao.Blocos;
+using CourseAi.Geracao.Ia;
+using CourseAi.Geracao.Orcamento;
+using CourseAi.Geracao.Roteiro;
+using Microsoft.Extensions.Options;
+
+namespace CourseAi.Testes.Geracao;
+
+public class LimitesRoteiroTestes
+{
+    private static AulaRoteiro Aula(string midia = "nenhuma", int minutos = 10) =>
+        new("Aula", "Obj", [], [], [], new MidiaRoteiro(midia, ""), "", minutos);
+
+    private static RoteiroCurso Roteiro(int modulos, int aulasPorModulo, string midia = "nenhuma") =>
+        new("T", "D", "P", [], [], new CapaRoteiro("p", "a"),
+            Enumerable.Range(0, modulos).Select(_ => new ModuloRoteiro("M", "O",
+                Enumerable.Range(0, aulasPorModulo).Select(_ => Aula(midia)).ToList())).ToList());
+
+    [Fact]
+    public void Corta_modulos_e_aulas_excedentes()
+    {
+        // 10 módulos × 7 aulas: corta para 5 aulas por módulo; o teto de 30 aulas encerra no 6º módulo.
+        var r = LimitesRoteiro.Aplicar(Roteiro(modulos: 10, aulasPorModulo: 7));
+        Assert.Equal(6, r.Modulos.Count);
+        Assert.All(r.Modulos, m => Assert.Equal(LimitesRoteiro.MaxAulasPorModulo, m.Aulas.Count));
+        Assert.Equal(LimitesRoteiro.MaxAulas, r.Modulos.Sum(m => m.Aulas.Count));
+
+        var poucasAulas = LimitesRoteiro.Aplicar(Roteiro(modulos: 10, aulasPorModulo: 2));
+        Assert.Equal(LimitesRoteiro.MaxModulos, poucasAulas.Modulos.Count);
+    }
+
+    [Fact]
+    public void Imagens_alem_do_limite_viram_diagrama()
+    {
+        var r = LimitesRoteiro.Aplicar(Roteiro(modulos: 4, aulasPorModulo: 3, midia: "imagem"));
+        var aulas = r.Modulos.SelectMany(m => m.Aulas).ToList();
+        Assert.Equal(LimitesRoteiro.MaxImagens, aulas.Count(a => a.Midia.Tipo == "imagem"));
+        Assert.Equal(aulas.Count - LimitesRoteiro.MaxImagens, aulas.Count(a => a.Midia.Tipo == "diagrama"));
+    }
+
+    [Fact]
+    public void Roteiro_vazio_e_rejeitado()
+    {
+        Assert.Throws<InvalidOperationException>(() => LimitesRoteiro.Aplicar(Roteiro(0, 0)));
+    }
+}
+
+public class SchemaAulaTestes
+{
+    [Fact]
+    public void Todo_bloco_do_catalogo_tem_schema()
+    {
+        Assert.Equal(CatalogoBlocos.Todos.OrderBy(x => x), PromptAula.TiposComSchema.OrderBy(x => x));
+    }
+
+    [Fact]
+    public void Schema_contem_so_os_blocos_permitidos()
+    {
+        var schema = PromptAula.Schema(["texto", "resumo", "codigo"]);
+        var variantes = schema.GetProperty("properties").GetProperty("blocos").GetProperty("items").GetProperty("anyOf")
+            .EnumerateArray()
+            .Select(v => v.GetProperty("properties").GetProperty("tipo").GetProperty("enum")[0].GetString())
+            .ToList();
+        Assert.Equal(["texto", "resumo", "codigo"], variantes);
+    }
+
+    [Fact]
+    public void Schema_com_todos_os_blocos_e_json_valido_e_estrito()
+    {
+        var schema = PromptAula.Schema(CatalogoBlocos.Todos);
+        foreach (var variante in schema.GetProperty("properties").GetProperty("blocos").GetProperty("items").GetProperty("anyOf").EnumerateArray())
+        {
+            Assert.False(variante.GetProperty("additionalProperties").GetBoolean());
+            var propriedades = variante.GetProperty("properties").EnumerateObject().Select(p => p.Name).OrderBy(x => x);
+            var obrigatorias = variante.GetProperty("required").EnumerateArray().Select(e => e.GetString()!).OrderBy(x => x);
+            Assert.Equal(propriedades, obrigatorias);   // toda propriedade é obrigatória (opcionais aceitam null)
+        }
+    }
+
+    [Fact]
+    public void Filtro_descarta_blocos_nao_permitidos()
+    {
+        var json = JsonDocument.Parse("""
+            { "blocos": [ { "tipo": "texto", "markdown": "a" }, { "tipo": "codigo", "codigo": "x" }, { "tipo": "resumo", "pontos": [] } ] }
+            """).RootElement;
+        var resultado = JsonDocument.Parse(GerarAulaHandler.FiltrarBlocos(json, ["texto", "resumo"])).RootElement;
+        Assert.Equal(["texto", "resumo"], resultado.GetProperty("blocos").EnumerateArray().Select(b => b.GetProperty("tipo").GetString()));
+    }
+
+    [Fact]
+    public void Filtro_falha_sem_nenhum_bloco_valido()
+    {
+        var json = JsonDocument.Parse("""{ "blocos": [ { "tipo": "video" } ] }""").RootElement;
+        Assert.Throws<ErroIaException>(() => GerarAulaHandler.FiltrarBlocos(json, ["texto"]));
+    }
+}
+
+public class OrcamentoTestes
+{
+    [Fact]
+    public void Calcula_custo_com_cache()
+    {
+        var opcoes = Options.Create(new OpcoesIa
+        {
+            Precos = { ["m"] = new PrecoModelo { Entrada = 4m, Saida = 20m, CacheLeitura = 0.4m } },
+        });
+        var servico = new ServicoOrcamento(null!, opcoes);
+        var custo = servico.CalcularCusto(new RespostaIa
+        {
+            Json = default, Modelo = "m",
+            TokensEntrada = 1_000_000, TokensSaida = 100_000, TokensCacheLeitura = 1_000_000, TokensCacheEscrita = 200_000,
+        });
+        // 4 + 2 + 0,4 + (0,2 × 5) = 7,4
+        Assert.Equal(7.4m, custo);
+    }
+
+    [Fact]
+    public void Modelo_sem_preco_custa_zero()
+    {
+        var servico = new ServicoOrcamento(null!, Options.Create(new OpcoesIa()));
+        Assert.Equal(0m, servico.CalcularCusto(new RespostaIa { Json = default, Modelo = "simulado:x", TokensSaida = 999 }));
+    }
+}
+
+public class ClienteSimuladoTestes
+{
+    private readonly ClienteIaSimulado cliente = new() { Atraso = TimeSpan.Zero };
+
+    [Fact]
+    public async Task Roteiro_simulado_desserializa_e_respeita_limites()
+    {
+        var resposta = await cliente.GerarJson(Chamada(Etapas.Roteiro, new() { ["titulo"] = "Pão caseiro" }), default);
+        var roteiro = LimitesRoteiro.Aplicar(JsonIa.Ler<RoteiroCurso>(resposta.Json));
+        Assert.Equal(4, roteiro.Modulos.Count);
+        Assert.All(roteiro.Modulos, m => Assert.Equal(3, m.Aulas.Count));
+    }
+
+    [Fact]
+    public async Task Aula_simulada_so_usa_blocos_permitidos()
+    {
+        var permitidos = CatalogoBlocos.Base.ToHashSet();
+        var resposta = await cliente.GerarJson(Chamada(Etapas.Aula, new() { ["titulo"] = "A", ["blocos"] = string.Join(',', permitidos) }), default);
+        var tipos = resposta.Json.GetProperty("blocos").EnumerateArray().Select(b => b.GetProperty("tipo").GetString()!);
+        Assert.All(tipos, t => Assert.Contains(t, permitidos));
+    }
+
+    private static ChamadaIa Chamada(string etapa, Dictionary<string, string> metadados) => new()
+    {
+        Etapa = etapa, Modelo = "m", System = [], Mensagem = "", Schema = default, Metadados = metadados,
+    };
+}

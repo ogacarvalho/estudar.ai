@@ -1,0 +1,70 @@
+namespace CourseAi.Geracao.Roteiro;
+
+/// <summary>Saída da etapa ROTEIRO. Referência: docs/GERACAO.md §4.</summary>
+public sealed record RoteiroCurso(
+    string Titulo,
+    string Descricao,
+    string PublicoAlvo,
+    List<string> PreRequisitos,
+    List<string> Objetivos,
+    CapaRoteiro Capa,
+    List<ModuloRoteiro> Modulos);
+
+public sealed record CapaRoteiro(string PromptImagem, string Alt);
+
+public sealed record ModuloRoteiro(string Titulo, string Objetivo, List<AulaRoteiro> Aulas);
+
+public sealed record AulaRoteiro(
+    string Titulo,
+    string Objetivo,
+    List<string> ConceitosChave,
+    List<string> BlocosPlanejados,
+    List<string> ExemplosSugeridos,
+    MidiaRoteiro Midia,
+    string NotasParaRedator,
+    int MinutosEstimados);
+
+public sealed record MidiaRoteiro(string Tipo, string Descricao);
+
+public static class LimitesRoteiro
+{
+    public const int MinModulos = 4;
+    public const int MaxModulos = 8;
+    public const int MinAulasPorModulo = 2;
+    public const int MaxAulasPorModulo = 5;
+    public const int MaxAulas = 30;
+    public const int MaxImagens = 6;
+
+    /// <summary>
+    /// Garante os limites mesmo se o modelo os ignorar: corta módulos/aulas excedentes,
+    /// rebaixa imagens além do máximo para diagrama e normaliza a duração.
+    /// </summary>
+    public static RoteiroCurso Aplicar(RoteiroCurso roteiro)
+    {
+        if (roteiro.Modulos.Count == 0)
+            throw new InvalidOperationException("Roteiro sem módulos.");
+
+        var restantes = MaxAulas;
+        var imagens = 0;
+        var modulos = new List<ModuloRoteiro>();
+
+        foreach (var modulo in roteiro.Modulos.Take(MaxModulos))
+        {
+            var aulas = new List<AulaRoteiro>();
+            foreach (var aula in modulo.Aulas.Take(Math.Min(MaxAulasPorModulo, restantes)))
+            {
+                var midia = aula.Midia;
+                if (midia.Tipo == "imagem" && ++imagens > MaxImagens)
+                    midia = midia with { Tipo = "diagrama" };
+
+                aulas.Add(aula with { Midia = midia, MinutosEstimados = Math.Clamp(aula.MinutosEstimados, 3, 60) });
+            }
+
+            if (aulas.Count == 0) break;
+            restantes -= aulas.Count;
+            modulos.Add(modulo with { Aulas = aulas });
+        }
+
+        return roteiro with { Modulos = modulos };
+    }
+}

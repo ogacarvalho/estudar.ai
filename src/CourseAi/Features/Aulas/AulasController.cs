@@ -1,0 +1,150 @@
+using System.Text.Json;
+using CourseAi.Features.Contas;
+using CourseAi.Features.Cursos;
+using CourseAi.Fila;
+using Dapper;
+using Microsoft.AspNetCore.Mvc;
+using Npgsql;
+
+namespace CourseAi.Features.Aulas;
+
+public sealed record AulaVizinha(Guid Id, string Titulo);
+
+public sealed record AulaResponse(
+    Guid Id, string Titulo, string Status, JsonElement? Conteudo, int MinutosEstimados, bool Concluida,
+    Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo,
+    AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual);
+
+[ApiController]
+[Route("api/aulas")]
+public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCursos cursos) : ControllerBase
+{
+    private sealed record LinhaAula(
+        Guid Id, string Titulo, string Status, string? Conteudo, int MinutosEstimados, int VersaoConteudo,
+        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo);
+
+    private sealed record LinhaOrdem(Guid Id, string Titulo, Guid ModuloId, string Status, int VersaoConteudo, bool Concluida);
+
+    /// <summary>
+    /// Abre a aula. Se o conteúdo ainda não existe, enfileira a geração (prioridade máxima) e devolve
+    /// status "gerando"; o frontend consulta de novo até ficar "pronta". Também pré-carrega a próxima aula.
+    /// </summary>
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> Abrir(Guid id, CancellationToken ct)
+    {
+        var acesso = await VerificarAcesso(id, ct);
+        if (acesso.Erro is not null) return acesso.Erro;
+        var (aula, ordem, contexto, inscricaoId) = (acesso.Aula!, acesso.Ordem!, acesso.Contexto!, acesso.InscricaoId);
+
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        var gestor = contexto.EhDono || contexto.EhAdmin;
+        var indice = ordem.FindIndex(a => a.Id == id);
+        var proxima = indice + 1 < ordem.Count ? ordem[indice + 1] : null;
+
+        if (aula.Status != "pronta" && gestor)
+            await FilaJobs.Enfileirar(conexao, TiposJob.GerarAula, id, FilaJobs.ChaveAula(id, aula.VersaoConteudo), Prioridades.Usuario);
+
+        if (proxima is not null && proxima.Status != "pronta" && gestor)
+            await FilaJobs.Enfileirar(conexao, TiposJob.GerarAula, proxima.Id, FilaJobs.ChaveAula(proxima.Id, proxima.VersaoConteudo), Prioridades.PreCarga);
+
+        var percentual = 0;
+        if (inscricaoId is { } inscricao)
+            percentual = await conexao.ExecuteScalarAsync<int>(
+                "UPDATE courseai.inscricao SET ultima_aula_id = @AulaId WHERE id = @Inscricao RETURNING percentual",
+                new { AulaId = id, Inscricao = inscricao });
+
+        var status = aula.Status == "pronta" ? "pronta" : gestor ? "gerando" : "indisponivel";
+        var anterior = indice > 0 ? ordem[indice - 1] : null;
+
+        return Ok(new AulaResponse(
+            aula.Id, aula.Titulo, status,
+            aula.Conteudo is null ? null : JsonDocument.Parse(aula.Conteudo).RootElement.Clone(),
+            aula.MinutosEstimados, ordem[indice].Concluida,
+            aula.CursoId, aula.CursoTitulo, aula.ModuloOrdem, aula.ModuloTitulo,
+            anterior is null ? null : new AulaVizinha(anterior.Id, anterior.Titulo),
+            proxima is null ? null : new AulaVizinha(proxima.Id, proxima.Titulo),
+            percentual));
+    }
+
+    /// <summary>Marca a aula como concluída e recalcula o progresso do curso.</summary>
+    [HttpPost("{id:guid}/concluir")]
+    public async Task<IActionResult> Concluir(Guid id, CancellationToken ct)
+    {
+        var acesso = await VerificarAcesso(id, ct);
+        if (acesso.Erro is not null) return acesso.Erro;
+        if (acesso.InscricaoId is not { } inscricaoId)
+            return Problema(StatusCodes.Status403Forbidden, "Inscreva-se no curso para registrar seu progresso.");
+        if (acesso.Aula!.Status != "pronta")
+            return Problema(StatusCodes.Status409Conflict, "A aula ainda não está pronta.");
+
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        await using var transacao = await conexao.BeginTransactionAsync(ct);
+
+        await conexao.ExecuteAsync("""
+            INSERT INTO courseai.progresso_aula (inscricao_id, aula_id) VALUES (@InscricaoId, @AulaId)
+            ON CONFLICT DO NOTHING
+            """, new { InscricaoId = inscricaoId, AulaId = id }, transacao);
+
+        var concluidas = await conexao.ExecuteScalarAsync<int>(
+            "SELECT count(*) FROM courseai.progresso_aula WHERE inscricao_id = @InscricaoId", new { InscricaoId = inscricaoId }, transacao);
+        var percentual = RegrasProgresso.Percentual(concluidas, acesso.Ordem!.Count);
+
+        await conexao.ExecuteAsync("""
+            UPDATE courseai.inscricao SET percentual = @Percentual,
+                   concluida_em = CASE WHEN @Percentual = 100 THEN coalesce(concluida_em, now()) ELSE NULL END
+            WHERE id = @InscricaoId
+            """, new { Percentual = percentual, InscricaoId = inscricaoId }, transacao);
+
+        await transacao.CommitAsync(ct);
+
+        var indice = acesso.Ordem.FindIndex(a => a.Id == id);
+        var proxima = indice + 1 < acesso.Ordem.Count ? acesso.Ordem[indice + 1].Id : (Guid?)null;
+        return Ok(new { percentual, cursoConcluido = percentual == 100, proximaAulaId = proxima });
+    }
+
+    private sealed record Acesso(
+        IActionResult? Erro, LinhaAula? Aula = null, List<LinhaOrdem>? Ordem = null, ContextoCurso? Contexto = null, Guid? InscricaoId = null);
+
+    /// <summary>Aula existe, usuário pode ver o curso (inscrito, dono ou admin) e o módulo está liberado.</summary>
+    private async Task<Acesso> VerificarAcesso(Guid aulaId, CancellationToken ct)
+    {
+        LinhaAula? aula;
+        await using (var conexao = await dataSource.OpenConnectionAsync(ct))
+        {
+            aula = await conexao.QuerySingleOrDefaultAsync<LinhaAula>("""
+                SELECT a.id, a.titulo, a.status, a.conteudo_json::text AS conteudo, a.minutos_estimados, a.versao_conteudo,
+                       c.id AS curso_id, c.titulo AS curso_titulo, m.ordem AS modulo_ordem, m.titulo AS modulo_titulo
+                FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id JOIN courseai.curso c ON c.id = m.curso_id
+                WHERE a.id = @AulaId
+                """, new { AulaId = aulaId });
+        }
+        if (aula is null) return new Acesso(NotFound());
+
+        var dados = await cursos.ObterContexto(aula.CursoId, User.IdUsuario(), User.EhAdmin(), ct);
+        if (dados is not { } d || !PermissoesCurso.PodeVer(d.Contexto)) return new Acesso(NotFound());
+        if (!d.Contexto.Inscrito && !d.Contexto.EhDono && !d.Contexto.EhAdmin)
+            return new Acesso(Problema(StatusCodes.Status403Forbidden, "Inscreva-se no curso para acessar as aulas."));
+
+        List<LinhaOrdem> ordem;
+        await using (var conexao = await dataSource.OpenConnectionAsync(ct))
+        {
+            ordem = (await conexao.QueryAsync<LinhaOrdem>("""
+                SELECT a.id, a.titulo, a.modulo_id, a.status, a.versao_conteudo,
+                       EXISTS (SELECT 1 FROM courseai.progresso_aula p WHERE p.inscricao_id = @InscricaoId AND p.aula_id = a.id) AS concluida
+                FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id
+                WHERE m.curso_id = @CursoId ORDER BY m.ordem, a.ordem
+                """, new { aula.CursoId, d.InscricaoId })).ToList();
+        }
+
+        var modulos = ordem.GroupBy(a => a.ModuloId).Select(g => (IReadOnlyList<Guid>)g.Select(a => a.Id).ToList()).ToList();
+        var liberados = RegrasProgresso.ModulosLiberados(modulos, ordem.Where(a => a.Concluida).Select(a => a.Id).ToHashSet());
+        var indiceModulo = modulos.FindIndex(m => m.Contains(aulaId));
+        if (!liberados[indiceModulo] && !d.Contexto.EhAdmin)
+            return new Acesso(Problema(StatusCodes.Status403Forbidden, "Conclua o módulo anterior para liberar esta aula."));
+
+        return new Acesso(null, aula, ordem, d.Contexto, d.InscricaoId);
+    }
+
+    private ObjectResult Problema(int status, string titulo) =>
+        StatusCode(status, new ProblemDetails { Status = status, Title = titulo });
+}

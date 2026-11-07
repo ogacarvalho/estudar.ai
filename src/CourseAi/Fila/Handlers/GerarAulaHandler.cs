@@ -1,0 +1,132 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CourseAi.Geracao;
+using CourseAi.Geracao.Aula;
+using CourseAi.Geracao.Generos;
+using CourseAi.Geracao.Ia;
+using CourseAi.Geracao.Orcamento;
+using CourseAi.Geracao.Roteiro;
+using Dapper;
+using Microsoft.Extensions.Options;
+using Npgsql;
+
+namespace CourseAi.Fila.Handlers;
+
+/// <summary>Etapa 3: escreve o conteúdo de uma aula em blocos (docs/GERACAO.md §5).</summary>
+public sealed class GerarAulaHandler(
+    NpgsqlDataSource dataSource, IClienteIa ia, RepositorioGeneros generos,
+    ServicoOrcamento orcamento, IOptions<OpcoesIa> opcoes) : IHandlerJob
+{
+    public string Tipo => TiposJob.GerarAula;
+
+    private sealed record AulaParaGerar(
+        Guid Id, string Titulo, string Status, string PlanoJson, int OrdemGlobal,
+        Guid CursoId, string CursoStatus, string RoteiroJson, Guid GeneroId, string ModuloTitulo);
+
+    public async Task Executar(JobDb job, CancellationToken ct)
+    {
+        AulaParaGerar? aula;
+        List<string> titulos;
+        await using (var conexao = await dataSource.OpenConnectionAsync(ct))
+        {
+            aula = await conexao.QuerySingleOrDefaultAsync<AulaParaGerar>("""
+                SELECT a.id, a.titulo, a.status, a.plano_json::text AS plano_json,
+                       (SELECT count(*) FROM courseai.aula a2 JOIN courseai.modulo m2 ON m2.id = a2.modulo_id
+                        WHERE m2.curso_id = m.curso_id AND (m2.ordem, a2.ordem) < (m.ordem, a.ordem))::int AS ordem_global,
+                       c.id AS curso_id, c.status AS curso_status, c.roteiro_json::text AS roteiro_json, c.genero_id,
+                       m.titulo AS modulo_titulo
+                FROM courseai.aula a
+                JOIN courseai.modulo m ON m.id = a.modulo_id
+                JOIN courseai.curso c ON c.id = m.curso_id
+                WHERE a.id = @AlvoId
+                """, new { job.AlvoId });
+            if (aula is null || aula.Status == "pronta" || aula.CursoStatus == "arquivado") return;
+
+            titulos = (await conexao.QueryAsync<string>("""
+                SELECT a.titulo FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id
+                WHERE m.curso_id = @CursoId ORDER BY m.ordem, a.ordem
+                """, new { aula.CursoId })).ToList();
+
+            await conexao.ExecuteAsync("UPDATE courseai.aula SET status = 'gerando', erro = NULL WHERE id = @Id", new { aula.Id });
+        }
+
+        if (!await orcamento.Cabe(aula.CursoId, Etapas.Aula, ct))
+            throw new ErroIaException("Orçamento do curso esgotado.", permanente: true);
+
+        var genero = await generos.Obter(aula.GeneroId, ct);
+        var plano = JsonSerializer.Deserialize<AulaRoteiro>(aula.PlanoJson, JsonIa.Opcoes)!;
+        var anterior = aula.OrdemGlobal > 0 ? titulos[aula.OrdemGlobal - 1] : null;
+        var proxima = aula.OrdemGlobal + 1 < titulos.Count ? titulos[aula.OrdemGlobal + 1] : null;
+
+        var resposta = await ia.GerarJson(new ChamadaIa
+        {
+            Etapa = Etapas.Aula,
+            Modelo = opcoes.Value.Modelos.Aula,
+            // Ordem pensada para o cache: regras e gênero (estáveis) → roteiro (estável no curso) → aula (variável).
+            System = [PromptAula.RegrasGerais, PromptAula.Genero(genero), PromptAula.Roteiro(aula.RoteiroJson)],
+            Mensagem = PromptAula.Mensagem(plano, aula.ModuloTitulo, anterior, proxima),
+            Schema = PromptAula.Schema(genero.BlocosPermitidos),
+            MaxTokens = 12000,
+            Esforco = opcoes.Value.Esforcos.Aula,
+            Metadados = new Dictionary<string, string>
+            {
+                ["titulo"] = aula.Titulo,
+                ["blocos"] = string.Join(',', genero.BlocosPermitidos),
+            },
+        }, ct);
+        await orcamento.Registrar(aula.CursoId, Etapas.Aula, resposta, ct);
+
+        var conteudo = FiltrarBlocos(resposta.Json, genero.BlocosPermitidos.ToHashSet());
+        await Salvar(aula, conteudo, ct);
+    }
+
+    /// <summary>Descarta blocos de tipo não permitido (defesa extra além do schema).</summary>
+    public static string FiltrarBlocos(JsonElement json, HashSet<string> permitidos)
+    {
+        var blocos = new JsonArray();
+        foreach (var bloco in json.GetProperty("blocos").EnumerateArray())
+        {
+            if (bloco.TryGetProperty("tipo", out var tipo) && permitidos.Contains(tipo.GetString() ?? ""))
+                blocos.Add(JsonNode.Parse(bloco.GetRawText()));
+        }
+
+        if (blocos.Count == 0) throw new ErroIaException("A IA não devolveu nenhum bloco válido.");
+        return new JsonObject { ["blocos"] = blocos }.ToJsonString();
+    }
+
+    private async Task Salvar(AulaParaGerar aula, string conteudo, CancellationToken ct)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        await using var transacao = await conexao.BeginTransactionAsync(ct);
+
+        await conexao.ExecuteAsync("""
+            UPDATE courseai.aula SET status = 'pronta', conteudo_json = @Conteudo::jsonb, gerada_em = now(), erro = NULL
+            WHERE id = @Id
+            """, new { aula.Id, Conteudo = conteudo }, transacao);
+
+        // Trava a linha do curso ANTES de contar: com vários workers em paralelo, cada transação só enxerga as
+        // aulas já confirmadas pelas outras depois de obter a trava (num comando separado, com snapshot novo).
+        await conexao.ExecuteAsync("SELECT 1 FROM courseai.curso WHERE id = @CursoId FOR UPDATE", new { aula.CursoId }, transacao);
+
+        // Recalcula o contador e marca o curso como completo quando todas as aulas estiverem prontas.
+        await conexao.ExecuteAsync("""
+            UPDATE courseai.curso c SET
+                aulas_geradas = x.prontas,
+                status = CASE WHEN x.prontas = c.total_aulas AND c.status IN ('pronto', 'completando') THEN 'completo' ELSE c.status END,
+                atualizado_em = now()
+            FROM (SELECT count(*)::int AS prontas FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id
+                  WHERE m.curso_id = @CursoId AND a.status = 'pronta') x
+            WHERE c.id = @CursoId
+            """, new { aula.CursoId }, transacao);
+
+        await transacao.CommitAsync(ct);
+    }
+
+    public async Task AoFalharDefinitivamente(JobDb job, string erro, CancellationToken ct)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        await conexao.ExecuteAsync(
+            "UPDATE courseai.aula SET status = 'falhou', erro = @Erro WHERE id = @AlvoId AND status <> 'pronta'",
+            new { job.AlvoId, Erro = erro });
+    }
+}
