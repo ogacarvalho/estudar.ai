@@ -77,8 +77,31 @@ public class AcoesDerivadosTestes
     }
 }
 
+public class TextoPdfTestes
+{
+    [Theory]
+    [InlineData("☐  Mãos lavadas", "Mãos lavadas")]                     // o caso que derrubou o PDF
+    [InlineData("Pronto! 🎉🍞", "Pronto!")]                              // emojis
+    [InlineData("Massa → forno", "Massa -> forno")]                      // setas viram texto
+    [InlineData("Asse a 180 °C © CourseAI", "Asse a 180 °C © CourseAI")] // símbolos latinos que a fonte tem
+    [InlineData("👩‍🍳 Chef", "Chef")]                                      // emoji composto (ZWJ)
+    [InlineData("Ação, pão, coração — “aspas” e…", "Ação, pão, coração — “aspas” e…")]
+    public void Limpa_so_o_que_a_fonte_nao_tem(string entrada, string esperado)
+    {
+        Assert.Equal(esperado, TextoPdf.Limpar(entrada));
+    }
+}
+
 public class GeradoresTestes
 {
+    [Fact]
+    public void Certificado_com_emoji_no_titulo_nao_falha()
+    {
+        var gerador = new GeradorPdfCertificado(Options.Create(new OpcoesAplicacao()));
+        var pdf = gerador.Gerar(new DadosCertificado("Maria da Silva", "Pão de queijo 🧀 ☐ → forno", 2m, ["Fundamentos ✓"], DateTime.UtcNow, "CAI-ABCD-2345"));
+        Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
+    }
+
     [Fact]
     public void Certificado_gera_pdf_valido()
     {

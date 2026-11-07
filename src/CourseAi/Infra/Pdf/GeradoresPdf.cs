@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using CourseAi.Infra.Armazenamento;
@@ -21,14 +22,55 @@ public sealed class OpcoesAplicacao
 
 internal static class EstiloPdf
 {
-    /// <summary>Licença Community do QuestPDF (gratuita para faturamento anual abaixo de US$ 1 milhão).</summary>
-    public static void GarantirLicenca() => QuestPDF.Settings.License = LicenseType.Community;
+    /// <summary>
+    /// Licença Community do QuestPDF (gratuita para faturamento anual abaixo de US$ 1 milhão).
+    /// Caractere sem suporte na fonte não derruba mais o documento (vira espaço vazio); o texto já chega limpo
+    /// por <see cref="TextoPdf.Limpar"/>, então isso é só a última rede de segurança.
+    /// </summary>
+    public static void GarantirLicenca()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        QuestPDF.Settings.ThrowOnMissingTextGlyphs = false;
+    }
 
     public const string Verde = "#10B981";
     public const string Texto = "#18181B";
     public const string Suave = "#6B7280";
     public const string Borda = "#E4E7EB";
     public const string Fundo = "#F7F9FA";
+}
+
+/// <summary>
+/// Prepara texto vindo da IA para a fonte do PDF (Lato: latim, acentos e pontuação comum).
+/// Emojis e símbolos sem suporte saem; setas viram equivalentes em texto.
+/// </summary>
+public static class TextoPdf
+{
+    private static readonly Dictionary<string, string> Trocas = new()
+    {
+        ["→"] = "->", ["←"] = "<-", ["⇒"] = "=>", ["↔"] = "<->",
+        ["✓"] = "", ["✔"] = "", ["✗"] = "", ["✘"] = "", ["☐"] = "", ["☑"] = "", ["☒"] = "",
+        ["★"] = "*", ["☆"] = "*", ["≥"] = ">=", ["≤"] = "<=", ["≠"] = "!=",
+    };
+
+    public static string Limpar(string? texto)
+    {
+        if (string.IsNullOrEmpty(texto)) return "";
+        foreach (var (de, para) in Trocas) texto = texto.Replace(de, para);
+
+        var saida = new System.Text.StringBuilder(texto.Length);
+        foreach (var runa in texto.EnumerateRunes())
+        {
+            var categoria = Rune.GetUnicodeCategory(runa);
+            var ehEmoji = runa.Value > 0xFFFF                       // emojis e símbolos fora do plano básico
+                          || runa.Value is >= 0x2600 and <= 0x27BF   // símbolos diversos e dingbats
+                          || runa.Value is 0xFE0F or 0x200D          // seletor de variação e "zero width joiner" de emojis
+                          // Demais símbolos acima do bloco latino (preserva °, ©, ® etc., que a fonte tem).
+                          || (categoria == UnicodeCategory.OtherSymbol && runa.Value >= 0x2000);
+            if (!ehEmoji) saida.Append(runa.ToString());
+        }
+        return saida.ToString().Trim();
+    }
 }
 
 public sealed record DadosCertificado(
@@ -41,6 +83,12 @@ public sealed class GeradorPdfCertificado(IOptions<OpcoesAplicacao> opcoes)
 
     public byte[] Gerar(DadosCertificado d)
     {
+        d = d with
+        {
+            NomeAluno = TextoPdf.Limpar(d.NomeAluno),
+            TituloCurso = TextoPdf.Limpar(d.TituloCurso),
+            Temas = d.Temas.Select(TextoPdf.Limpar).ToList(),
+        };
         var data = d.EmitidoEm.ToString("d 'de' MMMM 'de' yyyy", new CultureInfo("pt-BR"));
         var horas = d.Horas.ToString("0.#", new CultureInfo("pt-BR"));
         var link = $"{opcoes.Value.UrlPublica.TrimEnd('/')}/certificado/{d.Codigo}";
@@ -133,6 +181,18 @@ public sealed partial class GeradorPdfCurso(NpgsqlDataSource dataSource, Reposit
 
         if (aulas.Any(a => a.Conteudo is null))
             throw new InvalidOperationException("O PDF só pode ser gerado com todas as aulas prontas.");
+
+        // Todo texto escrito pela IA passa pela limpeza antes de chegar à fonte do PDF.
+        // (O JSON vem do Postgres com os caracteres já decodificados, então a estrutura não é afetada.)
+        curso.Titulo = TextoPdf.Limpar(curso.Titulo);
+        curso.Descricao = TextoPdf.Limpar(curso.Descricao);
+        curso.RoteiroJson = curso.RoteiroJson is null ? null : TextoPdf.Limpar(curso.RoteiroJson);
+        foreach (var aula in aulas)
+        {
+            aula.Titulo = TextoPdf.Limpar(aula.Titulo);
+            aula.ModuloTitulo = TextoPdf.Limpar(aula.ModuloTitulo);
+            aula.Conteudo = TextoPdf.Limpar(aula.Conteudo);
+        }
 
         var capa = await LerImagem(curso.CapaArquivoId, ct);
         var imagens = new Dictionary<Guid, byte[]>();
@@ -286,7 +346,13 @@ public sealed partial class GeradorPdfCurso(NpgsqlDataSource dataSource, Reposit
                 });
                 break;
             case "checklist":
-                foreach (var i in L("itens")) col.Item().Text($"☐  {i.GetString()}");
+                // A caixinha é desenhada (borda), não um caractere: não depende da fonte.
+                foreach (var i in L("itens"))
+                    col.Item().Row(r =>
+                    {
+                        r.ConstantItem(18).PaddingTop(3).Width(10).Height(10).Border(1).BorderColor(EstiloPdf.Suave);
+                        r.RelativeItem().Text(t => Spans(t, i.GetString() ?? ""));
+                    });
                 break;
         }
     }
