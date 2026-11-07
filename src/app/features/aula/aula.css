@@ -51,3 +51,5 @@ h1 { font-size: var(--texto-xl); }
 .linha.larga { height: 28px; width: 60%; }
 .linha.curta { width: 55%; }
 .bloco-cinza { height: 160px; margin: var(--esp-3) 0; border-radius: var(--raio-lg); }
+
+.falhou { display: grid; justify-items: center; gap: var(--esp-4); padding: var(--esp-10) var(--esp-6); text-align: center; font-size: var(--texto-sm); color: var(--cor-texto-suave); }

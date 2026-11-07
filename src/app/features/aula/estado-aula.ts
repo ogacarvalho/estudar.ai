@@ -15,7 +15,12 @@ export class EstadoAula {
 
   constructor(private readonly api: CursosApi) {}
 
-  async carregar(id: string): Promise<void> {
+  /** Pede a geração de novo depois de uma falha. */
+  tentarDeNovo(): Promise<void> {
+    return this.carregar(this.idAtual, true);
+  }
+
+  async carregar(id: string, tentarDeNovo = false): Promise<void> {
     if (id !== this.idAtual) {
       this.idAtual = id;
       this.aula.set(null);
@@ -24,7 +29,7 @@ export class EstadoAula {
     clearTimeout(this.temporizador);
 
     try {
-      const aula = await this.api.aula(id);
+      const aula = await this.api.aula(id, tentarDeNovo);
       if (id !== this.idAtual) return;   // o usuário já mudou de aula
       this.aula.set(aula);
       if (aula.status === 'gerando') this.temporizador = setTimeout(() => this.carregar(id), 2000);

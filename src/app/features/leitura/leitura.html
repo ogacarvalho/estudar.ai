@@ -33,6 +33,8 @@
               <strong>{{ proxima.titulo }} →</strong>
             </a>
           }
+        } @else if (aula.status === 'falhou') {
+          <p class="objetivo">{{ aula.erro }} Volte para a aula e toque em "Tentar novamente".</p>
         } @else {
           <p class="objetivo">Escrevendo esta aula...</p>
         }

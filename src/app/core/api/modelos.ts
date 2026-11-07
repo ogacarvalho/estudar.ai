@@ -97,7 +97,8 @@ export interface Aula {
   id: string;
   titulo: string;
   objetivo: string | null;
-  status: 'pronta' | 'gerando' | 'indisponivel';
+  status: 'pronta' | 'gerando' | 'falhou' | 'indisponivel';
+  erro: string | null;
   conteudo: { blocos: Bloco[] } | null;
   minutosEstimados: number;
   concluida: boolean;

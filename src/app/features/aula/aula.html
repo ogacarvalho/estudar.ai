@@ -72,6 +72,13 @@
             </div>
           }
 
+          @case ('falhou') {
+            <div class="falhou aparecer">
+              <p>{{ aula.erro || 'Não foi possível escrever esta aula agora.' }}</p>
+              <button class="botao botao-acao botao-md" type="button" (click)="estado.tentarDeNovo()">Tentar novamente</button>
+            </div>
+          }
+
           @case ('indisponivel') {
             <p class="texto-suave">Esta aula ainda não está disponível.</p>
           }

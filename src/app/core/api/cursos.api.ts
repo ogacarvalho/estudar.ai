@@ -53,8 +53,9 @@ export class CursosApi {
     return firstValueFrom(this.http.get<CursoResumo[]>('/api/biblioteca/comunidade', { params }));
   }
 
-  aula(id: string): Promise<Aula> {
-    return firstValueFrom(this.http.get<Aula>(`/api/aulas/${id}`));
+  aula(id: string, tentarDeNovo = false): Promise<Aula> {
+    const params: Record<string, string> = tentarDeNovo ? { tentarDeNovo: 'true' } : {};
+    return firstValueFrom(this.http.get<Aula>(`/api/aulas/${id}`, { params }));
   }
 
   concluirAula(id: string): Promise<ResultadoConclusao> {
