@@ -51,6 +51,9 @@ public sealed record RespostaIa
 public sealed class ErroIaException(string mensagem, bool permanente = false) : Exception(mensagem)
 {
     public bool Permanente { get; } = permanente;
+
+    /// <summary>A API recusou o schema de saída por ser complexo demais (gramática compilada grande demais).</summary>
+    public bool SchemaGrandeDemais { get; init; }
 }
 
 public interface IClienteIa

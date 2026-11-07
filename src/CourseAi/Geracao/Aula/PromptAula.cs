@@ -52,6 +52,31 @@ public static class PromptAula
         Escreva a aula.
         """;
 
+    /// <summary>Máximo de tipos de bloco num schema. Acima disso a API recusa ("compiled grammar is too large").</summary>
+    public const int MaxTiposPorAula = 8;
+
+    /// <summary>Conjunto mínimo usado se a API ainda recusar o schema por tamanho.</summary>
+    public static readonly IReadOnlyList<string> BlocosMinimos = ["texto", "dica", "resumo"];
+
+    /// <summary>
+    /// Tipos de bloco do schema desta aula: os que o roteiro planejou + os essenciais + a mídia planejada,
+    /// sempre dentro do que o gênero permite e limitados a <see cref="MaxTiposPorAula"/>.
+    /// Pedir só o necessário mantém o schema pequeno e a aula fiel ao plano.
+    /// </summary>
+    public static IReadOnlyList<string> BlocosDaAula(AulaRoteiro plano, IEnumerable<string> permitidosGenero)
+    {
+        var permitidos = permitidosGenero.ToHashSet();
+        var essenciais = new List<string> { "texto", "dica", "alerta", "resumo" };
+        if (plano.Midia.Tipo is "diagrama" or "imagem") essenciais.Insert(1, plano.Midia.Tipo);
+
+        return essenciais.Concat(plano.BlocosPlanejados)
+            .Where(permitidos.Contains)
+            .Where(SchemasBlocos.ContainsKey)
+            .Distinct()
+            .Take(MaxTiposPorAula)
+            .ToList();
+    }
+
     /// <summary>Schema da resposta: {"blocos": [...]}, com uma variante por tipo de bloco permitido.</summary>
     public static JsonElement Schema(IEnumerable<string> blocosPermitidos)
     {

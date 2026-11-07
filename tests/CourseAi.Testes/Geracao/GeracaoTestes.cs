@@ -81,6 +81,30 @@ public class SchemaAulaTestes
         }
     }
 
+    private static AulaRoteiro Plano(string midia, params string[] planejados) =>
+        new("Aula", "Obj", [], planejados.ToList(), [], new MidiaRoteiro(midia, ""), "", 10);
+
+    [Fact]
+    public void Aula_pede_so_os_blocos_planejados_mais_os_essenciais()
+    {
+        var blocos = PromptAula.BlocosDaAula(Plano("diagrama", "passo_a_passo", "exercicio"), CatalogoBlocos.Todos);
+        Assert.Equal(["texto", "diagrama", "dica", "alerta", "resumo", "passo_a_passo", "exercicio"], blocos);
+    }
+
+    [Fact]
+    public void Blocos_da_aula_respeitam_o_genero_e_o_teto()
+    {
+        // O plano pede "codigo", mas o gênero não permite: fica de fora.
+        var semCodigo = PromptAula.BlocosDaAula(Plano("nenhuma", "codigo", "tabela"), CatalogoBlocos.Base);
+        Assert.DoesNotContain("codigo", semCodigo);
+        Assert.Contains("tabela", semCodigo);
+
+        // Mesmo pedindo tudo, o schema nunca passa do teto (a API recusa schemas grandes demais).
+        var tudo = PromptAula.BlocosDaAula(Plano("imagem", CatalogoBlocos.Todos.ToArray()), CatalogoBlocos.Todos);
+        Assert.Equal(PromptAula.MaxTiposPorAula, tudo.Count);
+        Assert.Contains("imagem", tudo);
+    }
+
     [Fact]
     public void Filtro_descarta_blocos_nao_permitidos()
     {

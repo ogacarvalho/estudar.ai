@@ -13,7 +13,7 @@ public sealed record AulaVizinha(Guid Id, string Titulo);
 public sealed record AulaResponse(
     Guid Id, string Titulo, string? Objetivo, string Status, JsonElement? Conteudo, int MinutosEstimados, bool Concluida,
     Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo,
-    AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual, string? AudioUrl, bool ImagensPendentes);
+    AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual, string? AudioUrl, bool ImagensPendentes, string? Erro);
 
 [ApiController]
 [Route("api/aulas")]
@@ -21,7 +21,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
 {
     private sealed record LinhaAula(
         Guid Id, string Titulo, string Status, string? Conteudo, int MinutosEstimados, int VersaoConteudo,
-        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId, string? Objetivo);
+        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId, string? Objetivo, string? Erro);
 
     private sealed record LinhaOrdem(Guid Id, string Titulo, Guid ModuloId, string Status, int VersaoConteudo, bool Concluida);
 
@@ -30,7 +30,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
     /// status "gerando"; o frontend consulta de novo até ficar "pronta". Também pré-carrega a próxima aula.
     /// </summary>
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Abrir(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Abrir(Guid id, [FromQuery] bool tentarDeNovo, CancellationToken ct)
     {
         var acesso = await VerificarAcesso(id, ct);
         if (acesso.Erro is not null) return acesso.Erro;
@@ -41,11 +41,18 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
         var indice = ordem.FindIndex(a => a.Id == id);
         var proxima = indice + 1 < ordem.Count ? ordem[indice + 1] : null;
 
-        if (aula.Status != "pronta" && gestor)
-            await FilaJobs.Enfileirar(conexao, TiposJob.GerarAula, id, FilaJobs.ChaveAula(id, aula.VersaoConteudo), Prioridades.Usuario);
+        // Aula que falhou não volta para a fila sozinha (evita um ciclo infinito de tentativas):
+        // só quando o usuário pede "Tentar novamente".
+        var falhou = aula.Status == "falhou" && !tentarDeNovo;
+        if (aula.Status != "pronta" && gestor && !falhou)
+        {
+            if (aula.Status == "falhou")
+                await conexao.ExecuteAsync("UPDATE courseai.aula SET status = 'pendente', erro = NULL WHERE id = @id", new { id });
+            await FilaJobs.Enfileirar(conexao, TiposJob.GerarAula, id, FilaJobs.ChaveAula(id, aula.VersaoConteudo), Prioridades.Usuario, reativarConcluido: true);
+        }
 
         if (proxima is not null && proxima.Status != "pronta" && gestor)
-            await FilaJobs.Enfileirar(conexao, TiposJob.GerarAula, proxima.Id, FilaJobs.ChaveAula(proxima.Id, proxima.VersaoConteudo), Prioridades.PreCarga);
+            await FilaJobs.Enfileirar(conexao, TiposJob.GerarAula, proxima.Id, FilaJobs.ChaveAula(proxima.Id, proxima.VersaoConteudo), Prioridades.PreCarga, reativarConcluido: true);
 
         var percentual = 0;
         if (inscricaoId is { } inscricao)
@@ -53,7 +60,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
                 "UPDATE courseai.inscricao SET ultima_aula_id = @AulaId WHERE id = @Inscricao RETURNING percentual",
                 new { AulaId = id, Inscricao = inscricao });
 
-        var status = aula.Status == "pronta" ? "pronta" : gestor ? "gerando" : "indisponivel";
+        var status = aula.Status == "pronta" ? "pronta" : !gestor ? "indisponivel" : falhou ? "falhou" : "gerando";
         var anterior = indice > 0 ? ordem[indice - 1] : null;
 
         var (conteudo, imagensPendentes) = aula.Conteudo is null ? (null, false) : await ResolverImagens(conexao, aula.Conteudo);
@@ -67,7 +74,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
             aula.CursoId, aula.CursoTitulo, aula.ModuloOrdem, aula.ModuloTitulo,
             anterior is null ? null : new AulaVizinha(anterior.Id, anterior.Titulo),
             proxima is null ? null : new AulaVizinha(proxima.Id, proxima.Titulo),
-            percentual, audioUrl, imagensPendentes));
+            percentual, audioUrl, imagensPendentes, falhou ? "Não foi possível escrever esta aula agora." : null));
     }
 
     /// <summary>
@@ -170,7 +177,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
             aula = await conexao.QuerySingleOrDefaultAsync<LinhaAula>("""
                 SELECT a.id, a.titulo, a.status, a.conteudo_json::text AS conteudo, a.minutos_estimados, a.versao_conteudo,
                        c.id AS curso_id, c.titulo AS curso_titulo, m.ordem AS modulo_ordem, m.titulo AS modulo_titulo,
-                       a.audio_arquivo_id, a.plano_json->>'objetivo' AS objetivo
+                       a.audio_arquivo_id, a.plano_json->>'objetivo' AS objetivo, a.erro
                 FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id JOIN courseai.curso c ON c.id = m.curso_id
                 WHERE a.id = @AulaId
                 """, new { AulaId = aulaId });

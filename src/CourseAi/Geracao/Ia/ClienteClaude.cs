@@ -19,21 +19,33 @@ public sealed class ClienteClaude(AnthropicClient cliente) : IClienteIa
             .Select(texto => new TextBlockParam { Text = texto, CacheControl = new CacheControlEphemeral() })
             .ToList();
 
-        var resposta = await cliente.Messages.Create(new MessageCreateParams
+        Message resposta;
+        try
         {
-            Model = chamada.Modelo,
-            MaxTokens = chamada.MaxTokens,
-            System = system,
-            Messages = [new UserMessageParam { Content = chamada.Mensagem }],
-            OutputConfig = new OutputConfig
+            resposta = await cliente.Messages.Create(new MessageCreateParams
             {
-                Effort = ConverterEsforco(chamada.Esforco),
-                Format = new JsonOutputFormat
+                Model = chamada.Modelo,
+                MaxTokens = chamada.MaxTokens,
+                System = system,
+                Messages = [new UserMessageParam { Content = chamada.Mensagem }],
+                OutputConfig = new OutputConfig
                 {
-                    Schema = chamada.Schema.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone()),
+                    Effort = ConverterEsforco(chamada.Esforco),
+                    Format = new JsonOutputFormat
+                    {
+                        Schema = chamada.Schema.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone()),
+                    },
                 },
-            },
-        }, cancellationToken: ct);
+            }, cancellationToken: ct);
+        }
+        catch (Anthropic.Exceptions.AnthropicBadRequestException ex)
+        {
+            // 400 = requisição inválida (ex.: schema grande demais): repetir igual não resolve.
+            throw new ErroIaException($"A API recusou a requisição: {ex.Message}", permanente: true)
+            {
+                SchemaGrandeDemais = ex.Message.Contains("grammar is too large", StringComparison.OrdinalIgnoreCase),
+            };
+        }
 
         if (resposta.StopReason == "refusal")
             throw new ErroIaException($"O modelo recusou o pedido ({resposta.StopDetails?.Category}).", permanente: true);

@@ -58,27 +58,43 @@ public sealed class GerarAulaHandler(
         var anterior = aula.OrdemGlobal > 0 ? titulos[aula.OrdemGlobal - 1] : null;
         var proxima = aula.OrdemGlobal + 1 < titulos.Count ? titulos[aula.OrdemGlobal + 1] : null;
 
-        var resposta = await ia.GerarJson(new ChamadaIa
+        // Schema só com os blocos desta aula (o schema com todos os blocos do gênero pode passar do limite da API).
+        var blocos = PromptAula.BlocosDaAula(plano, genero.BlocosPermitidos);
+        RespostaIa resposta;
+        try
+        {
+            resposta = await Gerar(aula, genero, plano, anterior, proxima, blocos, ct);
+        }
+        catch (ErroIaException ex) when (ex.SchemaGrandeDemais)
+        {
+            blocos = PromptAula.BlocosMinimos.Where(genero.BlocosPermitidos.Contains).ToList();
+            resposta = await Gerar(aula, genero, plano, anterior, proxima, blocos, ct);
+        }
+        await orcamento.Registrar(aula.CursoId, Etapas.Aula, resposta, ct);
+
+        var conteudo = FiltrarBlocos(resposta.Json, blocos.ToHashSet());
+        await Salvar(aula, conteudo, ct);
+    }
+
+    private Task<RespostaIa> Gerar(
+        AulaParaGerar aula, GeneroDb genero, AulaRoteiro plano, string? anterior, string? proxima,
+        IReadOnlyList<string> blocos, CancellationToken ct) =>
+        ia.GerarJson(new ChamadaIa
         {
             Etapa = Etapas.Aula,
             Modelo = opcoes.Value.Modelos.Aula,
             // Ordem pensada para o cache: regras e gênero (estáveis) → roteiro (estável no curso) → aula (variável).
             System = [PromptAula.RegrasGerais, PromptAula.Genero(genero), PromptAula.Roteiro(aula.RoteiroJson)],
             Mensagem = PromptAula.Mensagem(plano, aula.ModuloTitulo, anterior, proxima),
-            Schema = PromptAula.Schema(genero.BlocosPermitidos),
+            Schema = PromptAula.Schema(blocos),
             MaxTokens = 12000,
             Esforco = opcoes.Value.Esforcos.Aula,
             Metadados = new Dictionary<string, string>
             {
                 ["titulo"] = aula.Titulo,
-                ["blocos"] = string.Join(',', genero.BlocosPermitidos),
+                ["blocos"] = string.Join(',', blocos),
             },
         }, ct);
-        await orcamento.Registrar(aula.CursoId, Etapas.Aula, resposta, ct);
-
-        var conteudo = FiltrarBlocos(resposta.Json, genero.BlocosPermitidos.ToHashSet());
-        await Salvar(aula, conteudo, ct);
-    }
 
     /// <summary>Descarta blocos de tipo não permitido (defesa extra além do schema).</summary>
     public static string FiltrarBlocos(JsonElement json, HashSet<string> permitidos)
