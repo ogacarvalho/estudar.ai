@@ -1,8 +1,9 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CursosApi } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
+import { LimiteMensal } from '../../core/api/modelos';
 import { Modal } from '../../shared/ui/modal';
 
 interface CursoSugerido {
@@ -11,6 +12,9 @@ interface CursoSugerido {
   descricao: string;
 }
 
+/** Ideias para quem não sabe por onde começar (um clique preenche o campo). */
+const SUGESTOES = ['Excel para o trabalho', 'Pão caseiro de fermentação natural', 'Inglês para viagens', 'Gestão financeira para MEI'];
+
 /** Página inicial do assinante: cartão "Criar curso" com a pílula "Gerar" (visual do original). */
 @Component({
   selector: 'app-gerar',
@@ -18,7 +22,7 @@ interface CursoSugerido {
   templateUrl: './gerar.html',
   styleUrl: './gerar.css',
 })
-export class Gerar {
+export class Gerar implements OnInit {
   private readonly api = inject(CursosApi);
   private readonly router = inject(Router);
   private progresso: ReturnType<typeof setInterval> | undefined;
@@ -29,6 +33,22 @@ export class Gerar {
   readonly percentual = signal(0);
   readonly erro = signal<string | null>(null);
   readonly similares = signal<CursoSugerido[] | null>(null);
+  readonly limite = signal<LimiteMensal | null>(null);
+  readonly sugestoes = SUGESTOES;
+
+  /** ?tema=... vindo da busca da biblioteca ("Criar curso sobre isso"). */
+  readonly tema = input<string>();
+
+  ngOnInit(): void {
+    const tema = this.tema()?.trim();
+    if (tema) this.pedido.set(tema);
+    this.api.limite().then((l) => this.limite.set(l)).catch(() => undefined);
+  }
+
+  usarSugestao(texto: string): void {
+    this.pedido.set(texto);
+    this.erro.set(null);
+  }
 
   constructor() {
     inject(DestroyRef).onDestroy(() => clearInterval(this.progresso));

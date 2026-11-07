@@ -8,10 +8,10 @@
       <header class="cartao cartao-interativo cabecalho focavel" [class.desfocado]="moduloAberto()">
         <div class="cabecalho-texto">
           <p class="sobretitulo">
-            {{ c.genero }} • {{ c.origem === 'plataforma' ? 'Plataforma' : 'Comunidade' }}
+            {{ c.genero }} • {{ origem() }}
             @if (c.ehDono) { • {{ c.visibilidade === 'publico' ? 'Público' : 'Privado' }} }
           </p>
-          <h1>{{ c.titulo }}</h1>
+          <h1>{{ c.titulo }} @if (concluido()) { <span class="selo selo-concluido selo-titulo">✓ Concluído</span> }</h1>
 
           @switch (c.status) {
             @case ('gerando_roteiro') {
@@ -31,12 +31,12 @@
                 @if (c.acoes.includes('inscrever')) {
                   <button class="botao botao-acao botao-md" type="button" [disabled]="ocupado()" (click)="executar('inscrever')">Inscrever-se</button>
                 } @else if (proximaAula(); as aula) {
-                  <a class="botao botao-acao botao-md" [routerLink]="['/curso', c.id, 'aula', aula.id]">
-                    {{ percentual() > 0 || c.inscricao?.ultimaAulaId ? 'Continuar' : 'Começar' }}
+                  <a class="botao botao-acao botao-md" [routerLink]="['/curso', c.id, 'aula', concluido() ? c.modulos[0].aulas[0].id : aula.id]">
+                    {{ concluido() ? 'Revisar curso' : percentual() > 0 || c.inscricao?.ultimaAulaId ? 'Continuar' : 'Começar' }}
                   </a>
                 }
 
-                @if (!c.acoes.includes('inscrever') && rotuloProxima(); as rotulo) {
+                @if (!concluido() && !c.acoes.includes('inscrever') && rotuloProxima(); as rotulo) {
                   <span class="proxima-info" [title]="rotulo">{{ rotulo }}</span>
                 }
 
@@ -64,6 +64,21 @@
         }
       </header>
 
+      @if (c.status === 'gerando_roteiro') {
+        <div class="modulos esqueleto-modulos" aria-hidden="true">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="cartao modulo-esqueleto" [style.animation-delay.ms]="i * 120">
+              <div class="linha-esqueleto curta"></div>
+              <div class="linha-esqueleto"></div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (!c.inscricao && c.objetivos.length > 0) {
+        <ng-container *ngTemplateOutlet="sobre; context: { c: c }" />
+      }
+
       @if (c.inscricao && c.totalAulas > 0) {
         <div class="cartao cartao-interativo progresso focavel" [class.desfocado]="moduloAberto()">
           <div class="progresso-linha">
@@ -76,7 +91,7 @@
 
       @if (certificado(); as cert) {
         @if (cert.disponivel) {
-          <div class="cartao cartao-interativo painel focavel" [class.desfocado]="moduloAberto()">
+          <div class="cartao painel painel-certificado focavel" [class.desfocado]="moduloAberto()">
             <div>
               <p class="painel-titulo">Certificado</p>
               <p class="texto-suave painel-texto">
@@ -88,7 +103,10 @@
               </p>
             </div>
             @if (cert.status === 'pronto') {
-              <a class="botao botao-acao botao-md" [href]="cert.url" download>Baixar certificado</a>
+              <div class="downloads">
+                <a class="botao botao-neutro botao-md" [routerLink]="['/certificado', cert.codigo]" target="_blank">Ver verificação</a>
+                <a class="botao botao-acao botao-md" [href]="cert.url" download>Baixar certificado</a>
+              </div>
             } @else if (cert.status === 'nenhum') {
               <button class="botao botao-acao botao-md" type="button" (click)="emitirCertificado()">Emitir certificado</button>
             } @else {
@@ -181,6 +199,12 @@
           </section>
         }
       </div>
+
+      @if (c.inscricao && c.objetivos.length > 0) {
+        <div class="focavel" [class.desfocado]="moduloAberto()">
+          <ng-container *ngTemplateOutlet="sobre; context: { c: c }" />
+        </div>
+      }
     </div>
   } @else if (erro(); as mensagem) {
     <div class="curso"><p class="erro">{{ mensagem }}</p></div>
@@ -207,12 +231,40 @@
 
 @if (pedindoNome()) {
   <app-modal titulo="Nome no certificado" (fechar)="pedindoNome.set(false)">
-    <p class="texto-suave">Digite seu nome completo como deve aparecer no certificado. Ele não poderá ser alterado depois.</p>
-    <input class="campo" placeholder="Nome e sobrenome" autocomplete="name" [ngModel]="nomeCompleto()" (ngModelChange)="nomeCompleto.set($event)" />
-    @if (erroCertificado(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
-    <div class="botoes-modal">
-      <button class="botao botao-neutro botao-md" type="button" (click)="pedindoNome.set(false)">Cancelar</button>
-      <button class="botao botao-acao botao-md" type="button" [disabled]="nomeCompleto().trim().length < 5" (click)="emitirCertificado()">Emitir</button>
-    </div>
+    <form class="form-nome" (ngSubmit)="nomeCompleto().trim().length >= 5 && emitirCertificado()">
+      <p class="texto-suave">Digite seu nome completo como deve aparecer no certificado. Ele não poderá ser alterado depois.</p>
+      <input class="campo" name="nome" placeholder="Nome e sobrenome" autocomplete="name" autofocus [ngModel]="nomeCompleto()" (ngModelChange)="nomeCompleto.set($event)" />
+      @if (erroCertificado(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+      <div class="botoes-modal">
+        <button class="botao botao-neutro botao-md" type="button" (click)="pedindoNome.set(false)">Cancelar</button>
+        <button class="botao botao-acao botao-md" type="submit" [disabled]="nomeCompleto().trim().length < 5">Emitir</button>
+      </div>
+    </form>
   </app-modal>
 }
+
+<!-- "Sobre este curso": o que se aprende, para quem é e o que é preciso saber antes. -->
+<ng-template #sobre let-c="c">
+  <section class="cartao sobre">
+    <div class="sobre-principal">
+      <p class="painel-titulo">O que você vai aprender</p>
+      <ul class="objetivos">
+        @for (o of c.objetivos; track $index) { <li>{{ o }}</li> }
+      </ul>
+    </div>
+    @if (c.publicoAlvo || c.preRequisitos.length > 0) {
+      <div class="sobre-lateral">
+        @if (c.publicoAlvo) {
+          <div>
+            <p class="sobretitulo">Para quem é</p>
+            <p class="sobre-texto">{{ c.publicoAlvo }}</p>
+          </div>
+        }
+        <div>
+          <p class="sobretitulo">Antes de começar</p>
+          <p class="sobre-texto">{{ c.preRequisitos.length > 0 ? c.preRequisitos.join(' • ') : 'Nenhum conhecimento prévio é necessário.' }}</p>
+        </div>
+      </div>
+    }
+  </section>
+</ng-template>

@@ -6,7 +6,7 @@
         <h1>{{ secao() === 'meus' ? 'Meus cursos' : 'Cursos da comunidade' }}</h1>
         <p class="subtitulo">
           @if (cursos(); as lista) {
-            {{ lista.length }} curso(s) {{ secao() === 'meus' ? 'em que você está inscrito.' : 'públicos para explorar.' }}
+            {{ pluralCursos(lista.length) }} {{ secao() === 'meus' ? (lista.length === 1 ? 'em andamento ou concluído.' : 'em andamento ou concluídos.') : (lista.length === 1 ? 'público para explorar.' : 'públicos para explorar.') }}
           } @else {
             Carregando...
           }
@@ -41,11 +41,23 @@
           }
         </section>
       } @else {
-        <section class="cartao aviso">
+        <section class="cartao vazio aparecer">
           @if (secao() === 'meus') {
-            Nenhum curso por aqui ainda. {{ sessao.podeGerar() ? 'Crie seu primeiro curso ou explore a comunidade.' : 'Explore a comunidade e inscreva-se em um curso.' }}
+            <p class="vazio-titulo">Nenhum curso por aqui ainda</p>
+            <p class="texto-suave">{{ sessao.podeGerar() ? 'Crie um curso sob medida ou comece por um da comunidade.' : 'Escolha um curso da comunidade para começar.' }}</p>
+            <div class="vazio-acoes">
+              @if (sessao.podeGerar()) { <a class="botao botao-acao botao-md" routerLink="/gerar">Criar curso</a> }
+              <button type="button" class="botao botao-neutro botao-md" (click)="secao.set('comunidade')">Explorar comunidade</button>
+            </div>
+          } @else if (busca()) {
+            <p class="vazio-titulo">Nada encontrado para "{{ busca() }}"</p>
+            <p class="texto-suave">Tente outras palavras{{ sessao.podeGerar() ? ' ou crie um curso exatamente sobre esse tema.' : '.' }}</p>
+            @if (sessao.podeGerar()) {
+              <div class="vazio-acoes"><a class="botao botao-acao botao-md" routerLink="/gerar" [queryParams]="{ tema: busca() }">Criar curso sobre isso</a></div>
+            }
           } @else {
-            {{ busca() ? 'Nenhum curso encontrado para essa busca.' : 'Os cursos públicos aparecerão aqui.' }}
+            <p class="vazio-titulo">A comunidade está começando</p>
+            <p class="texto-suave">Os cursos publicados aparecerão aqui.</p>
           }
         </section>
       }

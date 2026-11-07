@@ -32,4 +32,7 @@ h1 { font-size: var(--texto-2xl); }
 @media (min-width: 1280px) { .grade { grid-template-columns: repeat(3, 1fr); } }
 
 .aviso { padding: var(--esp-6); font-size: var(--texto-sm); color: var(--cor-texto-2); }
+.vazio { display: grid; justify-items: center; gap: var(--esp-2); padding: var(--esp-12) var(--esp-6); text-align: center; font-size: var(--texto-sm); }
+.vazio-titulo { font-size: var(--texto-lg); font-weight: var(--peso-forte); }
+.vazio-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); margin-top: var(--esp-3); }
 .esqueleto { height: 260px; animation: pulsar 1.4s ease-in-out infinite; }

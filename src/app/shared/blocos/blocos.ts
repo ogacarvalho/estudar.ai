@@ -21,13 +21,22 @@ type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
             [class.errada]="escolhida() === alt && alt !== bloco().resposta"
             [disabled]="escolhida() !== null"
             (click)="escolhida.set(alt)"
-          >{{ alt }}</button>
+          >
+            <span>{{ alt }}</span>
+            @if (escolhida() !== null && alt === bloco().resposta) { <span class="sinal" aria-label="resposta certa">✓</span> }
+            @else if (escolhida() === alt) { <span class="sinal" aria-label="sua resposta">✗</span> }
+          </button>
         }
       </div>
       @if (escolhida() !== null) {
         <div class="explicacao surgir">
-          <strong>{{ escolhida() === bloco().resposta ? 'Isso mesmo!' : 'Quase.' }}</strong>
+          <strong [class.acertou]="escolhida() === bloco().resposta">
+            {{ escolhida() === bloco().resposta ? 'Você acertou!' : 'Não foi dessa vez — a resposta certa está marcada.' }}
+          </strong>
           <app-markdown [texto]="bloco().explicacao" />
+          @if (escolhida() !== bloco().resposta) {
+            <button type="button" class="botao botao-neutro" (click)="escolhida.set(null)">Tentar de novo</button>
+          }
         </div>
       }
     } @else {
@@ -50,6 +59,10 @@ type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
     :host-context(.leitura) .enunciado { color: var(--cor-texto-2); }
     .alternativas { display: grid; gap: var(--esp-2); }
     .alternativa {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--esp-3);
       padding: var(--esp-3) var(--esp-4);
       border: 1px solid var(--cor-borda);
       border-radius: var(--raio-md);
@@ -65,7 +78,10 @@ type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
     .alternativa:disabled { cursor: default; }
     .alternativa.certa { border-color: var(--cor-acao-borda); background: var(--cor-acao-fundo); color: var(--cor-acao-texto); }
     .alternativa.errada { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+    .sinal { flex: none; font-weight: var(--peso-forte); }
     .explicacao { display: grid; gap: var(--esp-2); }
+    .explicacao strong { color: var(--cor-texto); }
+    .explicacao strong.acertou { color: var(--cor-acao-texto); }
     .botao { justify-self: start; }
   `,
 })

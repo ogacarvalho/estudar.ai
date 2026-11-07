@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatarDuracao } from '../../core/api/cursos.api';
+import { formatarDuracao, rotuloOrigem } from '../../core/api/cursos.api';
 import { CursoResumo } from '../../core/api/modelos';
 
 /** Cartão de curso no estilo do catálogo original, com a capa no topo. */
@@ -15,7 +15,7 @@ import { CursoResumo } from '../../core/api/modelos';
         <!-- Sem capa (ainda gerando ou curso antigo): capa neutra, para a grade ficar alinhada. -->
         <div class="capa capa-neutra" aria-hidden="true"><span>{{ curso().titulo.charAt(0) }}</span></div>
       }
-      <p class="sobretitulo">{{ curso().genero }} • {{ curso().origem === 'plataforma' ? 'Plataforma' : 'Comunidade' }}</p>
+      <p class="sobretitulo">{{ curso().genero }} • {{ origem() }}</p>
       <h2>{{ curso().titulo }}</h2>
       <p class="descricao">{{ curso().descricao || 'Preparando o roteiro do curso...' }}</p>
       <div class="rodape">
@@ -70,6 +70,7 @@ import { CursoResumo } from '../../core/api/modelos';
 })
 export class CartaoCurso {
   readonly curso = input.required<CursoResumo>();
+  readonly origem = computed(() => rotuloOrigem(this.curso()));
 
   readonly meta = computed(() => {
     const c = this.curso();

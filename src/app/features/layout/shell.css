@@ -2,6 +2,9 @@
   position: fixed;
   inset: 0;
   z-index: 30;
+  /* Véu quase imperceptível: separa a aba do conteúdo sem escurecer a tela. */
+  background: rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(1.5px);
   animation: aparecer var(--duracao-padrao) ease-out both;
 }
 

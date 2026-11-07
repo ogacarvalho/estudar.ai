@@ -1,5 +1,6 @@
 <section class="pagina gerar">
   <div class="conjunto" [class.saindo]="saindo()">
+    <div class="cartao-com-pilula">
     <form class="cartao-criar surgir-destaque" (ngSubmit)="gerar()">
       <header class="cabecalho">
         <h1>{{ preparando() ? 'Estamos preparando o seu curso...' : 'Criar curso' }}</h1>
@@ -47,9 +48,28 @@
         </button>
       </div>
     </div>
+    </div>
 
     @if (erro(); as mensagem) {
       <p class="erro mensagem-erro">{{ mensagem }}</p>
+    } @else if (!preparando()) {
+      <div class="rodape-criar aparecer-atrasado">
+        @if (!pedido().trim()) {
+          <div class="sugestoes-rapidas">
+            @for (s of sugestoes; track s) {
+              <button type="button" class="sugestao-rapida" (click)="usarSugestao(s)">{{ s }}</button>
+            }
+          </div>
+        }
+        @if (limite(); as l) {
+          @if (!l.ilimitado) {
+            <p class="limite" [class.esgotado]="l.restantes === 0">
+              {{ l.restantes === 0 ? 'Você usou todos os ' + l.limite + ' cursos deste mês. O limite renova no dia 1º.'
+                : l.restantes === 1 ? 'Você ainda pode gerar 1 curso este mês.' : 'Você ainda pode gerar ' + l.restantes + ' cursos este mês.' }}
+            </p>
+          }
+        }
+      </div>
     }
   </div>
 </section>

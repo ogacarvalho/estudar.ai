@@ -30,10 +30,11 @@ a { color: inherit; text-decoration: none; }
   position: relative;
   z-index: 1;
   min-height: 100vh;
-  padding: var(--esp-8) var(--esp-4);
+  /* À direita, sempre espaço para a alça "CURSOS" (26px), que fica presa ao canto da tela. */
+  padding: var(--esp-8) 42px var(--esp-8) var(--esp-4);
 }
-@media (min-width: 640px) { .pagina { padding-left: var(--esp-6); padding-right: var(--esp-6); } }
-@media (min-width: 1024px) { .pagina { padding-left: var(--esp-8); padding-right: var(--esp-8); } }
+@media (min-width: 640px) { .pagina { padding-left: var(--esp-6); padding-right: 48px; } }
+@media (min-width: 1024px) { .pagina { padding-left: var(--esp-8); padding-right: 56px; } }
 
 /* ── Transição entre páginas (View Transitions API) ───────────── */
 ::view-transition-old(root),

@@ -5,6 +5,7 @@ import { mensagensDeErro } from '../../core/api/erros';
 import { CursoDetalhe } from '../../core/api/modelos';
 import { Blocos } from '../../shared/blocos/blocos';
 import { PlayerAula } from '../../shared/blocos/player-aula';
+import { NotificacaoService } from '../../shared/ui/notificacao';
 import { EstadoAula } from './estado-aula';
 
 const CHAVE_CABECALHO = 'courseai.cabecalhoAula';
@@ -19,6 +20,7 @@ export class AulaPagina {
   private readonly api = inject(CursosApi);
   private readonly router = inject(Router);
   protected readonly player = inject(PlayerAula);
+  private readonly notificacao = inject(NotificacaoService);
 
   readonly id = input.required<string>();
   readonly aulaId = input.required<string>();
@@ -84,6 +86,7 @@ export class AulaPagina {
     try {
       const resultado = await this.api.concluirAula(aula.id);
       void this.carregarCurso(aula.cursoId);
+      this.notificacao.mostrar(resultado.cursoConcluido ? 'Curso concluído!' : `Aula concluída • ${resultado.percentual}% do curso`);
       if (resultado.cursoConcluido) {
         this.cursoConcluido.set(true);
         this.estado.aula.set({ ...aula, concluida: true, percentual: resultado.percentual });

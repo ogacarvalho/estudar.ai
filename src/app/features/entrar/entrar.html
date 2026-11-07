@@ -1,4 +1,9 @@
 <main class="pagina entrar">
+  <div class="conjunto">
+  <div class="marca aparecer">
+    <strong><span class="ponto" aria-hidden="true"></span>CourseAI</strong>
+    <span class="slogan">Cursos sob medida, criados por IA.</span>
+  </div>
   <div class="cartao-entrar surgir-destaque">
     <header class="cabecalho">
       <h1>{{ modo() === 'entrar' ? 'Entrar' : 'Criar conta' }}</h1>
@@ -45,5 +50,6 @@
     <button class="botao botao-texto alternar" type="button" (click)="alternarModo()">
       {{ modo() === 'entrar' ? 'Não tem conta? Cadastre-se' : 'Já tem conta? Entrar' }}
     </button>
+  </div>
   </div>
 </main>

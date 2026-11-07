@@ -70,3 +70,24 @@ h1 { font-size: var(--texto-2xl); line-height: 1.2; }
 .esqueleto { display: grid; gap: var(--esp-4); }
 .linha { height: 64px; animation: pulsar 1.4s ease-in-out infinite; }
 .linha.alta { height: 140px; }
+
+.selo-titulo { margin-left: var(--esp-2); vertical-align: middle; font-size: var(--texto-xs); }
+
+/* Certificado em destaque: é a recompensa do curso. */
+.painel-certificado { border-color: var(--cor-acao-borda); background: linear-gradient(135deg, var(--cor-acao-fundo), var(--cor-superficie) 70%); }
+
+/* Esqueleto dos módulos enquanto o roteiro é montado. */
+.modulo-esqueleto { display: grid; gap: var(--esp-2); padding: var(--esp-4); animation: pulsar 1.6s ease-in-out infinite both; }
+.linha-esqueleto { height: 16px; width: 45%; border-radius: var(--raio-sm); background: var(--cor-superficie-3); }
+.linha-esqueleto.curta { height: 10px; width: 80px; }
+
+/* Sobre este curso */
+.sobre { display: grid; gap: var(--esp-6); padding: var(--esp-5); }
+@media (min-width: 900px) { .sobre { grid-template-columns: 3fr 2fr; } }
+.objetivos { display: grid; gap: var(--esp-2); margin: var(--esp-3) 0 0; padding: 0; list-style: none; font-size: var(--texto-sm); color: var(--cor-texto-2); }
+.objetivos li { position: relative; padding-left: 24px; }
+.objetivos li::before { content: '✓'; position: absolute; left: 0; color: var(--cor-acao); font-weight: var(--peso-forte); }
+.sobre-lateral { display: grid; align-content: start; gap: var(--esp-4); }
+.sobre-texto { margin-top: var(--esp-1); font-size: var(--texto-sm); color: var(--cor-texto-2); }
+
+.form-nome { display: grid; gap: var(--esp-3); }

@@ -3,7 +3,7 @@
 .conjunto {
   position: relative;
   width: min(578px, 100%);
-  padding-bottom: var(--esp-16);
+  padding-bottom: var(--esp-8);
   transition: opacity var(--duracao-padrao) ease-out, transform var(--duracao-padrao) ease-out;
 }
 .conjunto.saindo { opacity: 0; transform: translateY(8px); }
@@ -41,6 +41,9 @@
 
 .trilho { height: 8px; overflow: hidden; border-radius: var(--raio-total); background: var(--cor-superficie-3); }
 .preenchimento { height: 100%; border-radius: inherit; background: var(--cor-acao); transition: width var(--duracao-lenta) ease-out; }
+
+/* A pílula fica presa à borda de baixo do cartão (e não do conjunto inteiro). */
+.cartao-com-pilula { position: relative; }
 
 /* Pílula flutuante, metade para fora do cartão. */
 .pilula-ancora {
@@ -101,3 +104,27 @@
 .sugestao strong { font-size: var(--texto-sm); }
 .sugestao span { font-size: var(--texto-xs); }
 .acoes-modal { display: flex; justify-content: flex-end; }
+
+/* Sugestões e limite, abaixo da pílula "Gerar". */
+.rodape-criar { display: grid; justify-items: center; gap: var(--esp-4); margin-top: var(--esp-12); }
+.sugestoes-rapidas { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); }
+.sugestao-rapida {
+  padding: 6px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-total);
+  background: color-mix(in srgb, var(--cor-superficie) 85%, transparent);
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: var(--texto-xs);
+  cursor: pointer;
+  transition: border-color var(--duracao-rapida), color var(--duracao-rapida), transform var(--duracao-rapida);
+}
+.sugestao-rapida:hover { transform: translateY(-1px); border-color: var(--cor-acao-borda); color: var(--cor-acao-texto); }
+.limite { font-size: var(--texto-xs); color: var(--cor-texto-fraco); }
+.limite.esgotado { color: #b45309; }
+
+/* Em telas estreitas, o título deixa de ser absoluto para não encostar no botão. */
+@media (max-width: 520px) {
+  .cabecalho { justify-content: space-between; gap: var(--esp-3); }
+  .cabecalho h1 { position: static; transform: none; width: auto; text-align: left; font-size: var(--texto-xl); }
+}

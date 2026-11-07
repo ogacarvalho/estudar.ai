@@ -1,7 +1,8 @@
 import { Component, DestroyRef, HostListener, computed, effect, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { CursosApi, formatarDuracao } from '../../core/api/cursos.api';
+import { CursosApi, formatarDuracao, rotuloOrigem } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { Acao, CursoDetalhe, Derivados, EstadoCertificado } from '../../core/api/modelos';
 import { Modal } from '../../shared/ui/modal';
@@ -58,7 +59,7 @@ const STATUS_EM_ANDAMENTO = new Set(['gerando_roteiro', 'completando']);
 
 @Component({
   selector: 'app-curso',
-  imports: [RouterLink, FormsModule, Modal],
+  imports: [RouterLink, FormsModule, NgTemplateOutlet, Modal],
   templateUrl: './curso.html',
   styleUrl: './curso.css',
 })
@@ -89,6 +90,12 @@ export class Curso {
   /** Percentual exibido: começa em 0 e anima até o valor real, como a barra do original. */
   readonly percentualAnimado = signal(0);
   private animacaoProgresso: ReturnType<typeof setTimeout> | undefined;
+
+  readonly origem = computed(() => {
+    const c = this.curso();
+    return c ? rotuloOrigem(c) : '';
+  });
+  readonly concluido = computed(() => Boolean(this.curso()?.inscricao?.concluidaEm));
 
   readonly aulasConcluidas = computed(() =>
     (this.curso()?.modulos ?? []).reduce((total, m) => total + m.aulas.filter((a) => a.concluida).length, 0));
@@ -150,6 +157,8 @@ export class Curso {
       this.erro.set(null);
       // Enquanto a IA trabalha, atualiza a tela sozinho.
       if (STATUS_EM_ANDAMENTO.has(curso.status)) this.temporizador = setTimeout(() => this.carregar(id), 2500);
+      // A capa chega alguns segundos depois do roteiro: continua atualizando, mais devagar, até ela aparecer.
+      else if (curso.capaPendente) this.temporizador = setTimeout(() => this.carregar(id), 4000);
       await this.carregarExtras(curso);
     } catch (e) {
       this.erro.set(mensagensDeErro(e)[0]);

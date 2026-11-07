@@ -1,10 +1,15 @@
-.entrar { display: grid; place-items: center; }
+.entrar { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
+
+.conjunto { display: grid; justify-items: center; gap: var(--esp-6); width: min(440px, 100%); }
+.marca { display: grid; justify-items: center; gap: var(--esp-1); text-align: center; }
+.marca strong { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--texto-lg); letter-spacing: -0.01em; }
+.ponto { width: 10px; height: 10px; border-radius: var(--raio-total); background: var(--cor-acao); box-shadow: 0 0 0 4px var(--cor-acao-fundo); }
+.slogan { font-size: var(--texto-sm); color: var(--cor-texto-suave); }
 
 .cartao-entrar {
   display: grid;
   gap: var(--esp-5);
   width: 100%;
-  max-width: 440px;
   padding: var(--esp-6);
   border: 1px solid var(--cor-borda);
   border-radius: var(--raio-xl);

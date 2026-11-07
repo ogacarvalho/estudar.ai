@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  Acao, Aula, CertificadoVerificado, CursoDetalhe, CursoResumo, Derivados, EstadoAudio, EstadoCertificado,
+  Acao, Aula, CertificadoVerificado, CursoDetalhe, CursoResumo, Derivados, EstadoAudio, EstadoCertificado, LimiteMensal,
   ResultadoConclusao, ResultadoCriacao,
 } from './modelos';
 
@@ -21,6 +21,10 @@ export class CursosApi {
 
   criar(pedido: string): Promise<ResultadoCriacao> {
     return firstValueFrom(this.http.post<ResultadoCriacao>('/api/cursos', { pedido }));
+  }
+
+  limite(): Promise<LimiteMensal> {
+    return firstValueFrom(this.http.get<LimiteMensal>('/api/cursos/limite'));
   }
 
   obter(id: string): Promise<CursoDetalhe> {
@@ -93,4 +97,14 @@ export function formatarDuracao(minutos: number): string {
   if (minutos < 60) return `${minutos} min`;
   const horas = Math.round((minutos / 60) * 2) / 2;
   return `${horas.toString().replace('.', ',')} h`;
+}
+
+/** "1 curso", "3 cursos", "Nenhum curso". */
+export function pluralCursos(n: number): string {
+  return n === 0 ? 'Nenhum curso' : n === 1 ? '1 curso' : `${n} cursos`;
+}
+
+/** Rótulo de origem: "Plataforma", "Criado por você" ou "Comunidade". */
+export function rotuloOrigem(curso: { origem: string; ehDono: boolean }): string {
+  return curso.origem === 'plataforma' ? 'Plataforma' : curso.ehDono ? 'Criado por você' : 'Comunidade';
 }

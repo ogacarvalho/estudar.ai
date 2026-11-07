@@ -1,13 +1,15 @@
 /* Blocos da aula no estilo do original: cartões rounded-2xl com p-6 e fundo por tipo. */
-:host { display: grid; gap: var(--esp-6); font-size: var(--texto-md); line-height: var(--altura-linha-texto); color: var(--cor-texto-2); }
+:host { display: grid; gap: var(--esp-8); font-size: var(--texto-md); line-height: var(--altura-linha-texto); color: var(--cor-texto-2); }
 
-.bloco { display: grid; gap: var(--esp-3); min-width: 0; padding: var(--esp-6); border-radius: var(--raio-lg); background: var(--cor-superficie); }
+/* Blocos de texto puro fluem como texto corrido (só recuo lateral); os coloridos são cartões com p-6. */
+.bloco { display: grid; gap: var(--esp-3); min-width: 0; padding: 0 var(--esp-6); border-radius: var(--raio-lg); background: var(--cor-superficie); }
+.bloco-exemplo, .bloco-pratica, .bloco-dica, .bloco-alerta, .bloco-atencao { padding: var(--esp-6); }
 .bloco-exemplo { background: var(--bloco-exemplo); }
 .bloco-pratica { background: var(--bloco-pratica); }
 .bloco-dica { background: var(--bloco-dica); }
 .bloco-alerta { background: var(--bloco-alerta); }
 .bloco-atencao { background: var(--bloco-atencao); }
-.bloco-midia { padding: var(--esp-3); }
+.bloco-midia { padding: 0 var(--esp-3); }
 .bloco-exemplo .texto-exemplo, .bloco-atencao :is(p, li) { color: var(--bloco-exemplo-texto); }
 .bloco-pratica :is(p, li, dd) { color: var(--bloco-pratica-texto); }
 .bloco-dica :is(p, li) { color: var(--bloco-dica-texto); }
@@ -69,7 +71,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--cor-borda); border-radius: 6px; 
 .dialogo { display: grid; gap: var(--esp-2); padding-left: var(--esp-4); border-left: 2px solid var(--cor-borda); }
 
 figure { margin: 0; display: grid; gap: var(--esp-2); }
-figcaption { padding: 0 var(--esp-1); font-size: var(--texto-xs); color: var(--cor-texto-fraco); }
+figcaption { padding: 0 var(--esp-1); text-align: center; font-size: var(--texto-xs); color: var(--cor-texto-fraco); }
 
 .checklist { display: grid; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
 .checklist label { display: flex; align-items: baseline; gap: var(--esp-3); cursor: pointer; }

@@ -22,6 +22,14 @@ export interface CursoResumo {
   capaUrl: string | null;
   ultimaAulaId: string | null;
   acoes: Acao[];
+  ehDono: boolean;
+}
+
+export interface LimiteMensal {
+  ilimitado: boolean;
+  usados: number;
+  limite: number;
+  restantes: number;
 }
 
 export interface AulaItem {
@@ -55,6 +63,7 @@ export interface CursoDetalhe {
   minutosEstimados: number;
   ehDono: boolean;
   capaUrl: string | null;
+  capaPendente: boolean;
   publicoAlvo: string | null;
   objetivos: string[];
   preRequisitos: string[];

@@ -25,6 +25,7 @@ import { CertificadoVerificado } from '../../core/api/modelos';
           @if (c.temas.length > 0) {
             <p class="texto-suave temas">Temas: {{ c.temas.join(' · ') }}</p>
           }
+          <p class="rodape">Certificado livre emitido pela CourseAI, sem reconhecimento oficial de instituição de ensino.</p>
         } @else if (naoEncontrado()) {
           <h1>Certificado não encontrado</h1>
           <p class="texto-suave">Confira o código impresso no certificado: <strong>{{ codigo() }}</strong></p>
@@ -35,9 +36,21 @@ import { CertificadoVerificado } from '../../core/api/modelos';
     </main>
   `,
   styles: `
-    .verificar { min-height: 100vh; display: grid; place-items: center; padding: var(--esp-6); }
-    .caixa { width: 100%; max-width: 520px; display: grid; gap: var(--esp-3); text-align: center; justify-items: center; }
-    .marca { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-8); }
+    .verificar { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
+    .caixa {
+      display: grid;
+      justify-items: center;
+      gap: var(--esp-3);
+      width: min(560px, 100%);
+      padding: var(--esp-10) var(--esp-8);
+      border: 1px solid var(--cor-borda);
+      border-radius: var(--raio-xl);
+      background: var(--cor-superficie);
+      box-shadow: var(--sombra-destaque);
+      text-align: center;
+    }
+    .marca { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-4); font-size: var(--texto-sm); }
+    .rodape { margin-top: var(--esp-6); padding-top: var(--esp-4); border-top: 1px solid var(--cor-borda); font-size: var(--texto-xs); color: var(--cor-texto-fraco); width: 100%; }
     .ponto { width: 10px; height: 10px; border-radius: var(--raio-total); background: var(--cor-acao); }
     .selo { padding: var(--esp-1) var(--esp-3); border-radius: var(--raio-total); border: 1px solid var(--cor-acao-borda); background: var(--cor-acao-fundo); color: var(--cor-acao-texto); font-size: var(--texto-sm); font-weight: var(--peso-medio); }
     h1 { font-size: var(--texto-2xl); }
