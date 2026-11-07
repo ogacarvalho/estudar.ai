@@ -1,0 +1,68 @@
+<article class="aula">
+  @if (estado.aula(); as aula) {
+    <header class="cabecalho">
+      <a class="botao botao-texto voltar" [routerLink]="['/curso', aula.cursoId]">← {{ aula.cursoTitulo }}</a>
+      <app-barra-progresso [valor]="aula.percentual" />
+      <p class="texto-suave modulo">Módulo {{ aula.moduloOrdem }} · {{ aula.moduloTitulo }}</p>
+      <h1>{{ aula.titulo }}</h1>
+
+      @if (aula.status === 'pronta') {
+        <div class="ferramentas">
+          <span class="texto-suave">{{ aula.minutosEstimados }} min</span>
+          @if (voz.disponivel) {
+            <button class="botao botao-secundario" type="button" (click)="ouvir()">{{ voz.falando() ? 'Pausar' : 'Ouvir' }}</button>
+          }
+          <a class="botao botao-secundario" [routerLink]="['leitura']">Modo leitura</a>
+        </div>
+      }
+    </header>
+
+    @switch (aula.status) {
+      @case ('pronta') {
+        <app-blocos class="surgir" [blocos]="aula.conteudo!.blocos" />
+
+        <footer class="rodape">
+          @if (cursoConcluido()) {
+            <div class="parabens cartao surgir">
+              <h2>Parabéns, você concluiu o curso!</h2>
+              <p class="texto-suave">O certificado chega em breve por aqui.</p>
+              <a class="botao botao-primario" [routerLink]="['/curso', aula.cursoId]">Voltar ao curso</a>
+            </div>
+          } @else {
+            @if (aula.anterior; as anterior) {
+              <a class="botao botao-texto" [routerLink]="['/curso', aula.cursoId, 'aula', anterior.id]">← Anterior</a>
+            } @else {
+              <span></span>
+            }
+            <button class="botao botao-primario" type="button" [disabled]="concluindo()" (click)="concluir()">
+              {{ aula.proxima ? 'Concluir e continuar' : 'Concluir curso' }}
+            </button>
+          }
+        </footer>
+        @if (erroAcao(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+      }
+
+      @case ('gerando') {
+        <div class="escrevendo surgir">
+          <p class="texto-suave">Escrevendo esta aula para você…</p>
+          <div class="linha larga"></div>
+          <div class="linha"></div>
+          <div class="linha"></div>
+          <div class="linha curta"></div>
+          <div class="bloco-cinza"></div>
+          <div class="linha"></div>
+          <div class="linha curta"></div>
+        </div>
+      }
+
+      @case ('indisponivel') {
+        <p class="texto-suave">Esta aula ainda não está disponível.</p>
+      }
+    }
+  } @else if (estado.erro(); as mensagem) {
+    <div class="erro-pagina">
+      <p class="erro">{{ mensagem }}</p>
+      <a class="botao botao-secundario" [routerLink]="['/curso', id()]">Voltar ao curso</a>
+    </div>
+  }
+</article>

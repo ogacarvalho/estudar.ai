@@ -1,0 +1,39 @@
+.aula {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--esp-8) var(--esp-6) var(--esp-16);
+  display: grid;
+  gap: var(--esp-8);
+}
+
+.cabecalho { display: grid; gap: var(--esp-3); }
+.voltar { justify-self: start; margin-left: calc(-1 * var(--esp-3)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modulo { font-size: var(--texto-sm); margin-top: var(--esp-4); }
+h1 { font-size: var(--texto-xl); line-height: 1.2; }
+
+.ferramentas { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; margin-top: var(--esp-2); }
+.ferramentas .botao { height: 36px; padding: 0 var(--esp-4); font-size: var(--texto-sm); }
+.ferramentas .texto-suave { font-size: var(--texto-sm); margin-right: auto; }
+
+.rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--esp-4);
+  padding-top: var(--esp-8);
+  border-top: 1px solid var(--cor-borda);
+}
+
+.parabens { flex: 1; display: grid; justify-items: center; gap: var(--esp-3); padding: var(--esp-8); text-align: center; }
+.parabens h2 { font-size: var(--texto-lg); }
+
+.escrevendo { display: grid; gap: var(--esp-3); }
+.linha, .bloco-cinza { border-radius: var(--raio-sm); background: var(--cor-superficie); animation: pulsar 1.4s var(--curva-padrao) infinite; }
+.linha { height: 16px; width: 92%; }
+.linha.larga { width: 100%; }
+.linha.curta { width: 55%; }
+.bloco-cinza { height: 140px; margin: var(--esp-4) 0; border-radius: var(--raio-md); }
+
+.erro-pagina { display: grid; gap: var(--esp-4); justify-items: start; }
+
+@keyframes pulsar { 50% { opacity: 0.45; } }

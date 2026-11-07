@@ -1,0 +1,153 @@
+@for (bloco of blocos(); track $index) {
+  <section class="bloco bloco-{{ bloco.tipo }}">
+    @switch (bloco.tipo) {
+      @case ('texto') {
+        <app-markdown [texto]="bloco.markdown" />
+      }
+
+      @case ('passo_a_passo') {
+        @if (bloco.titulo) { <h3>{{ bloco.titulo }}</h3> }
+        <ol class="passos">
+          @for (passo of bloco.passos; track $index) {
+            <li>
+              <strong>{{ passo.titulo }}</strong>
+              <app-markdown [texto]="passo.descricao" />
+              @if (passo.dica) { <p class="nota">💡 {{ passo.dica }}</p> }
+            </li>
+          }
+        </ol>
+      }
+
+      @case ('lista_materiais') {
+        <h3>{{ bloco.titulo }}</h3>
+        <ul class="materiais">
+          @for (item of bloco.itens; track $index) {
+            <li>
+              <span>{{ item.nome }}</span>
+              @if (item.quantidade) { <span class="quantidade">{{ item.quantidade }}</span> }
+              @if (item.observacao) { <span class="nota">{{ item.observacao }}</span> }
+            </li>
+          }
+        </ul>
+      }
+
+      @case ('codigo') {
+        <div class="codigo">
+          <div class="codigo-cabecalho">{{ bloco.linguagem }}</div>
+          <pre><code>{{ bloco.codigo }}</code></pre>
+        </div>
+        <app-markdown [texto]="bloco.explicacao" />
+      }
+
+      @case ('formula') {
+        <app-formula [latex]="bloco.latex" />
+        <app-markdown [texto]="bloco.explicacao" />
+      }
+
+      @case ('exemplo_resolvido') {
+        <p><strong>Exemplo.</strong> {{ bloco.enunciado }}</p>
+        <ol class="passos-simples">
+          @for (passo of bloco.passos; track $index) { <li><app-markdown [texto]="passo" /></li> }
+        </ol>
+        <p class="resposta"><strong>Resposta:</strong> {{ bloco.resposta }}</p>
+      }
+
+      @case ('exercicio') {
+        <app-exercicio [bloco]="bloco" />
+      }
+
+      @case ('tabela') {
+        @if (bloco.titulo) { <h3>{{ bloco.titulo }}</h3> }
+        <div class="tabela-rolagem">
+          <table>
+            <thead><tr>@for (coluna of bloco.colunas; track $index) { <th>{{ coluna }}</th> }</tr></thead>
+            <tbody>
+              @for (linha of bloco.linhas; track $index) {
+                <tr>@for (celula of linha; track $index) { <td>{{ celula }}</td> }</tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @case ('atalhos') {
+        <h3>Atalhos</h3>
+        <div class="tabela-rolagem">
+          <table>
+            <thead><tr><th>Ação</th><th>Windows</th><th>Mac</th></tr></thead>
+            <tbody>
+              @for (item of bloco.itens; track $index) {
+                <tr><td>{{ item.acao }}</td><td><kbd>{{ item.windows ?? '—' }}</kbd></td><td><kbd>{{ item.mac ?? '—' }}</kbd></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      @case ('vocabulario') {
+        <h3>Vocabulário</h3>
+        <dl class="vocabulario">
+          @for (item of bloco.itens; track $index) {
+            <div>
+              <dt>{{ item.termo }}</dt>
+              <dd>{{ item.traducao }}@if (item.exemplo) { <span class="nota"> · {{ item.exemplo }}</span> }</dd>
+            </div>
+          }
+        </dl>
+      }
+
+      @case ('dialogo') {
+        <div class="dialogo">
+          @for (fala of bloco.falas; track $index) {
+            <p><strong>{{ fala.personagem }}:</strong> {{ fala.texto }}
+              @if (fala.traducao) { <span class="nota"><br />{{ fala.traducao }}</span> }
+            </p>
+          }
+        </div>
+      }
+
+      @case ('dica') {
+        <div class="destaque dica"><strong>Dica</strong><app-markdown [texto]="bloco.texto" /></div>
+      }
+
+      @case ('alerta') {
+        <div class="destaque alerta" [class.seguranca]="bloco.nivel === 'seguranca'">
+          <strong>{{ bloco.nivel === 'seguranca' ? 'Segurança' : 'Atenção' }}</strong>
+          <app-markdown [texto]="bloco.texto" />
+        </div>
+      }
+
+      @case ('diagrama') {
+        <figure>
+          <app-diagrama [codigo]="bloco.mermaid" />
+          <figcaption>{{ bloco.legenda }}</figcaption>
+        </figure>
+      }
+
+      @case ('imagem') {
+        <!-- Sem arquivo ainda (a geração de imagens é uma fase futura): o bloco fica oculto. -->
+        @if (bloco.url) {
+          <figure>
+            <img class="surgir" [src]="bloco.url" [alt]="bloco.alt" loading="lazy" />
+            <figcaption>{{ bloco.legenda }}</figcaption>
+          </figure>
+        }
+      }
+
+      @case ('resumo') {
+        <div class="resumo">
+          <h3>Resumo</h3>
+          <ul>@for (ponto of bloco.pontos; track $index) { <li>{{ ponto }}</li> }</ul>
+        </div>
+      }
+
+      @case ('checklist') {
+        <ul class="checklist">
+          @for (item of bloco.itens; track $index) {
+            <li><label><input type="checkbox" /> {{ item }}</label></li>
+          }
+        </ul>
+      }
+    }
+  </section>
+}

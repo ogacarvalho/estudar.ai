@@ -1,0 +1,40 @@
+<main class="conteudo">
+  <router-outlet />
+</main>
+
+@if (abaAberta()) {
+  <div class="veu" (click)="alternarAba()"></div>
+}
+
+<aside class="aba" [class.aberta]="abaAberta()" aria-label="Meus cursos">
+  <button class="alca" type="button" (click)="alternarAba()" [attr.aria-expanded]="abaAberta()">
+    <span>Cursos</span>
+  </button>
+
+  <div class="painel">
+    <header>
+      <h2>Meus cursos</h2>
+      <p class="texto-suave">{{ sessao.usuario()?.nomeExibicao }}</p>
+    </header>
+
+    <div class="lista">
+      @if (cursos(); as lista) {
+        @for (curso of lista; track curso.id) {
+          <a class="item" [routerLink]="['/curso', curso.id]">
+            <span class="titulo">{{ curso.titulo }}</span>
+            <app-barra-progresso [valor]="curso.percentual ?? 0" />
+          </a>
+        } @empty {
+          <p class="texto-suave vazio">Você ainda não está inscrito em nenhum curso.</p>
+        }
+      }
+    </div>
+
+    <footer>
+      <button class="botao botao-secundario" type="button" (click)="tema.alternar()">
+        Tema {{ tema.atual() === 'escuro' ? 'claro' : 'escuro' }}
+      </button>
+      <button class="botao botao-texto" type="button" (click)="sair()">Sair</button>
+    </footer>
+  </div>
+</aside>

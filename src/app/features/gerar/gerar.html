@@ -1,0 +1,43 @@
+<section class="gerar">
+  <div class="caixa surgir">
+    <h1>O que você quer aprender?</h1>
+    <p class="texto-suave">Descreva o tema. A IA monta um curso completo para você.</p>
+
+    <form class="formulario cartao" [class.ocupado]="enviando()" (ngSubmit)="gerar()">
+      <input
+        class="campo-busca"
+        name="pedido"
+        placeholder="Ex.: Gestão administrativa para hostels no Brasil"
+        autocomplete="off"
+        maxlength="300"
+        [disabled]="enviando()"
+        [ngModel]="pedido()"
+        (ngModelChange)="pedido.set($event); erro.set(null)"
+      />
+      <button class="botao botao-primario" type="submit" [disabled]="!pedido().trim() || enviando()">
+        {{ enviando() ? 'Analisando…' : 'Gerar curso' }}
+      </button>
+    </form>
+
+    @if (erro(); as mensagem) {
+      <p class="erro surgir">{{ mensagem }}</p>
+    }
+
+    <a class="botao botao-texto" routerLink="/biblioteca">Biblioteca</a>
+  </div>
+</section>
+
+@if (similares(); as cursos) {
+  <app-modal titulo="Já existe um curso assim" (fechar)="similares.set(null)">
+    <p class="texto-suave">Encontramos cursos que cobrem esse tema. Que tal começar por um deles?</p>
+    <div class="sugestoes">
+      @for (curso of cursos; track curso.id) {
+        <button type="button" class="sugestao" (click)="inscrever(curso.id)">
+          <strong>{{ curso.titulo }}</strong>
+          <span class="texto-suave">{{ curso.descricao }}</span>
+        </button>
+      }
+    </div>
+    <button type="button" class="botao botao-texto" (click)="similares.set(null)">Voltar</button>
+  </app-modal>
+}

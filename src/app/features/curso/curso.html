@@ -1,0 +1,131 @@
+<section class="curso">
+  @if (curso(); as c) {
+    <header class="cabecalho surgir">
+      <a class="botao botao-texto voltar" routerLink="/biblioteca">← Biblioteca</a>
+
+      <div class="selos">
+        <span class="selo">{{ c.genero }}</span>
+        <span class="selo" [class.plataforma]="c.origem === 'plataforma'">{{ c.origem === 'plataforma' ? 'Plataforma' : 'Comunidade' }}</span>
+        @if (c.ehDono) {
+          <span class="selo">{{ c.visibilidade === 'publico' ? 'Público' : 'Privado' }}</span>
+        }
+      </div>
+
+      @if (c.status === 'gerando_roteiro') {
+        <h1>{{ c.titulo }}</h1>
+        <div class="gerando cartao">
+          <span class="pulso"></span>
+          <div>
+            <strong>Montando o roteiro do seu curso</strong>
+            <p class="texto-suave">A IA está planejando módulos e aulas. Isso leva cerca de um minuto.</p>
+          </div>
+        </div>
+      } @else if (c.status === 'falhou') {
+        <h1>{{ c.titulo }}</h1>
+        <p class="erro">Não foi possível gerar este curso. Tente criar novamente.</p>
+      } @else {
+        <h1>{{ c.titulo }}</h1>
+        <p class="descricao texto-suave">{{ c.descricao }}</p>
+        <p class="meta texto-suave">{{ c.modulos.length }} módulos · {{ c.totalAulas }} aulas · {{ duracao() }}</p>
+
+        @if (c.status === 'completando') {
+          <p class="meta texto-suave">Gerando todas as aulas: {{ c.aulasGeradas }} de {{ c.totalAulas }}</p>
+        }
+
+        @if (c.inscricao) {
+          <div class="progresso">
+            <app-barra-progresso [valor]="percentual()" />
+            <span class="texto-suave">{{ c.inscricao.concluidaEm ? 'Curso concluído' : percentual() + '% concluído' }}</span>
+          </div>
+        }
+
+        <div class="acoes">
+          @if (c.acoes.includes('inscrever')) {
+            <button class="botao botao-primario" type="button" [disabled]="ocupado()" (click)="executar('inscrever')">Inscrever-se</button>
+          } @else if (proximaAula(); as aula) {
+            <a class="botao botao-primario" [routerLink]="['/curso', c.id, 'aula', aula.id]">
+              {{ percentual() > 0 || c.inscricao?.ultimaAulaId ? 'Continuar' : 'Começar' }}
+            </a>
+          }
+
+          @if (acoesMenu().length > 0) {
+            <div class="menu-ancora">
+              <button class="botao botao-secundario" type="button" (click)="menuAberto.set(!menuAberto())">Gerenciar</button>
+              @if (menuAberto()) {
+                <div class="menu cartao surgir">
+                  @for (acao of acoesMenu(); track acao) {
+                    <button type="button" [class.perigo]="acao === 'arquivar'" (click)="pedirAcao(acao)">{{ ACOES[acao].rotulo }}</button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (erro(); as mensagem) {
+        <p class="erro surgir">{{ mensagem }}</p>
+      }
+    </header>
+
+    @if (c.objetivos.length > 0) {
+      <div class="objetivos surgir">
+        <h2>Ao final você vai</h2>
+        <ul>@for (o of c.objetivos; track $index) { <li>{{ o }}</li> }</ul>
+      </div>
+    }
+
+    <ol class="modulos">
+      @for (modulo of c.modulos; track modulo.id) {
+        <li class="modulo surgir" [class.bloqueado]="!modulo.liberado">
+          <div class="modulo-cabecalho">
+            <span class="numero">{{ modulo.ordem }}</span>
+            <div>
+              <h2>{{ modulo.titulo }}</h2>
+              @if (!modulo.liberado) { <p class="texto-suave aviso">Conclua o módulo anterior para liberar</p> }
+            </div>
+          </div>
+          <ul class="aulas">
+            @for (aula of modulo.aulas; track aula.id) {
+              <li>
+                @if (modulo.liberado && (c.inscricao || c.ehDono)) {
+                  <a class="aula" [routerLink]="['/curso', c.id, 'aula', aula.id]">
+                    <span class="marca" [class.feita]="aula.concluida">{{ aula.concluida ? '✓' : '' }}</span>
+                    <span class="titulo-aula">{{ aula.titulo }}</span>
+                    <span class="texto-suave">{{ aula.minutosEstimados }} min</span>
+                  </a>
+                } @else {
+                  <div class="aula">
+                    <span class="marca">{{ modulo.liberado ? '' : '🔒' }}</span>
+                    <span class="titulo-aula">{{ aula.titulo }}</span>
+                    <span class="texto-suave">{{ aula.minutosEstimados }} min</span>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ol>
+  } @else if (erro(); as mensagem) {
+    <p class="erro">{{ mensagem }}</p>
+  } @else {
+    <div class="esqueleto">
+      <div class="linha larga"></div>
+      <div class="linha"></div>
+      <div class="linha curta"></div>
+    </div>
+  }
+</section>
+
+@if (confirmando(); as acao) {
+  <app-modal [titulo]="ACOES[acao].confirmacao!.titulo" (fechar)="confirmando.set(null)">
+    <p class="texto-suave">{{ ACOES[acao].confirmacao!.texto }}</p>
+    <div class="botoes-modal">
+      <button class="botao botao-texto" type="button" (click)="confirmando.set(null)">Cancelar</button>
+      <button class="botao botao-primario" type="button" [disabled]="ocupado()" (click)="executar(acao)">
+        {{ ACOES[acao].confirmacao!.botao }}
+      </button>
+    </div>
+  </app-modal>
+}

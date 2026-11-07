@@ -1,0 +1,112 @@
+/** Contratos da API (espelham os DTOs do backend). */
+
+export type StatusCurso = 'gerando_roteiro' | 'pronto' | 'completando' | 'completo' | 'falhou' | 'arquivado';
+export type Acao = 'inscrever' | 'desinscrever' | 'publicar' | 'despublicar' | 'arquivar' | 'completar';
+
+export interface CursoResumo {
+  id: string;
+  titulo: string;
+  descricao: string;
+  status: StatusCurso;
+  origem: 'plataforma' | 'usuario';
+  visibilidade: 'privado' | 'publico';
+  genero: string;
+  totalAulas: number;
+  aulasGeradas: number;
+  minutosEstimados: number;
+  percentual: number | null;
+  inscrito: boolean;
+  concluido: boolean;
+}
+
+export interface AulaItem {
+  id: string;
+  ordem: number;
+  titulo: string;
+  status: 'pendente' | 'gerando' | 'pronta' | 'falhou';
+  minutosEstimados: number;
+  concluida: boolean;
+}
+
+export interface ModuloItem {
+  id: string;
+  ordem: number;
+  titulo: string;
+  objetivo: string;
+  liberado: boolean;
+  aulas: AulaItem[];
+}
+
+export interface CursoDetalhe {
+  id: string;
+  titulo: string;
+  descricao: string;
+  status: StatusCurso;
+  origem: 'plataforma' | 'usuario';
+  visibilidade: 'privado' | 'publico';
+  genero: string;
+  totalAulas: number;
+  aulasGeradas: number;
+  minutosEstimados: number;
+  ehDono: boolean;
+  publicoAlvo: string | null;
+  objetivos: string[];
+  preRequisitos: string[];
+  inscricao: { percentual: number; ultimaAulaId: string | null; concluidaEm: string | null } | null;
+  modulos: ModuloItem[];
+  acoes: Acao[];
+}
+
+export type ResultadoCriacao =
+  | { resultado: 'criado'; cursoId: string }
+  | { resultado: 'similares'; cursos: { id: string; titulo: string; descricao: string }[] };
+
+// ── Blocos de aula (docs/GERACAO.md §6) ─────────────────────────────
+
+export type Bloco =
+  | { tipo: 'texto'; markdown: string }
+  | { tipo: 'passo_a_passo'; titulo: string | null; passos: { titulo: string; descricao: string; dica: string | null }[] }
+  | { tipo: 'lista_materiais'; titulo: string; itens: { nome: string; quantidade: string | null; observacao: string | null }[] }
+  | { tipo: 'codigo'; linguagem: string; codigo: string; explicacao: string }
+  | { tipo: 'formula'; latex: string; leitura: string; explicacao: string }
+  | { tipo: 'exemplo_resolvido'; enunciado: string; passos: string[]; resposta: string }
+  | {
+      tipo: 'exercicio';
+      enunciado: string;
+      modalidade: 'aberto' | 'multipla_escolha' | 'pratico';
+      alternativas: string[] | null;
+      resposta: string;
+      explicacao: string;
+    }
+  | { tipo: 'tabela'; titulo: string | null; colunas: string[]; linhas: string[][] }
+  | { tipo: 'atalhos'; itens: { acao: string; windows: string | null; mac: string | null }[] }
+  | { tipo: 'vocabulario'; itens: { termo: string; traducao: string; exemplo: string | null }[] }
+  | { tipo: 'dialogo'; falas: { personagem: string; texto: string; traducao: string | null }[] }
+  | { tipo: 'dica'; texto: string }
+  | { tipo: 'alerta'; nivel: 'atencao' | 'seguranca'; texto: string }
+  | { tipo: 'diagrama'; mermaid: string; legenda: string }
+  | { tipo: 'imagem'; prompt: string; estilo: string; alt: string; legenda: string; url?: string | null }
+  | { tipo: 'resumo'; pontos: string[] }
+  | { tipo: 'checklist'; itens: string[] };
+
+export interface Aula {
+  id: string;
+  titulo: string;
+  status: 'pronta' | 'gerando' | 'indisponivel';
+  conteudo: { blocos: Bloco[] } | null;
+  minutosEstimados: number;
+  concluida: boolean;
+  cursoId: string;
+  cursoTitulo: string;
+  moduloOrdem: number;
+  moduloTitulo: string;
+  anterior: { id: string; titulo: string } | null;
+  proxima: { id: string; titulo: string } | null;
+  percentual: number;
+}
+
+export interface ResultadoConclusao {
+  percentual: number;
+  cursoConcluido: boolean;
+  proximaAulaId: string | null;
+}

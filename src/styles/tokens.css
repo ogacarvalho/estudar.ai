@@ -1,0 +1,93 @@
+/*
+ * Tokens de design — ÚNICA fonte de cores, tipografia, espaçamento, raios, sombras e movimento.
+ * Nenhum componente deve usar valores "soltos". Referência: docs/FRONTEND.md §4.
+ */
+
+:root {
+  /* Marca */
+  --cor-acao: #10b981;            /* verde esmeralda: botões de ação e detalhes */
+  --cor-acao-hover: #059669;
+  --cor-acao-texto: #ffffff;
+  --cor-perigo: #ef4444;
+
+  /* Tipografia */
+  --fonte-base: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --fonte-leitura: "Literata", "Iowan Old Style", Georgia, serif;
+  --texto-xs: 0.75rem;
+  --texto-sm: 0.875rem;
+  --texto-md: 1rem;
+  --texto-lg: 1.25rem;
+  --texto-xl: 1.75rem;
+  --texto-2xl: 2.5rem;
+  --texto-leitura: 1.375rem;
+  --altura-linha: 1.5;
+  --altura-linha-leitura: 1.75;
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-forte: 600;
+
+  /* Espaçamento (escala de 4px) */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-12: 48px;
+  --esp-16: 64px;
+
+  /* Raios */
+  --raio-sm: 8px;
+  --raio-md: 14px;
+  --raio-lg: 22px;
+  --raio-total: 999px;
+
+  /* Movimento */
+  --duracao-rapida: 150ms;
+  --duracao-padrao: 250ms;
+  --duracao-lenta: 400ms;
+  --curva-padrao: cubic-bezier(0.2, 0, 0, 1);
+  --curva-saida: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Layout */
+  --largura-conteudo: 960px;
+  --largura-leitura: 68ch;
+  --largura-aba: 320px;
+  --alca-aba: 44px;
+}
+
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --cor-fundo: #18181b;           /* cinza escuro */
+  --cor-superficie: #232327;
+  --cor-superficie-elevada: #2c2c31;
+  --cor-borda: #34343a;
+  --cor-texto: #f4f4f5;
+  --cor-texto-suave: #a1a1aa;
+  --cor-acao-suave: rgb(16 185 129 / 0.14);
+  --sombra-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --sombra-md: 0 8px 24px rgb(0 0 0 / 0.45);
+  --sombra-lg: 0 24px 64px rgb(0 0 0 / 0.55);
+}
+
+[data-tema="claro"] {
+  color-scheme: light;
+  --cor-fundo: #f7f9fa;           /* branco gelo */
+  --cor-superficie: #ffffff;
+  --cor-superficie-elevada: #ffffff;
+  --cor-borda: #e4e7eb;
+  --cor-texto: #18181b;
+  --cor-texto-suave: #6b7280;
+  --cor-acao-suave: rgb(16 185 129 / 0.10);
+  --sombra-sm: 0 1px 2px rgb(16 24 40 / 0.06);
+  --sombra-md: 0 8px 24px rgb(16 24 40 / 0.08);
+  --sombra-lg: 0 24px 64px rgb(16 24 40 / 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duracao-rapida: 0ms;
+    --duracao-padrao: 0ms;
+    --duracao-lenta: 0ms;
+  }
+}

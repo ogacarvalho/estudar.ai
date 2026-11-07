@@ -1,0 +1,47 @@
+<main class="entrar">
+  <div class="caixa surgir">
+    <div class="marca">
+      <span class="ponto"></span>
+      <h1>CourseAI</h1>
+    </div>
+    <p class="texto-suave subtitulo">
+      {{ modo() === 'entrar' ? 'Bem-vindo de volta.' : 'Crie sua conta para começar a aprender.' }}
+    </p>
+
+    <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      @if (modo() === 'cadastrar') {
+        <label class="grupo surgir">
+          <span class="rotulo">Nome</span>
+          <input class="campo" formControlName="nome" autocomplete="name" />
+        </label>
+      }
+
+      <label class="grupo">
+        <span class="rotulo">E-mail</span>
+        <input class="campo" type="email" formControlName="email" autocomplete="email" />
+      </label>
+
+      <label class="grupo">
+        <span class="rotulo">Senha</span>
+        <input
+          class="campo"
+          type="password"
+          formControlName="senha"
+          [attr.autocomplete]="modo() === 'entrar' ? 'current-password' : 'new-password'"
+        />
+      </label>
+
+      @for (erro of erros(); track erro) {
+        <p class="erro surgir">{{ erro }}</p>
+      }
+
+      <button class="botao botao-primario largura-total" type="submit" [disabled]="enviando()">
+        {{ enviando() ? 'Aguarde…' : modo() === 'entrar' ? 'Entrar' : 'Criar conta' }}
+      </button>
+    </form>
+
+    <button class="botao botao-texto alternar" type="button" (click)="alternarModo()">
+      {{ modo() === 'entrar' ? 'Não tem conta? Cadastre-se' : 'Já tem conta? Entrar' }}
+    </button>
+  </div>
+</main>

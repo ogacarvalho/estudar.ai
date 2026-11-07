@@ -1,0 +1,77 @@
+.conteudo {
+  min-height: 100vh;
+  padding-right: var(--alca-aba);
+}
+
+.veu {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.25);
+  backdrop-filter: blur(2px);
+  animation: surgir var(--duracao-padrao) var(--curva-padrao) both;
+  z-index: 10;
+}
+
+/* Aba lateral: só a alça fica visível quando fechada. */
+.aba {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: calc(var(--largura-aba) + var(--alca-aba));
+  transform: translateX(var(--largura-aba));
+  transition: transform var(--duracao-lenta) var(--curva-padrao);
+  z-index: 20;
+}
+
+.aba.aberta { transform: none; }
+
+.alca {
+  align-self: center;
+  width: var(--alca-aba);
+  height: 120px;
+  border: 1px solid var(--cor-borda);
+  border-right: none;
+  border-radius: var(--raio-md) 0 0 var(--raio-md);
+  background: var(--cor-superficie);
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: var(--texto-sm);
+  cursor: pointer;
+  transition: color var(--duracao-rapida) var(--curva-padrao);
+}
+
+.alca:hover { color: var(--cor-texto); }
+.alca span { display: inline-block; transform: rotate(-90deg); white-space: nowrap; }
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  width: var(--largura-aba);
+  padding: var(--esp-8) var(--esp-6);
+  border-left: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-lg);
+}
+
+.painel header { display: grid; gap: var(--esp-1); }
+.painel h2 { font-size: var(--texto-lg); }
+
+.lista { flex: 1; padding: var(--esp-6) 0; overflow-y: auto; display: grid; align-content: start; gap: var(--esp-1); }
+
+.item {
+  display: grid;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  margin: 0 calc(-1 * var(--esp-3));
+  border-radius: var(--raio-sm);
+  text-decoration: none;
+  transition: background-color var(--duracao-rapida) var(--curva-padrao);
+}
+
+.item:hover { background: var(--cor-fundo); }
+.item .titulo { font-size: var(--texto-sm); line-height: 1.35; }
+.vazio { font-size: var(--texto-sm); }
+
+.painel footer { display: flex; justify-content: space-between; gap: var(--esp-2); }

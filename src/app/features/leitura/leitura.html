@@ -1,0 +1,33 @@
+<div class="leitura">
+  <nav class="controles" [class.oculto]="!controlesVisiveis()">
+    <button class="botao botao-texto" type="button" (click)="sair()">✕ Sair</button>
+    <div class="direita">
+      @if (voz.disponivel && estado.aula()?.status === 'pronta') {
+        <button class="botao botao-texto" type="button" (click)="alternarVelocidade()">{{ velocidade() }}×</button>
+        <button class="botao botao-secundario" type="button" (click)="ouvir()">{{ voz.falando() ? 'Pausar' : 'Ouvir' }}</button>
+      }
+    </div>
+  </nav>
+
+  <article class="texto">
+    @if (estado.aula(); as aula) {
+      <p class="modulo">Módulo {{ aula.moduloOrdem }} · {{ aula.moduloTitulo }}</p>
+      <h1>{{ aula.titulo }}</h1>
+
+      @if (aula.status === 'pronta') {
+        <app-blocos class="surgir" [blocos]="aula.conteudo!.blocos" [leitura]="true" />
+
+        @if (aula.proxima; as proxima) {
+          <a class="proxima" [routerLink]="['/curso', aula.cursoId, 'aula', proxima.id, 'leitura']">
+            <span class="texto-suave">Próxima aula</span>
+            <strong>{{ proxima.titulo }} →</strong>
+          </a>
+        }
+      } @else {
+        <p class="texto-suave">Escrevendo esta aula…</p>
+      }
+    } @else if (estado.erro(); as mensagem) {
+      <p class="erro">{{ mensagem }}</p>
+    }
+  </article>
+</div>
