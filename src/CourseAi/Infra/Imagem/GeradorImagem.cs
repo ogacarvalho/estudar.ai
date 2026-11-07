@@ -19,6 +19,9 @@ public sealed class OpcoesImagem
     public string Modelo { get; set; } = "gpt-image-1-mini";
     public string Qualidade { get; set; } = "low";
 
+    /// <summary>Compressão do WebP (0–100). Sem ela, a OpenAI devolve ~1,7 MB por imagem.</summary>
+    public int Compressao { get; set; } = 70;
+
     /// <summary>Custo aproximado por imagem (US$) para o controle de orçamento. Confira a tabela oficial do provedor.</summary>
     public decimal CustoPorImagem { get; set; } = 0.01m;
 }
@@ -47,6 +50,7 @@ public sealed class GeradorImagemOpenAi(HttpClient http, OpcoesImagem opcoes, st
                 quality = opcoes.Qualidade,
                 size = paisagem ? "1536x1024" : "1024x1024",
                 output_format = "webp",
+                output_compression = opcoes.Compressao,
                 n = 1,
             }),
         };
