@@ -11,7 +11,7 @@ namespace CourseAi.Features.Cursos;
 public sealed record CursoResumo(
     Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
     int TotalAulas, int AulasGeradas, int MinutosEstimados, int? Percentual, bool Inscrito, bool Concluido, string? CapaUrl,
-    Guid? UltimaAulaId, IReadOnlyList<string> Acoes);
+    Guid? UltimaAulaId, IReadOnlyList<string> Acoes, bool EhDono);
 
 public sealed record AulaItem(Guid Id, int Ordem, string Titulo, string Status, int MinutosEstimados, bool Concluida);
 public sealed record ModuloItem(Guid Id, int Ordem, string Titulo, string Objetivo, bool Liberado, IReadOnlyList<AulaItem> Aulas);
@@ -20,7 +20,7 @@ public sealed record InscricaoInfo(int Percentual, Guid? UltimaAulaId, DateTime?
 
 public sealed record CursoDetalhe(
     Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
-    int TotalAulas, int AulasGeradas, int MinutosEstimados, bool EhDono, string? CapaUrl,
+    int TotalAulas, int AulasGeradas, int MinutosEstimados, bool EhDono, string? CapaUrl, bool CapaPendente,
     string? PublicoAlvo, IReadOnlyList<string> Objetivos, IReadOnlyList<string> PreRequisitos,
     InscricaoInfo? Inscricao, IReadOnlyList<ModuloItem> Modulos, IReadOnlyList<string> Acoes);
 
@@ -265,7 +265,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 
     private sealed record LinhaCurso(
         Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
-        int TotalAulas, int AulasGeradas, int MinutosEstimados, string? RoteiroJson, string? CapaUrl);
+        int TotalAulas, int AulasGeradas, int MinutosEstimados, string? RoteiroJson, string? CapaUrl, bool CapaPendente);
 
     private sealed record LinhaAula(
         Guid ModuloId, int ModuloOrdem, string ModuloTitulo, string ModuloObjetivo,
@@ -277,7 +277,8 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
         var curso = await conexao.QuerySingleAsync<LinhaCurso>("""
             SELECT c.id, c.titulo, c.descricao, c.status, c.origem, c.visibilidade, g.nome AS genero,
                    c.total_aulas, c.aulas_geradas, c.minutos_estimados, c.roteiro_json::text AS roteiro_json,
-                   CASE WHEN ca.status = 'pronto' THEN '/api/arquivos/' || ca.id END AS capa_url
+                   CASE WHEN ca.status = 'pronto' THEN '/api/arquivos/' || ca.id END AS capa_url,
+                   coalesce(ca.status IN ('pendente', 'processando'), false) AS capa_pendente
             FROM courseai.curso c
             JOIN courseai.genero g ON g.id = c.genero_id
             LEFT JOIN courseai.arquivo ca ON ca.id = c.capa_arquivo_id
@@ -321,7 +322,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 
         return new CursoDetalhe(
             curso.Id, curso.Titulo, curso.Descricao, curso.Status, curso.Origem, curso.Visibilidade, curso.Genero,
-            curso.TotalAulas, curso.AulasGeradas, curso.MinutosEstimados, contexto.EhDono, curso.CapaUrl,
+            curso.TotalAulas, curso.AulasGeradas, curso.MinutosEstimados, contexto.EhDono, curso.CapaUrl, curso.CapaPendente,
             publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto));
     }
 
@@ -367,7 +368,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
         return new CursoResumo(
             l.Id, l.Titulo, l.Descricao, l.Status, l.Origem, l.Visibilidade, l.Genero,
             l.TotalAulas, l.AulasGeradas, l.MinutosEstimados, l.Percentual, l.Inscrito, l.Concluido, l.CapaUrl,
-            l.UltimaAulaId, PermissoesCurso.Calcular(contexto));
+            l.UltimaAulaId, PermissoesCurso.Calcular(contexto), contexto.EhDono);
     }
 
     public async Task<IReadOnlyList<CursoResumo>> ListarInscritos(Guid usuarioId, bool ehAdmin, CancellationToken ct)

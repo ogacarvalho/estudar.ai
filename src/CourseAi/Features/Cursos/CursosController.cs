@@ -61,6 +61,17 @@ public sealed class CursosController(
         }
     }
 
+    /// <summary>Quantos cursos o usuário ainda pode gerar no mês (admin: sem limite).</summary>
+    [HttpGet("limite")]
+    [Authorize(Policy = Politicas.PodeGerar)]
+    public async Task<IActionResult> Limite(CancellationToken ct)
+    {
+        if (User.EhAdmin()) return Ok(new { ilimitado = true, usados = 0, limite = 0, restantes = 0 });
+        var usados = await cursos.CursosCriadosNoMes(User.IdUsuario(), ct);
+        var limite = opcoes.Value.CursosPorMes;
+        return Ok(new { ilimitado = false, usados, limite, restantes = Math.Max(0, limite - usados) });
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Obter(Guid id, CancellationToken ct)
     {
