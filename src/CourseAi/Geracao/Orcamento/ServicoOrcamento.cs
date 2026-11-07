@@ -46,6 +46,20 @@ public sealed class ServicoOrcamento(NpgsqlDataSource dataSource, IOptions<Opcoe
         await transacao.CommitAsync(ct);
     }
 
+    /// <summary>Registra um custo cobrado por unidade (ex.: imagem), sem tokens.</summary>
+    public async Task RegistrarCustoFixo(Guid cursoId, string etapa, string modelo, decimal custo, CancellationToken ct = default)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        await using var transacao = await conexao.BeginTransactionAsync(ct);
+        await conexao.ExecuteAsync("""
+            INSERT INTO courseai.uso_ia (id, curso_id, etapa, modelo, custo_usd) VALUES (@Id, @CursoId, @Etapa, @Modelo, @Custo)
+            """, new { Id = Guid.CreateVersion7(), CursoId = cursoId, Etapa = etapa, Modelo = modelo, Custo = custo }, transacao);
+        await conexao.ExecuteAsync(
+            "UPDATE courseai.curso SET custo_usd = custo_usd + @Custo, atualizado_em = now() WHERE id = @CursoId",
+            new { Custo = custo, CursoId = cursoId }, transacao);
+        await transacao.CommitAsync(ct);
+    }
+
     /// <summary>A etapa só roda se o custo previsto couber no saldo do curso.</summary>
     public async Task<bool> Cabe(Guid cursoId, string etapa, CancellationToken ct = default)
     {

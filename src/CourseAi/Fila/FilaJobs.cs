@@ -8,6 +8,11 @@ public static class TiposJob
     public const string GerarRoteiro = "gerar_roteiro";
     public const string GerarAula = "gerar_aula";
     public const string CompletarCurso = "completar_curso";
+    public const string GerarImagem = "gerar_imagem";
+    public const string GerarAudioAula = "gerar_audio_aula";
+    public const string GerarPdf = "gerar_pdf";
+    public const string GerarAudiolivro = "gerar_audiolivro";
+    public const string GerarCertificado = "gerar_certificado";
 }
 
 public static class Prioridades
@@ -46,4 +51,6 @@ public static class FilaJobs
     public static string ChaveRoteiro(Guid cursoId, int versao) => $"{TiposJob.GerarRoteiro}:{cursoId}:{versao}";
     public static string ChaveAula(Guid aulaId, int versao) => $"{TiposJob.GerarAula}:{aulaId}:{versao}";
     public static string ChaveCompletar(Guid cursoId, int versaoRoteiro) => $"{TiposJob.CompletarCurso}:{cursoId}:{versaoRoteiro}";
+    public static string ChaveAudioAula(Guid aulaId, int versao) => $"{TiposJob.GerarAudioAula}:{aulaId}:{versao}";
+    public static string ChaveArquivo(string tipo, Guid arquivoId) => $"{tipo}:{arquivoId}";
 }

@@ -7,7 +7,12 @@ using CourseAi.Geracao.Generos;
 using CourseAi.Geracao.Ia;
 using CourseAi.Geracao.Orcamento;
 using CourseAi.Geracao.Triagem;
+using CourseAi.Geracao.Audio;
+using CourseAi.Infra.Armazenamento;
 using CourseAi.Infra.Banco;
+using CourseAi.Infra.Imagem;
+using CourseAi.Infra.Pdf;
+using CourseAi.Infra.Tts;
 using Dapper;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
@@ -95,11 +100,57 @@ builder.Services.AddSingleton<ServicoOrcamento>();
 builder.Services.AddSingleton<ServicoTriagem>();
 builder.Services.AddSingleton<RepositorioCursos>();
 
+// ── Arquivos, áudio, imagens e PDF ────────────────────────────────
+builder.Services.Configure<OpcoesArmazenamento>(builder.Configuration.GetSection(OpcoesArmazenamento.Secao));
+builder.Services.AddSingleton<IArmazenamento, ArmazenamentoLocal>();
+builder.Services.AddSingleton<RepositorioArquivos>();
+
+builder.Services.Configure<OpcoesTts>(builder.Configuration.GetSection(OpcoesTts.Secao));
+builder.Services.AddHttpClient<ClienteKokoro>(http => http.Timeout = TimeSpan.FromMinutes(5));
+builder.Services.AddSingleton<Ffmpeg>();
+builder.Services.AddSingleton<ServicoAudio>();
+
+builder.Services.Configure<OpcoesImagem>(builder.Configuration.GetSection(OpcoesImagem.Secao));
+builder.Services.AddHttpClient(nameof(GeradorImagemOpenAi), http => http.Timeout = TimeSpan.FromMinutes(3));
+builder.Services.AddSingleton<IGeradorImagem>(sp =>
+{
+    var opcoes = sp.GetRequiredService<IOptions<OpcoesImagem>>().Value;
+    var logger = sp.GetRequiredService<ILogger<Program>>();
+    var chave = opcoes.ChaveApi ?? builder.Configuration["OPENAI_API_KEY"];
+    var usarOpenAi = opcoes.Provedor switch
+    {
+        "openai" => true,
+        "simulado" => false,
+        _ => !string.IsNullOrWhiteSpace(chave),
+    };
+
+    if (!usarOpenAi)
+    {
+        logger.LogWarning("Imagens em modo SIMULADO: sem chave da OpenAI, as imagens serão ilustrações de exemplo.");
+        return new GeradorImagemSimulado();
+    }
+    if (string.IsNullOrWhiteSpace(chave))
+        throw new InvalidOperationException("Imagem:Provedor = openai, mas nenhuma chave foi configurada (Imagem:ChaveApi ou OPENAI_API_KEY).");
+
+    logger.LogInformation("Imagens: OpenAI ({Modelo}, qualidade {Qualidade})", opcoes.Modelo, opcoes.Qualidade);
+    var http = sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GeradorImagemOpenAi));
+    return new GeradorImagemOpenAi(http, opcoes, chave);
+});
+
+builder.Services.Configure<OpcoesAplicacao>(builder.Configuration.GetSection(OpcoesAplicacao.Secao));
+builder.Services.AddSingleton<GeradorPdfCurso>();
+builder.Services.AddSingleton<GeradorPdfCertificado>();
+
 // ── Fila ──────────────────────────────────────────────────────────
 builder.Services.Configure<OpcoesFila>(builder.Configuration.GetSection(OpcoesFila.Secao));
 builder.Services.AddSingleton<IHandlerJob, GerarRoteiroHandler>();
 builder.Services.AddSingleton<IHandlerJob, GerarAulaHandler>();
 builder.Services.AddSingleton<IHandlerJob, CompletarCursoHandler>();
+builder.Services.AddSingleton<IHandlerJob, GerarImagemHandler>();
+builder.Services.AddSingleton<IHandlerJob, GerarAudioAulaHandler>();
+builder.Services.AddSingleton<IHandlerJob, GerarPdfHandler>();
+builder.Services.AddSingleton<IHandlerJob, GerarAudiolivroHandler>();
+builder.Services.AddSingleton<IHandlerJob, GerarCertificadoHandler>();
 builder.Services.AddHostedService<WorkerFila>();
 
 // ── API ───────────────────────────────────────────────────────────

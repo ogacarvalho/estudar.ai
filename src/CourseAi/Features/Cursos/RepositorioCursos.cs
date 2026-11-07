@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CourseAi.Fila;
 using CourseAi.Geracao.Generos;
+using CourseAi.Infra.Armazenamento;
 using Dapper;
 using Npgsql;
 
@@ -8,7 +9,7 @@ namespace CourseAi.Features.Cursos;
 
 public sealed record CursoResumo(
     Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
-    int TotalAulas, int AulasGeradas, int MinutosEstimados, int? Percentual, bool Inscrito, bool Concluido);
+    int TotalAulas, int AulasGeradas, int MinutosEstimados, int? Percentual, bool Inscrito, bool Concluido, string? CapaUrl);
 
 public sealed record AulaItem(Guid Id, int Ordem, string Titulo, string Status, int MinutosEstimados, bool Concluida);
 public sealed record ModuloItem(Guid Id, int Ordem, string Titulo, string Objetivo, bool Liberado, IReadOnlyList<AulaItem> Aulas);
@@ -17,7 +18,7 @@ public sealed record InscricaoInfo(int Percentual, Guid? UltimaAulaId, DateTime?
 
 public sealed record CursoDetalhe(
     Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
-    int TotalAulas, int AulasGeradas, int MinutosEstimados, bool EhDono,
+    int TotalAulas, int AulasGeradas, int MinutosEstimados, bool EhDono, string? CapaUrl,
     string? PublicoAlvo, IReadOnlyList<string> Objetivos, IReadOnlyList<string> PreRequisitos,
     InscricaoInfo? Inscricao, IReadOnlyList<ModuloItem> Modulos, IReadOnlyList<string> Acoes);
 
@@ -140,6 +141,110 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
             new { CursoId = cursoId });
     }
 
+    /// <summary>
+    /// Re-gerar roteiro (admin): nova versão da estrutura. O progresso do admin é zerado, os derivados antigos
+    /// deixam de valer e o orçamento é renovado (re-gerações não contam no orçamento do dono).
+    /// </summary>
+    public async Task RegerarRoteiro(Guid cursoId, decimal orcamentoNovo, CancellationToken ct)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        await using var transacao = await conexao.BeginTransactionAsync(ct);
+
+        var versao = await conexao.ExecuteScalarAsync<int>("""
+            UPDATE courseai.curso SET status = 'gerando_roteiro', versao_roteiro = versao_roteiro + 1,
+                   orcamento_usd = custo_usd + @Orcamento, total_aulas = 0, aulas_geradas = 0, atualizado_em = now()
+            WHERE id = @CursoId RETURNING versao_roteiro
+            """, new { CursoId = cursoId, Orcamento = orcamentoNovo }, transacao);
+
+        await conexao.ExecuteAsync("""
+            UPDATE courseai.inscricao SET percentual = 0, ultima_aula_id = NULL, concluida_em = NULL WHERE curso_id = @CursoId
+            """, new { CursoId = cursoId }, transacao);
+        await DescartarDerivados(conexao, transacao, cursoId);
+
+        await FilaJobs.Enfileirar(conexao, TiposJob.GerarRoteiro, cursoId, FilaJobs.ChaveRoteiro(cursoId, versao),
+            Prioridades.Usuario, transacao: transacao);
+        await transacao.CommitAsync(ct);
+    }
+
+    /// <summary>Re-gerar conteúdo (admin): mantém módulos, aulas e progresso; todas as aulas são reescritas sob demanda.</summary>
+    public async Task RegerarConteudo(Guid cursoId, decimal orcamentoNovo, CancellationToken ct)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        await using var transacao = await conexao.BeginTransactionAsync(ct);
+
+        await conexao.ExecuteAsync("""
+            UPDATE courseai.aula a SET status = 'pendente', conteudo_json = NULL, audio_arquivo_id = NULL, erro = NULL,
+                   gerada_em = NULL, versao_conteudo = versao_conteudo + 1
+            FROM courseai.modulo m WHERE m.id = a.modulo_id AND m.curso_id = @CursoId
+            """, new { CursoId = cursoId }, transacao);
+        await conexao.ExecuteAsync("""
+            UPDATE courseai.curso SET status = 'pronto', aulas_geradas = 0, orcamento_usd = custo_usd + @Orcamento, atualizado_em = now()
+            WHERE id = @CursoId
+            """, new { CursoId = cursoId, Orcamento = orcamentoNovo }, transacao);
+        await DescartarDerivados(conexao, transacao, cursoId);
+
+        // A primeira aula volta a ser pré-carregada.
+        var primeira = await conexao.QuerySingleOrDefaultAsync<(Guid Id, int Versao)?>("""
+            SELECT a.id, a.versao_conteudo FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id
+            WHERE m.curso_id = @CursoId ORDER BY m.ordem, a.ordem LIMIT 1
+            """, new { CursoId = cursoId }, transacao);
+        if (primeira is { } p)
+            await FilaJobs.Enfileirar(conexao, TiposJob.GerarAula, p.Id, FilaJobs.ChaveAula(p.Id, p.Versao), Prioridades.PreCarga, transacao: transacao);
+
+        await transacao.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// PDF e audiolivro antigos não valem para o conteúdo novo: são desvinculados do curso.
+    /// O arquivo físico fica órfão no armazenamento (limpeza de órfãos ainda não implementada).
+    /// </summary>
+    private static Task DescartarDerivados(NpgsqlConnection conexao, NpgsqlTransaction transacao, Guid cursoId) =>
+        conexao.ExecuteAsync(
+            "UPDATE courseai.arquivo SET curso_id = NULL WHERE curso_id = @CursoId AND tipo IN ('pdf', 'audiolivro')",
+            new { CursoId = cursoId }, transacao);
+
+    public sealed record EstadoDerivado(string Status, string? Url);
+
+    /// <summary>Estado atual de PDF e audiolivro do curso (nenhum, pendente, processando, pronto, falhou).</summary>
+    public async Task<Dictionary<string, EstadoDerivado>> ObterDerivados(Guid cursoId, CancellationToken ct)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        var linhas = await conexao.QueryAsync<(string Tipo, Guid Id, string Status)>("""
+            SELECT DISTINCT ON (tipo) tipo, id, status FROM courseai.arquivo
+            WHERE curso_id = @CursoId AND tipo IN ('pdf', 'audiolivro')
+            ORDER BY tipo, criado_em DESC
+            """, new { CursoId = cursoId });
+
+        var estados = new Dictionary<string, EstadoDerivado>
+        {
+            ["pdf"] = new("nenhum", null),
+            ["audiolivro"] = new("nenhum", null),
+        };
+        foreach (var l in linhas)
+            estados[l.Tipo] = new(l.Status, l.Status == "pronto" ? $"/api/arquivos/{l.Id}" : null);
+        return estados;
+    }
+
+    /// <summary>Pede um derivado (pdf | audiolivro). Se já existe um pendente/pronto, não duplica; se falhou, tenta de novo.</summary>
+    public async Task SolicitarDerivado(Guid cursoId, string tipo, CancellationToken ct)
+    {
+        var jobTipo = tipo == "pdf" ? TiposJob.GerarPdf : TiposJob.GerarAudiolivro;
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        await using var transacao = await conexao.BeginTransactionAsync(ct);
+
+        await conexao.ExecuteAsync("SELECT 1 FROM courseai.curso WHERE id = @CursoId FOR UPDATE", new { CursoId = cursoId }, transacao);
+        var atual = await conexao.QuerySingleOrDefaultAsync<(Guid Id, string Status)?>("""
+            SELECT id, status FROM courseai.arquivo WHERE curso_id = @CursoId AND tipo = @Tipo ORDER BY criado_em DESC LIMIT 1
+            """, new { CursoId = cursoId, Tipo = tipo }, transacao);
+
+        var arquivoId = atual is { Status: not "falhou" } a
+            ? a.Id
+            : await RepositorioArquivos.CriarPendente(conexao, tipo, cursoId, null, transacao);
+
+        await FilaJobs.Enfileirar(conexao, jobTipo, arquivoId, FilaJobs.ChaveArquivo(jobTipo, arquivoId), Prioridades.Usuario, transacao: transacao);
+        await transacao.CommitAsync(ct);
+    }
+
     public async Task Arquivar(Guid cursoId, CancellationToken ct)
     {
         await using var conexao = await dataSource.OpenConnectionAsync(ct);
@@ -158,7 +263,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 
     private sealed record LinhaCurso(
         Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
-        int TotalAulas, int AulasGeradas, int MinutosEstimados, string? RoteiroJson);
+        int TotalAulas, int AulasGeradas, int MinutosEstimados, string? RoteiroJson, string? CapaUrl);
 
     private sealed record LinhaAula(
         Guid ModuloId, int ModuloOrdem, string ModuloTitulo, string ModuloObjetivo,
@@ -169,8 +274,11 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
         await using var conexao = await dataSource.OpenConnectionAsync(ct);
         var curso = await conexao.QuerySingleAsync<LinhaCurso>("""
             SELECT c.id, c.titulo, c.descricao, c.status, c.origem, c.visibilidade, g.nome AS genero,
-                   c.total_aulas, c.aulas_geradas, c.minutos_estimados, c.roteiro_json::text AS roteiro_json
-            FROM courseai.curso c JOIN courseai.genero g ON g.id = c.genero_id
+                   c.total_aulas, c.aulas_geradas, c.minutos_estimados, c.roteiro_json::text AS roteiro_json,
+                   CASE WHEN ca.status = 'pronto' THEN '/api/arquivos/' || ca.id END AS capa_url
+            FROM courseai.curso c
+            JOIN courseai.genero g ON g.id = c.genero_id
+            LEFT JOIN courseai.arquivo ca ON ca.id = c.capa_arquivo_id
             WHERE c.id = @CursoId
             """, new { CursoId = cursoId });
 
@@ -211,16 +319,18 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 
         return new CursoDetalhe(
             curso.Id, curso.Titulo, curso.Descricao, curso.Status, curso.Origem, curso.Visibilidade, curso.Genero,
-            curso.TotalAulas, curso.AulasGeradas, curso.MinutosEstimados, contexto.EhDono,
+            curso.TotalAulas, curso.AulasGeradas, curso.MinutosEstimados, contexto.EhDono, curso.CapaUrl,
             publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto));
     }
 
     private const string SelectResumo = """
         SELECT c.id, c.titulo, c.descricao, c.status, c.origem, c.visibilidade, g.nome AS genero,
                c.total_aulas, c.aulas_geradas, c.minutos_estimados,
-               i.percentual, (i.id IS NOT NULL) AS inscrito, (i.concluida_em IS NOT NULL) AS concluido
+               i.percentual, (i.id IS NOT NULL) AS inscrito, (i.concluida_em IS NOT NULL) AS concluido,
+               CASE WHEN ca.status = 'pronto' THEN '/api/arquivos/' || ca.id END AS capa_url
         FROM courseai.curso c
         JOIN courseai.genero g ON g.id = c.genero_id
+        LEFT JOIN courseai.arquivo ca ON ca.id = c.capa_arquivo_id
         """;
 
     public async Task<IReadOnlyList<CursoResumo>> ListarInscritos(Guid usuarioId, CancellationToken ct)

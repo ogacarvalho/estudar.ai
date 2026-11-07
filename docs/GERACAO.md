@@ -34,11 +34,15 @@ Pedido do usuário
 
 ### 2.1 Modelos (Claude)
 
-| Etapa | Modelo inicial | Por quê |
+| Etapa | Configuração atual (fase de usabilidade) | Alvo de qualidade (depois) |
 |---|---|---|
-| Triagem | `claude-haiku-5-5` | Classificação simples, volume alto |
-| Roteiro | `claude-opus-5-5` | Define a qualidade do curso inteiro; poucas chamadas |
-| Aula | `claude-haiku-5-5` | Executa um plano detalhado; 15–30 chamadas por curso |
+| Triagem | `claude-haiku-5-5`, esforço `low` | igual: classificação simples, volume alto |
+| Roteiro | `claude-haiku-5-5`, esforço `low` | `claude-opus-5-5` ou `claude-sonnet-5-5`: define a qualidade do curso inteiro |
+| Aula | `claude-haiku-5-5`, esforço `low` | Haiku ou Sonnet, conforme a avaliação da seção 9 |
+
+**Decisão (07/11/2026):** enquanto o produto é testado em usabilidade, todas as etapas usam o modelo mais barato. A qualidade será ajustada de baixo para cima depois.
+
+Referência medida com o roteiro em Opus (esforço `high`), num curso de 24 aulas: roteiro US$ 0,38 e ~3 min (18,4 mil tokens de saída); aula em Haiku US$ 0,004 e 12–17 s; triagem < US$ 0,001.
 
 - Os modelos ficam em **configuração**, não no código. Antes do lançamento, rodar a avaliação da seção 9 para confirmar se o Haiku segura a qualidade das aulas ou se vale o Sonnet (`claude-sonnet-5-5`) com cursos menores.
 - Saídas estruturadas (`output_config.format` com JSON Schema) em todas as etapas: nada de "retorne apenas JSON" no prompt nem de normalização manual.

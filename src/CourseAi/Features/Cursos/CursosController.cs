@@ -93,6 +93,32 @@ public sealed class CursosController(
     public Task<IActionResult> Arquivar(Guid id, CancellationToken ct) =>
         Executar(id, Acoes.Arquivar, (_, _) => cursos.Arquivar(id, ct), ct);
 
+    [HttpPost("{id:guid}/regerar-roteiro")]
+    public Task<IActionResult> RegerarRoteiro(Guid id, CancellationToken ct) =>
+        Executar(id, Acoes.RegerarRoteiro, (_, _) => cursos.RegerarRoteiro(id, opcoes.Value.OrcamentoPorCurso, ct), ct);
+
+    [HttpPost("{id:guid}/regerar-conteudo")]
+    public Task<IActionResult> RegerarConteudo(Guid id, CancellationToken ct) =>
+        Executar(id, Acoes.RegerarConteudo, (_, _) => cursos.RegerarConteudo(id, opcoes.Value.OrcamentoPorCurso, ct), ct);
+
+    /// <summary>Estado do PDF e do audiolivro (dono ou admin, curso completo).</summary>
+    [HttpGet("{id:guid}/derivados")]
+    public async Task<IActionResult> Derivados(Guid id, CancellationToken ct)
+    {
+        var dados = await cursos.ObterContexto(id, User.IdUsuario(), User.EhAdmin(), ct);
+        if (dados is not { } d || !PermissoesCurso.PodeVer(d.Contexto)) return NotFound();
+        if (!PermissoesCurso.Calcular(d.Contexto).Contains(Acoes.BaixarPdf))
+            return Problema(StatusCodes.Status403Forbidden, "PDF e áudio ficam disponíveis para o dono quando o curso estiver completo.");
+        return Ok(await cursos.ObterDerivados(id, ct));
+    }
+
+    /// <summary>Pede a geração do PDF ou do audiolivro (em fila).</summary>
+    [HttpPost("{id:guid}/derivados/{tipo}")]
+    public Task<IActionResult> SolicitarDerivado(Guid id, string tipo, CancellationToken ct) =>
+        tipo is "pdf" or "audiolivro"
+            ? Executar(id, tipo == "pdf" ? Acoes.BaixarPdf : Acoes.BaixarAudiolivro, (_, _) => cursos.SolicitarDerivado(id, tipo, ct), ct)
+            : Task.FromResult<IActionResult>(NotFound());
+
     /// <summary>Executa uma ação só se ela estiver na lista de ações permitidas para (usuário, curso).</summary>
     private async Task<IActionResult> Executar(Guid id, string acao, Func<int, Guid, Task> operacao, CancellationToken ct)
     {

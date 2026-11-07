@@ -16,10 +16,10 @@ O frontend (Angular) fica num repositório separado: `../frontend`.
 
 ## Rodando localmente
 
-Pré-requisitos: .NET 10 SDK e Docker.
+Pré-requisitos: .NET 10 SDK, Docker e ffmpeg. Opcional: o serviço Kokoro em `../../TTS` (áudio das aulas).
 
 ```bash
-./scripts/dev.sh      # sobe o banco (Docker) e a API em http://localhost:5080 com recarga automática
+./scripts/dev.sh      # sobe o banco (Docker), o Kokoro (se existir) e a API em http://localhost:5080
 dotnet test           # testes
 ```
 
@@ -44,12 +44,26 @@ Para usar o Claude de verdade:
    Alternativa: variável de ambiente `ANTHROPIC_API_KEY`.
 3. Reinicie a API. O log passa a mostrar `IA: Claude (triagem …, roteiro …, aula …)`.
 
-Modelos, preços e limites ficam na seção `Ia` do `appsettings.json`. Cada chamada registra tokens e custo em `uso_ia`:
+Modelos, esforço, preços e limites ficam na seção `Ia` do `appsettings.json`. **Hoje todas as etapas usam o modelo mais barato (Haiku, esforço `low`)** para testar a usabilidade gastando pouco; a qualidade será ajustada depois, etapa por etapa (o roteiro é o primeiro candidato a subir para Sonnet/Opus). Cada chamada registra tokens e custo em `uso_ia`:
 
 ```bash
 docker exec courseai-v2-banco psql -U courseai -d courseai \
   -c "SELECT etapa, modelo, count(*), sum(custo_usd) FROM courseai.uso_ia GROUP BY 1, 2"
 ```
+
+### Imagens: simulado × OpenAI
+
+Sem chave da OpenAI, as imagens (capa e aulas) são **ilustrações simuladas** em SVG, sem custo. Para imagens reais:
+
+```bash
+dotnet user-secrets set "Imagem:ChaveApi" "sk-..." --project src/CourseAi
+```
+
+O modelo e a qualidade ficam na seção `Imagem` (padrão: `gpt-image-1-mini`, qualidade `low`, o mais barato). Ajuste `CustoPorImagem` conforme a tabela oficial de preços da OpenAI.
+
+### Áudio: Kokoro
+
+O áudio das aulas é gerado pelo Kokoro local (seção `Tts`) e convertido para Opus com o ffmpeg. Se o Kokoro estiver desligado, o frontend usa a voz do navegador automaticamente.
 
 ### Primeiro administrador
 
@@ -68,22 +82,27 @@ Depois disso, o admin ativa assinantes pela API: `PUT /api/admin/usuarios/{id}/p
 - Contas: cadastro, login, logout, perfil, bloqueio após 5 tentativas (ASP.NET Core Identity + cookie).
 - Políticas `PodeGerar` (assinante/admin) e `Admin`.
 - Admin: listar usuários e ativar plano.
-- **Geração:** triagem (moderação, gênero, palavras-chave, similaridade em 2 estágios) → roteiro (Opus) → aulas sob demanda em blocos (Haiku), com saída estruturada, cache de prompt e teto de US$ 1 por curso.
+- **Geração:** triagem (moderação, gênero, palavras-chave, similaridade em 2 estágios) → roteiro → aulas sob demanda em blocos, com saída estruturada, cache de prompt e teto de US$ 1 por curso.
+- **Imagens:** capa (com o roteiro) e imagens de aula (com a aula), em fila; a aula aparece na hora e as imagens entram quando ficam prontas.
+- **Áudio:** narração da aula derivada dos blocos, Kokoro → Opus (~32 kbps), gerada no primeiro play e reaproveitada.
+- **PDF e audiolivro** do curso completo (dono/admin), em fila; o audiolivro junta os áudios das aulas.
+- **Certificado:** emissão após 100% (pede o nome completo na primeira vez), PDF com código de verificação e página pública de verificação.
+- **Re-gerar** roteiro ou conteúdo (admin, só sem outros inscritos), renovando o orçamento e descartando PDF/audiolivro antigos.
 - **Fila:** worker com `SKIP LOCKED`, retry com backoff, recuperação de jobs travados, prioridades (aula aberta > pré-carga > lote).
 - **Cursos:** criar (limite de 5/mês), detalhe com ações permitidas, inscrever/desinscrever, publicar (= completar), despublicar, arquivar, completar (admin).
 - **Aulas:** abrir (gera sob demanda + pré-carrega a próxima), concluir, progresso e desbloqueio sequencial de módulos.
 - **Biblioteca:** meus cursos e comunidade (públicos e completos), com busca.
 
-Ainda não implementado (próximas fases): imagens de IA, áudio com Kokoro, PDF, audiolivro, certificado, re-gerar roteiro/conteúdo.
+Ainda não implementado: cobrança automática, login social/2FA, armazenamento em nuvem (R2), limpeza de arquivos órfãos, streaming da aula enquanto é escrita.
 
 ## Estrutura
 
 ```
 src/CourseAi/
-  Features/       Contas, Admin, Cursos, Aulas, Biblioteca, Saude
-  Geracao/        Ia (Claude + simulado), Triagem, Roteiro, Aula, Blocos, Generos, Orcamento
-  Fila/           FilaJobs, WorkerFila, Handlers/ (roteiro, aula, completar)
-  Infra/Banco/    executor de migrações
+  Features/       Contas, Admin, Cursos, Aulas, Biblioteca, Certificados, Arquivos, Saude
+  Geracao/        Ia (Claude + simulado), Triagem, Roteiro, Aula, Blocos (catálogo + narração), Audio, Generos, Orcamento
+  Fila/           FilaJobs, WorkerFila, Handlers/ (roteiro, aula, completar, imagem, áudio, PDF, audiolivro, certificado)
+  Infra/          Banco (migrações), Armazenamento (local), Imagem (OpenAI + simulado), Tts (Kokoro + ffmpeg), Pdf (QuestPDF)
 tests/CourseAi.Testes/
 db/migracoes/
 generos/

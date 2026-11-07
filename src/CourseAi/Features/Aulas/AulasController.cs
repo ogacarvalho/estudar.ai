@@ -13,7 +13,7 @@ public sealed record AulaVizinha(Guid Id, string Titulo);
 public sealed record AulaResponse(
     Guid Id, string Titulo, string Status, JsonElement? Conteudo, int MinutosEstimados, bool Concluida,
     Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo,
-    AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual);
+    AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual, string? AudioUrl, bool ImagensPendentes);
 
 [ApiController]
 [Route("api/aulas")]
@@ -21,7 +21,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
 {
     private sealed record LinhaAula(
         Guid Id, string Titulo, string Status, string? Conteudo, int MinutosEstimados, int VersaoConteudo,
-        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo);
+        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId);
 
     private sealed record LinhaOrdem(Guid Id, string Titulo, Guid ModuloId, string Status, int VersaoConteudo, bool Concluida);
 
@@ -56,14 +56,70 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
         var status = aula.Status == "pronta" ? "pronta" : gestor ? "gerando" : "indisponivel";
         var anterior = indice > 0 ? ordem[indice - 1] : null;
 
+        var (conteudo, imagensPendentes) = aula.Conteudo is null ? (null, false) : await ResolverImagens(conexao, aula.Conteudo);
+        var audioUrl = aula.AudioArquivoId is { } audioId
+                       && await conexao.ExecuteScalarAsync<string>("SELECT status FROM courseai.arquivo WHERE id = @audioId", new { audioId }) == "pronto"
+            ? $"/api/arquivos/{audioId}" : null;
+
         return Ok(new AulaResponse(
-            aula.Id, aula.Titulo, status,
-            aula.Conteudo is null ? null : JsonDocument.Parse(aula.Conteudo).RootElement.Clone(),
+            aula.Id, aula.Titulo, status, conteudo,
             aula.MinutosEstimados, ordem[indice].Concluida,
             aula.CursoId, aula.CursoTitulo, aula.ModuloOrdem, aula.ModuloTitulo,
             anterior is null ? null : new AulaVizinha(anterior.Id, anterior.Titulo),
             proxima is null ? null : new AulaVizinha(proxima.Id, proxima.Titulo),
-            percentual));
+            percentual, audioUrl, imagensPendentes));
+    }
+
+    /// <summary>
+    /// Áudio da aula (Kokoro). Se ainda não existe, enfileira a geração e devolve "gerando".
+    /// Se a última tentativa falhou (ex.: Kokoro desligado), devolve "falhou"; <c>?tentarDeNovo=true</c> reenfileira.
+    /// </summary>
+    [HttpGet("{id:guid}/audio")]
+    public async Task<IActionResult> Audio(Guid id, [FromQuery] bool tentarDeNovo, CancellationToken ct)
+    {
+        var acesso = await VerificarAcesso(id, ct);
+        if (acesso.Erro is not null) return acesso.Erro;
+        var aula = acesso.Aula!;
+        if (aula.Status != "pronta") return Problema(StatusCodes.Status409Conflict, "A aula ainda não está pronta.");
+
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        if (aula.AudioArquivoId is { } audioId
+            && await conexao.ExecuteScalarAsync<string>("SELECT status FROM courseai.arquivo WHERE id = @audioId", new { audioId }) == "pronto")
+            return Ok(new { status = "pronto", url = $"/api/arquivos/{audioId}" });
+
+        var chave = FilaJobs.ChaveAudioAula(id, aula.VersaoConteudo);
+        var job = await conexao.QuerySingleOrDefaultAsync<(string Status, string? Erro)?>(
+            "SELECT status, erro FROM courseai.job WHERE chave_idempotencia = @chave", new { chave });
+        if (job is { Status: "falhou" } j && !tentarDeNovo)
+            return Ok(new { status = "falhou", erro = j.Erro });
+
+        await FilaJobs.Enfileirar(conexao, TiposJob.GerarAudioAula, id, chave, Prioridades.Usuario, maxTentativas: 2);
+        return Ok(new { status = "gerando" });
+    }
+
+    /// <summary>Troca o id do arquivo de cada bloco "imagem" pela URL, quando a imagem já estiver pronta.</summary>
+    private static async Task<(JsonElement? Conteudo, bool Pendentes)> ResolverImagens(NpgsqlConnection conexao, string conteudoJson)
+    {
+        var raiz = System.Text.Json.Nodes.JsonNode.Parse(conteudoJson)!;
+        var blocos = raiz["blocos"]!.AsArray().Where(b => b?["arquivo_id"] is not null).ToList();
+        var pendentes = false;
+
+        if (blocos.Count > 0)
+        {
+            var ids = blocos.Select(b => Guid.Parse(b!["arquivo_id"]!.GetValue<string>())).ToArray();
+            var status = (await conexao.QueryAsync<(Guid Id, string Status)>(
+                "SELECT id, status FROM courseai.arquivo WHERE id = ANY(@ids)", new { ids })).ToDictionary(x => x.Id, x => x.Status);
+
+            foreach (var bloco in blocos)
+            {
+                var id = Guid.Parse(bloco!["arquivo_id"]!.GetValue<string>());
+                var s = status.GetValueOrDefault(id, "falhou");
+                if (s == "pronto") bloco["url"] = $"/api/arquivos/{id}";
+                pendentes |= s is "pendente" or "processando";
+            }
+        }
+
+        return (JsonDocument.Parse(raiz.ToJsonString()).RootElement.Clone(), pendentes);
     }
 
     /// <summary>Marca a aula como concluída e recalcula o progresso do curso.</summary>
@@ -113,7 +169,8 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
         {
             aula = await conexao.QuerySingleOrDefaultAsync<LinhaAula>("""
                 SELECT a.id, a.titulo, a.status, a.conteudo_json::text AS conteudo, a.minutos_estimados, a.versao_conteudo,
-                       c.id AS curso_id, c.titulo AS curso_titulo, m.ordem AS modulo_ordem, m.titulo AS modulo_titulo
+                       c.id AS curso_id, c.titulo AS curso_titulo, m.ordem AS modulo_ordem, m.titulo AS modulo_titulo,
+                       a.audio_arquivo_id
                 FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id JOIN courseai.curso c ON c.id = m.curso_id
                 WHERE a.id = @AulaId
                 """, new { AulaId = aulaId });

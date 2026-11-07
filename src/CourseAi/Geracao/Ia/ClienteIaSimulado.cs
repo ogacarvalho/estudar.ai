@@ -98,6 +98,9 @@ public sealed class ClienteIaSimulado : IClienteIa
             new { tipo = "diagrama", mermaid = "flowchart LR\n  A[Entender] --> B[Praticar] --> C[Revisar]", legenda = "O ciclo de aprendizagem desta aula" },
         };
 
+        if (permitidos.Contains("imagem"))
+            blocos.Add(new { tipo = "imagem", prompt = $"Illustration about {titulo}", estilo = "ilustracao", alt = titulo, legenda = "Ilustração da aula" });
+
         if (permitidos.Contains("passo_a_passo"))
             blocos.Add(new
             {

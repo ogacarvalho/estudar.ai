@@ -21,6 +21,10 @@ public static class Acoes
     public const string Despublicar = "despublicar";
     public const string Arquivar = "arquivar";
     public const string Completar = "completar";
+    public const string RegerarRoteiro = "regerar_roteiro";
+    public const string RegerarConteudo = "regerar_conteudo";
+    public const string BaixarPdf = "baixar_pdf";
+    public const string BaixarAudiolivro = "baixar_audiolivro";
 }
 
 /// <summary>Tudo o que é preciso saber sobre (usuário, curso) para decidir permissões.</summary>
@@ -51,6 +55,20 @@ public static class PermissoesCurso
         if (gestor && c.Publico && !c.TemOutrosInscritos) acoes.Add(Acoes.Despublicar);
         if (c.EhAdmin || (c.EhDono && !c.TemOutrosInscritos)) acoes.Add(Acoes.Arquivar);
         if (c.EhAdmin && c.Status == StatusCurso.Pronto) acoes.Add(Acoes.Completar);
+
+        // Re-gerar: só o admin, e só quando ninguém além dele está inscrito (o progresso dos alunos seria afetado).
+        if (c.EhAdmin && !c.TemOutrosInscritos)
+        {
+            if (c.Status is StatusCurso.Pronto or StatusCurso.Completo or StatusCurso.Falhou) acoes.Add(Acoes.RegerarRoteiro);
+            if (c.Status is StatusCurso.Pronto or StatusCurso.Completo) acoes.Add(Acoes.RegerarConteudo);
+        }
+
+        // PDF e audiolivro: para o dono (pode compartilhar ou vender) e o admin, com o curso completo.
+        if (gestor && c.Status == StatusCurso.Completo)
+        {
+            acoes.Add(Acoes.BaixarPdf);
+            acoes.Add(Acoes.BaixarAudiolivro);
+        }
 
         return acoes;
     }

@@ -3,6 +3,7 @@ using CourseAi.Geracao.Generos;
 using CourseAi.Geracao.Ia;
 using CourseAi.Geracao.Orcamento;
 using CourseAi.Geracao.Roteiro;
+using CourseAi.Infra.Armazenamento;
 using Dapper;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -107,6 +108,13 @@ public sealed class GerarRoteiroHandler(
                 curso.Id, roteiro.Titulo, roteiro.Descricao, Roteiro = JsonIa.Escrever(roteiro),
                 TotalAulas = aulas.Count, Minutos = aulas.Sum(a => a.MinutosEstimados),
             }, transacao);
+
+        // Capa: gerada em segundo plano a partir do prompt do roteiro.
+        var capaId = await RepositorioArquivos.CriarPendente(conexao, TiposArquivo.Capa, curso.Id, roteiro.Capa.PromptImagem, transacao);
+        await conexao.ExecuteAsync("UPDATE courseai.curso SET capa_arquivo_id = @CapaId WHERE id = @Id",
+            new { CapaId = capaId, curso.Id }, transacao);
+        await FilaJobs.Enfileirar(conexao, TiposJob.GerarImagem, capaId, FilaJobs.ChaveArquivo(TiposJob.GerarImagem, capaId),
+            Prioridades.PreCarga, transacao: transacao);
 
         // Pré-carga: a primeira aula começa a ser escrita antes de o aluno abrir.
         if (primeiraAula is { } aulaId1)

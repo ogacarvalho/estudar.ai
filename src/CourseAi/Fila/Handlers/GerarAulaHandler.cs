@@ -99,6 +99,9 @@ public sealed class GerarAulaHandler(
         await using var conexao = await dataSource.OpenConnectionAsync(ct);
         await using var transacao = await conexao.BeginTransactionAsync(ct);
 
+        // Blocos "imagem" ganham um arquivo pendente e a geração entra na fila; a aula não espera pelas imagens.
+        conteudo = await ImagensDaAula.Preparar(conexao, transacao, aula.CursoId, conteudo);
+
         await conexao.ExecuteAsync("""
             UPDATE courseai.aula SET status = 'pronta', conteudo_json = @Conteudo::jsonb, gerada_em = now(), erro = NULL
             WHERE id = @Id
