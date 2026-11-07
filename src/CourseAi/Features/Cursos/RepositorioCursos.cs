@@ -7,9 +7,11 @@ using Npgsql;
 
 namespace CourseAi.Features.Cursos;
 
+/// <summary>Curso nas listas (biblioteca, aba Cursos), já com as ações permitidas ao usuário.</summary>
 public sealed record CursoResumo(
     Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
-    int TotalAulas, int AulasGeradas, int MinutosEstimados, int? Percentual, bool Inscrito, bool Concluido, string? CapaUrl);
+    int TotalAulas, int AulasGeradas, int MinutosEstimados, int? Percentual, bool Inscrito, bool Concluido, string? CapaUrl,
+    Guid? UltimaAulaId, IReadOnlyList<string> Acoes);
 
 public sealed record AulaItem(Guid Id, int Ordem, string Titulo, string Status, int MinutosEstimados, bool Concluida);
 public sealed record ModuloItem(Guid Id, int Ordem, string Titulo, string Objetivo, bool Liberado, IReadOnlyList<AulaItem> Aulas);
@@ -323,31 +325,67 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
             publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto));
     }
 
+    private sealed class LinhaResumo
+    {
+        public Guid Id { get; set; }
+        public string Titulo { get; set; } = "";
+        public string Descricao { get; set; } = "";
+        public string Status { get; set; } = "";
+        public string Origem { get; set; } = "";
+        public string Visibilidade { get; set; } = "";
+        public string Genero { get; set; } = "";
+        public int TotalAulas { get; set; }
+        public int AulasGeradas { get; set; }
+        public int MinutosEstimados { get; set; }
+        public int? Percentual { get; set; }
+        public bool Inscrito { get; set; }
+        public bool Concluido { get; set; }
+        public string? CapaUrl { get; set; }
+        public Guid? UltimaAulaId { get; set; }
+        public Guid DonoId { get; set; }
+        public bool TemOutrosInscritos { get; set; }
+    }
+
     private const string SelectResumo = """
         SELECT c.id, c.titulo, c.descricao, c.status, c.origem, c.visibilidade, g.nome AS genero,
                c.total_aulas, c.aulas_geradas, c.minutos_estimados,
                i.percentual, (i.id IS NOT NULL) AS inscrito, (i.concluida_em IS NOT NULL) AS concluido,
-               CASE WHEN ca.status = 'pronto' THEN '/api/arquivos/' || ca.id END AS capa_url
+               CASE WHEN ca.status = 'pronto' THEN '/api/arquivos/' || ca.id END AS capa_url,
+               i.ultima_aula_id, c.dono_id,
+               EXISTS (SELECT 1 FROM courseai.inscricao o
+                       WHERE o.curso_id = c.id AND o.usuario_id <> @UsuarioId AND o.cancelada_em IS NULL) AS tem_outros_inscritos
         FROM courseai.curso c
         JOIN courseai.genero g ON g.id = c.genero_id
         LEFT JOIN courseai.arquivo ca ON ca.id = c.capa_arquivo_id
         """;
 
-    public async Task<IReadOnlyList<CursoResumo>> ListarInscritos(Guid usuarioId, CancellationToken ct)
+    private static CursoResumo ParaResumo(LinhaResumo l, Guid usuarioId, bool ehAdmin)
+    {
+        var contexto = new ContextoCurso(
+            EhDono: l.DonoId == usuarioId, EhAdmin: ehAdmin, Inscrito: l.Inscrito,
+            TemOutrosInscritos: l.TemOutrosInscritos, Status: l.Status, Visibilidade: l.Visibilidade);
+        return new CursoResumo(
+            l.Id, l.Titulo, l.Descricao, l.Status, l.Origem, l.Visibilidade, l.Genero,
+            l.TotalAulas, l.AulasGeradas, l.MinutosEstimados, l.Percentual, l.Inscrito, l.Concluido, l.CapaUrl,
+            l.UltimaAulaId, PermissoesCurso.Calcular(contexto));
+    }
+
+    public async Task<IReadOnlyList<CursoResumo>> ListarInscritos(Guid usuarioId, bool ehAdmin, CancellationToken ct)
     {
         await using var conexao = await dataSource.OpenConnectionAsync(ct);
-        return (await conexao.QueryAsync<CursoResumo>($"""
+        var linhas = await conexao.QueryAsync<LinhaResumo>($"""
             {SelectResumo}
             JOIN courseai.inscricao i ON i.curso_id = c.id AND i.usuario_id = @UsuarioId AND i.cancelada_em IS NULL
             WHERE c.status <> 'arquivado'
             ORDER BY coalesce(i.concluida_em, 'infinity') DESC, c.atualizado_em DESC
-            """, new { UsuarioId = usuarioId })).ToList();
+            """, new { UsuarioId = usuarioId });
+        return linhas.Select(l => ParaResumo(l, usuarioId, ehAdmin)).ToList();
     }
 
-    public async Task<IReadOnlyList<CursoResumo>> ListarComunidade(Guid usuarioId, string? busca, CancellationToken ct)
+    public async Task<IReadOnlyList<CursoResumo>> ListarComunidade(Guid usuarioId, bool ehAdmin, string? busca, CancellationToken ct)
     {
         await using var conexao = await dataSource.OpenConnectionAsync(ct);
-        return (await conexao.QueryAsync<CursoResumo>($"""
+        var linhas = await conexao.QueryAsync<LinhaResumo>($"""
             {SelectResumo}
             LEFT JOIN courseai.inscricao i ON i.curso_id = c.id AND i.usuario_id = @UsuarioId AND i.cancelada_em IS NULL
             WHERE c.visibilidade = 'publico' AND c.status = 'completo'
@@ -356,6 +394,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
                    OR c.titulo ILIKE '%' || @Busca || '%')
             ORDER BY c.publicado_em DESC NULLS LAST
             LIMIT 60
-            """, new { UsuarioId = usuarioId, Busca = string.IsNullOrWhiteSpace(busca) ? null : busca.Trim() })).ToList();
+            """, new { UsuarioId = usuarioId, Busca = string.IsNullOrWhiteSpace(busca) ? null : busca.Trim() });
+        return linhas.Select(l => ParaResumo(l, usuarioId, ehAdmin)).ToList();
     }
 }
