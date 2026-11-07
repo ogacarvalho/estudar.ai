@@ -11,7 +11,7 @@ namespace CourseAi.Features.Aulas;
 public sealed record AulaVizinha(Guid Id, string Titulo);
 
 public sealed record AulaResponse(
-    Guid Id, string Titulo, string Status, JsonElement? Conteudo, int MinutosEstimados, bool Concluida,
+    Guid Id, string Titulo, string? Objetivo, string Status, JsonElement? Conteudo, int MinutosEstimados, bool Concluida,
     Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo,
     AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual, string? AudioUrl, bool ImagensPendentes);
 
@@ -21,7 +21,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
 {
     private sealed record LinhaAula(
         Guid Id, string Titulo, string Status, string? Conteudo, int MinutosEstimados, int VersaoConteudo,
-        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId);
+        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId, string? Objetivo);
 
     private sealed record LinhaOrdem(Guid Id, string Titulo, Guid ModuloId, string Status, int VersaoConteudo, bool Concluida);
 
@@ -62,7 +62,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
             ? $"/api/arquivos/{audioId}" : null;
 
         return Ok(new AulaResponse(
-            aula.Id, aula.Titulo, status, conteudo,
+            aula.Id, aula.Titulo, aula.Objetivo, status, conteudo,
             aula.MinutosEstimados, ordem[indice].Concluida,
             aula.CursoId, aula.CursoTitulo, aula.ModuloOrdem, aula.ModuloTitulo,
             anterior is null ? null : new AulaVizinha(anterior.Id, anterior.Titulo),
@@ -170,7 +170,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
             aula = await conexao.QuerySingleOrDefaultAsync<LinhaAula>("""
                 SELECT a.id, a.titulo, a.status, a.conteudo_json::text AS conteudo, a.minutos_estimados, a.versao_conteudo,
                        c.id AS curso_id, c.titulo AS curso_titulo, m.ordem AS modulo_ordem, m.titulo AS modulo_titulo,
-                       a.audio_arquivo_id
+                       a.audio_arquivo_id, a.plano_json->>'objetivo' AS objetivo
                 FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id JOIN courseai.curso c ON c.id = m.curso_id
                 WHERE a.id = @AulaId
                 """, new { AulaId = aulaId });

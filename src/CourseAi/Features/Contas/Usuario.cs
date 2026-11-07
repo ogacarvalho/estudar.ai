@@ -24,7 +24,7 @@ public sealed class Usuario
     public string? NomeCertificado { get; set; }
     public string Plano { get; set; } = Planos.Free;
     public string Papel { get; set; } = Papeis.Usuario;
-    public string Tema { get; set; } = "escuro";
+    public string Tema { get; set; } = "claro";
     public int TentativasFalhas { get; set; }
     public DateTimeOffset? BloqueadoAte { get; set; }
 
