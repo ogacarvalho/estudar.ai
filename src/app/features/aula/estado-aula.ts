@@ -28,6 +28,8 @@ export class EstadoAula {
       if (id !== this.idAtual) return;   // o usuário já mudou de aula
       this.aula.set(aula);
       if (aula.status === 'gerando') this.temporizador = setTimeout(() => this.carregar(id), 2000);
+      // Imagens chegam depois do texto: atualiza em silêncio até todas estarem prontas.
+      else if (aula.imagensPendentes) this.temporizador = setTimeout(() => this.carregar(id), 4000);
     } catch (e) {
       if (id === this.idAtual) this.erro.set(mensagensDeErro(e)[0]);
     }

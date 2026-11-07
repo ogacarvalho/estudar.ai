@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CursosApi } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { Blocos } from '../../shared/blocos/blocos';
-import { LeitorVoz, textoNarracao } from '../../shared/blocos/narracao';
+import { PlayerAula } from '../../shared/blocos/player-aula';
 import { BarraProgresso } from '../../shared/ui/barra-progresso';
 import { EstadoAula } from './estado-aula';
 
@@ -16,7 +16,7 @@ import { EstadoAula } from './estado-aula';
 export class AulaPagina {
   private readonly api = inject(CursosApi);
   private readonly router = inject(Router);
-  protected readonly voz = inject(LeitorVoz);
+  protected readonly player = inject(PlayerAula);
 
   readonly id = input.required<string>();
   readonly aulaId = input.required<string>();
@@ -28,21 +28,20 @@ export class AulaPagina {
 
   constructor() {
     effect(() => {
-      this.voz.parar();
+      this.player.parar();
       this.erroAcao.set(null);
       void this.estado.carregar(this.aulaId());
       window.scrollTo({ top: 0 });
     });
     inject(DestroyRef).onDestroy(() => {
       this.estado.destruir();
-      this.voz.parar();
+      this.player.parar();
     });
   }
 
   ouvir(): void {
     const aula = this.estado.aula();
-    if (this.voz.falando()) this.voz.parar();
-    else if (aula?.conteudo) this.voz.ler([aula.titulo, ...textoNarracao(aula.conteudo.blocos)]);
+    if (aula) this.player.alternar(aula);
   }
 
   async concluir(): Promise<void> {

@@ -1,12 +1,17 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Acao, Aula, CursoDetalhe, CursoResumo, ResultadoConclusao, ResultadoCriacao } from './modelos';
+import {
+  Acao, Aula, CertificadoVerificado, CursoDetalhe, CursoResumo, Derivados, EstadoAudio, EstadoCertificado,
+  ResultadoConclusao, ResultadoCriacao,
+} from './modelos';
 
-const ROTA_ACAO: Record<Exclude<Acao, 'inscrever' | 'desinscrever' | 'arquivar'>, string> = {
+const ROTA_ACAO: Partial<Record<Acao, string>> = {
   publicar: 'publicar',
   despublicar: 'despublicar',
   completar: 'completar',
+  regerar_roteiro: 'regerar-roteiro',
+  regerar_conteudo: 'regerar-conteudo',
 };
 
 /** Cursos, aulas e biblioteca. */
@@ -30,6 +35,10 @@ export class CursosApi {
         return firstValueFrom(this.http.delete(`/api/cursos/${id}/inscricao`));
       case 'arquivar':
         return firstValueFrom(this.http.delete(`/api/cursos/${id}`));
+      case 'baixar_pdf':
+        return this.solicitarDerivado(id, 'pdf');
+      case 'baixar_audiolivro':
+        return this.solicitarDerivado(id, 'audiolivro');
       default:
         return firstValueFrom(this.http.post(`/api/cursos/${id}/${ROTA_ACAO[acao]}`, {}));
     }
@@ -50,6 +59,31 @@ export class CursosApi {
 
   concluirAula(id: string): Promise<ResultadoConclusao> {
     return firstValueFrom(this.http.post<ResultadoConclusao>(`/api/aulas/${id}/concluir`, {}));
+  }
+
+  audio(aulaId: string, tentarDeNovo = false): Promise<EstadoAudio> {
+    const params: Record<string, string> = tentarDeNovo ? { tentarDeNovo: 'true' } : {};
+    return firstValueFrom(this.http.get<EstadoAudio>(`/api/aulas/${aulaId}/audio`, { params }));
+  }
+
+  derivados(cursoId: string): Promise<Derivados> {
+    return firstValueFrom(this.http.get<Derivados>(`/api/cursos/${cursoId}/derivados`));
+  }
+
+  solicitarDerivado(cursoId: string, tipo: 'pdf' | 'audiolivro'): Promise<unknown> {
+    return firstValueFrom(this.http.post(`/api/cursos/${cursoId}/derivados/${tipo}`, {}));
+  }
+
+  certificado(cursoId: string): Promise<EstadoCertificado> {
+    return firstValueFrom(this.http.get<EstadoCertificado>(`/api/cursos/${cursoId}/certificado`));
+  }
+
+  emitirCertificado(cursoId: string, nomeCompleto?: string): Promise<EstadoCertificado> {
+    return firstValueFrom(this.http.post<EstadoCertificado>(`/api/cursos/${cursoId}/certificado`, { nomeCompleto }));
+  }
+
+  verificarCertificado(codigo: string): Promise<CertificadoVerificado> {
+    return firstValueFrom(this.http.get<CertificadoVerificado>(`/api/certificados/verificar/${encodeURIComponent(codigo)}`));
   }
 }
 

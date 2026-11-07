@@ -4,6 +4,11 @@ import { autenticadoGuard, inicioGuard, podeGerarGuard, visitanteGuard } from '.
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [inicioGuard], children: [] },
   {
+    path: 'certificado/:codigo',
+    title: 'Verificar certificado · CourseAI',
+    loadComponent: () => import('./features/certificado/verificar-certificado').then((m) => m.VerificarCertificado),
+  },
+  {
     path: 'entrar',
     canActivate: [visitanteGuard],
     title: 'Entrar · CourseAI',

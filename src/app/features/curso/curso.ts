@@ -1,8 +1,9 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CursosApi, formatarDuracao } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
-import { Acao, CursoDetalhe } from '../../core/api/modelos';
+import { Acao, CursoDetalhe, Derivados, EstadoCertificado } from '../../core/api/modelos';
 import { BarraProgresso } from '../../shared/ui/barra-progresso';
 import { Modal } from '../../shared/ui/modal';
 
@@ -31,13 +32,34 @@ const ACOES: Record<Acao, ConfigAcao> = {
     rotulo: 'Excluir curso',
     confirmacao: { titulo: 'Excluir este curso?', texto: 'Ele deixará de aparecer para todos.', botao: 'Excluir' },
   },
+  regerar_roteiro: {
+    rotulo: 'Re-gerar roteiro',
+    confirmacao: {
+      titulo: 'Re-gerar o roteiro?',
+      texto: 'Módulos, aulas e progresso serão refeitos do zero. PDF e audiolivro atuais deixam de valer.',
+      botao: 'Re-gerar roteiro',
+    },
+  },
+  regerar_conteudo: {
+    rotulo: 'Re-gerar conteúdo das aulas',
+    confirmacao: {
+      titulo: 'Re-gerar o conteúdo?',
+      texto: 'A estrutura e o progresso continuam; o texto de todas as aulas será escrito de novo.',
+      botao: 'Re-gerar conteúdo',
+    },
+  },
+  baixar_pdf: { rotulo: 'PDF do curso' },
+  baixar_audiolivro: { rotulo: 'Audiolivro' },
 };
+
+/** Ações que aparecem no menu "Gerenciar" (as demais têm botões próprios). */
+const ACOES_MENU = new Set<Acao>(['desinscrever', 'publicar', 'despublicar', 'completar', 'arquivar', 'regerar_roteiro', 'regerar_conteudo']);
 
 const STATUS_EM_ANDAMENTO = new Set(['gerando_roteiro', 'completando']);
 
 @Component({
   selector: 'app-curso',
-  imports: [RouterLink, BarraProgresso, Modal],
+  imports: [RouterLink, FormsModule, BarraProgresso, Modal],
   templateUrl: './curso.html',
   styleUrl: './curso.css',
 })
@@ -56,7 +78,15 @@ export class Curso {
   readonly confirmando = signal<Acao | null>(null);
   readonly ACOES = ACOES;
 
-  readonly acoesMenu = computed(() => (this.curso()?.acoes ?? []).filter((a) => a !== 'inscrever'));
+  readonly derivados = signal<Derivados | null>(null);
+  readonly certificado = signal<EstadoCertificado | null>(null);
+  readonly pedindoNome = signal(false);
+  readonly nomeCompleto = signal('');
+  readonly erroCertificado = signal<string | null>(null);
+  private temporizadorExtras: ReturnType<typeof setTimeout> | undefined;
+
+  readonly acoesMenu = computed(() => (this.curso()?.acoes ?? []).filter((a) => ACOES_MENU.has(a)));
+  readonly podeBaixar = computed(() => this.curso()?.acoes.includes('baixar_pdf') ?? false);
   readonly percentual = computed(() => this.curso()?.inscricao?.percentual ?? 0);
   readonly duracao = computed(() => formatarDuracao(this.curso()?.minutosEstimados ?? 0));
 
@@ -71,7 +101,10 @@ export class Curso {
 
   constructor() {
     effect(() => void this.carregar(this.id()));
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.temporizador));
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.temporizador);
+      clearTimeout(this.temporizadorExtras);
+    });
   }
 
   async carregar(id: string): Promise<void> {
@@ -82,8 +115,55 @@ export class Curso {
       this.erro.set(null);
       // Enquanto a IA trabalha, atualiza a tela sozinho.
       if (STATUS_EM_ANDAMENTO.has(curso.status)) this.temporizador = setTimeout(() => this.carregar(id), 2500);
+      await this.carregarExtras(curso);
     } catch (e) {
       this.erro.set(mensagensDeErro(e)[0]);
+    }
+  }
+
+  /** PDF, audiolivro e certificado. Enquanto algum está sendo gerado, consulta de novo. */
+  private async carregarExtras(curso: CursoDetalhe): Promise<void> {
+    clearTimeout(this.temporizadorExtras);
+    const [derivados, certificado] = await Promise.all([
+      curso.acoes.includes('baixar_pdf') ? this.api.derivados(curso.id).catch(() => null) : Promise.resolve(null),
+      curso.inscricao?.concluidaEm ? this.api.certificado(curso.id).catch(() => null) : Promise.resolve(null),
+    ]);
+    this.derivados.set(derivados);
+    this.certificado.set(certificado);
+
+    const gerando =
+      (derivados && [derivados.pdf, derivados.audiolivro].some((d) => d.status === 'pendente' || d.status === 'processando'))
+      || certificado?.status === 'gerando';
+    if (gerando) this.temporizadorExtras = setTimeout(() => this.carregarExtras(curso), 3000);
+  }
+
+  async pedirDerivado(tipo: 'pdf' | 'audiolivro'): Promise<void> {
+    const curso = this.curso();
+    if (!curso) return;
+    try {
+      await this.api.solicitarDerivado(curso.id, tipo);
+      await this.carregarExtras(curso);
+    } catch (e) {
+      this.erro.set(mensagensDeErro(e)[0]);
+    }
+  }
+
+  async emitirCertificado(): Promise<void> {
+    const curso = this.curso();
+    const atual = this.certificado();
+    if (!curso || !atual) return;
+    // Primeira emissão sem nome salvo: pede o nome completo antes.
+    if (!atual.nomeSalvo && !this.pedindoNome()) {
+      this.pedindoNome.set(true);
+      return;
+    }
+    this.erroCertificado.set(null);
+    try {
+      this.certificado.set(await this.api.emitirCertificado(curso.id, this.nomeCompleto().trim() || undefined));
+      this.pedindoNome.set(false);
+      await this.carregarExtras(curso);
+    } catch (e) {
+      this.erroCertificado.set(mensagensDeErro(e)[0]);
     }
   }
 

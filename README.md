@@ -28,7 +28,11 @@ O proxy deixa frontend e API na mesma origem durante o desenvolvimento, então o
 - **Curso:** acompanha a geração do roteiro, módulos com cadeado, Começar/Continuar, menu Gerenciar com as ações permitidas (publicar, tornar privado, excluir, gerar todas as aulas, sair do curso) e confirmações.
 - **Aula:** espera enquanto a IA escreve, blocos renderizados (markdown, passo a passo, código, fórmulas KaTeX, diagramas Mermaid, exercícios interativos, tabelas, atalhos, vocabulário…), concluir e continuar.
 - **Modo leitura:** tela cheia, tipografia de leitura, controles que somem sozinhos, Esc para sair.
-- **Ouvir:** voz do navegador (provisório, até o áudio com Kokoro).
+- **Ouvir:** áudio do Kokoro gerado no servidor ("Preparando áudio…" na primeira vez); se o Kokoro estiver fora do ar, usa a voz do navegador. Velocidade ajustável no modo leitura.
+- **Imagens:** capa nos cartões e na página do curso; imagens de aula entram com fade quando ficam prontas.
+- **Materiais:** PDF e audiolivro do curso completo (dono/admin), com estado de geração.
+- **Certificado:** emissão ao concluir (pede o nome completo na primeira vez), download e página pública `/certificado/:codigo` para verificar a autenticidade.
+- **Re-gerar** roteiro ou conteúdo no menu Gerenciar (admin).
 
 ## Estrutura
 

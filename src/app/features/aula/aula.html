@@ -9,9 +9,9 @@
       @if (aula.status === 'pronta') {
         <div class="ferramentas">
           <span class="texto-suave">{{ aula.minutosEstimados }} min</span>
-          @if (voz.disponivel) {
-            <button class="botao botao-secundario" type="button" (click)="ouvir()">{{ voz.falando() ? 'Pausar' : 'Ouvir' }}</button>
-          }
+          <button class="botao botao-secundario" type="button" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()">
+            {{ player.rotulo() }}
+          </button>
           <a class="botao botao-secundario" [routerLink]="['leitura']">Modo leitura</a>
         </div>
       }
@@ -25,8 +25,8 @@
           @if (cursoConcluido()) {
             <div class="parabens cartao surgir">
               <h2>Parabéns, você concluiu o curso!</h2>
-              <p class="texto-suave">O certificado chega em breve por aqui.</p>
-              <a class="botao botao-primario" [routerLink]="['/curso', aula.cursoId]">Voltar ao curso</a>
+              <p class="texto-suave">Seu certificado já está disponível na página do curso.</p>
+              <a class="botao botao-primario" [routerLink]="['/curso', aula.cursoId]">Emitir certificado</a>
             </div>
           } @else {
             @if (aula.anterior; as anterior) {

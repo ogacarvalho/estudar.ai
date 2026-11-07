@@ -3,6 +3,10 @@
     <header class="cabecalho surgir">
       <a class="botao botao-texto voltar" routerLink="/biblioteca">← Biblioteca</a>
 
+      @if (c.capaUrl) {
+        <img class="capa surgir" [src]="c.capaUrl" [alt]="c.titulo" />
+      }
+
       <div class="selos">
         <span class="selo">{{ c.genero }}</span>
         <span class="selo" [class.plataforma]="c.origem === 'plataforma'">{{ c.origem === 'plataforma' ? 'Plataforma' : 'Comunidade' }}</span>
@@ -68,6 +72,47 @@
       }
     </header>
 
+    @if (certificado(); as cert) {
+      @if (cert.disponivel) {
+        <div class="painel cartao surgir">
+          <div>
+            <h2>Certificado</h2>
+            <p class="texto-suave">
+              @switch (cert.status) {
+                @case ('pronto') { Código de verificação: <strong>{{ cert.codigo }}</strong> }
+                @case ('gerando') { Gerando seu certificado… }
+                @default { Você concluiu o curso. Emita seu certificado. }
+              }
+            </p>
+          </div>
+          @if (cert.status === 'pronto') {
+            <a class="botao botao-primario" [href]="cert.url" download>Baixar certificado</a>
+          } @else if (cert.status === 'nenhum') {
+            <button class="botao botao-primario" type="button" (click)="emitirCertificado()">Emitir certificado</button>
+          }
+        </div>
+      }
+    }
+
+    @if (podeBaixar() && derivados(); as d) {
+      <div class="painel cartao surgir">
+        <div>
+          <h2>Materiais para compartilhar</h2>
+          <p class="texto-suave">PDF com todas as aulas e audiolivro com a narração completa.</p>
+        </div>
+        <div class="downloads">
+          @for (item of [{ tipo: 'pdf', rotulo: 'PDF', estado: d.pdf }, { tipo: 'audiolivro', rotulo: 'Audiolivro', estado: d.audiolivro }]; track item.tipo) {
+            @switch (item.estado.status) {
+              @case ('pronto') { <a class="botao botao-secundario" [href]="item.estado.url" download>Baixar {{ item.rotulo }}</a> }
+              @case ('falhou') { <button class="botao botao-secundario" type="button" (click)="pedirDerivado($any(item.tipo))">Tentar {{ item.rotulo }} de novo</button> }
+              @case ('nenhum') { <button class="botao botao-secundario" type="button" (click)="pedirDerivado($any(item.tipo))">Gerar {{ item.rotulo }}</button> }
+              @default { <button class="botao botao-secundario" type="button" disabled>Gerando {{ item.rotulo }}…</button> }
+            }
+          }
+        </div>
+      </div>
+    }
+
     @if (c.objetivos.length > 0) {
       <div class="objetivos surgir">
         <h2>Ao final você vai</h2>
@@ -126,6 +171,18 @@
       <button class="botao botao-primario" type="button" [disabled]="ocupado()" (click)="executar(acao)">
         {{ ACOES[acao].confirmacao!.botao }}
       </button>
+    </div>
+  </app-modal>
+}
+
+@if (pedindoNome()) {
+  <app-modal titulo="Nome no certificado" (fechar)="pedindoNome.set(false)">
+    <p class="texto-suave">Digite seu nome completo como deve aparecer no certificado. Ele não poderá ser alterado depois.</p>
+    <input class="campo nome-certificado" placeholder="Nome e sobrenome" autocomplete="name" [ngModel]="nomeCompleto()" (ngModelChange)="nomeCompleto.set($event)" />
+    @if (erroCertificado(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+    <div class="botoes-modal">
+      <button class="botao botao-texto" type="button" (click)="pedindoNome.set(false)">Cancelar</button>
+      <button class="botao botao-primario" type="button" [disabled]="nomeCompleto().trim().length < 5" (click)="emitirCertificado()">Emitir</button>
     </div>
   </app-modal>
 }

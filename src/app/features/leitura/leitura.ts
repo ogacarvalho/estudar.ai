@@ -2,7 +2,7 @@ import { Component, DestroyRef, HostListener, effect, inject, input, signal } fr
 import { Router, RouterLink } from '@angular/router';
 import { CursosApi } from '../../core/api/cursos.api';
 import { Blocos } from '../../shared/blocos/blocos';
-import { LeitorVoz, textoNarracao } from '../../shared/blocos/narracao';
+import { PlayerAula } from '../../shared/blocos/player-aula';
 import { EstadoAula } from '../aula/estado-aula';
 
 const VELOCIDADES = [0.8, 1, 1.25, 1.5];
@@ -16,7 +16,7 @@ const VELOCIDADES = [0.8, 1, 1.25, 1.5];
 })
 export class Leitura {
   private readonly router = inject(Router);
-  protected readonly voz = inject(LeitorVoz);
+  protected readonly player = inject(PlayerAula);
   private ocultarControles: ReturnType<typeof setTimeout> | undefined;
 
   readonly id = input.required<string>();
@@ -24,18 +24,17 @@ export class Leitura {
 
   readonly estado = new EstadoAula(inject(CursosApi));
   readonly controlesVisiveis = signal(true);
-  readonly velocidade = signal(1);
 
   constructor() {
     effect(() => {
-      this.voz.parar();
+      this.player.parar();
       void this.estado.carregar(this.aulaId());
       window.scrollTo({ top: 0 });
     });
     this.mostrarControles();
     inject(DestroyRef).onDestroy(() => {
       this.estado.destruir();
-      this.voz.parar();
+      this.player.parar();
       clearTimeout(this.ocultarControles);
     });
   }
@@ -56,16 +55,11 @@ export class Leitura {
 
   ouvir(): void {
     const aula = this.estado.aula();
-    if (this.voz.falando()) this.voz.parar();
-    else if (aula?.conteudo) this.voz.ler([aula.titulo, ...textoNarracao(aula.conteudo.blocos)], this.velocidade());
+    if (aula) this.player.alternar(aula);
   }
 
   alternarVelocidade(): void {
-    const proxima = VELOCIDADES[(VELOCIDADES.indexOf(this.velocidade()) + 1) % VELOCIDADES.length];
-    this.velocidade.set(proxima);
-    if (this.voz.falando()) {
-      this.voz.parar();
-      this.ouvir();
-    }
+    const atual = this.player.velocidade();
+    this.player.definirVelocidade(VELOCIDADES[(VELOCIDADES.indexOf(atual) + 1) % VELOCIDADES.length]);
   }
 }

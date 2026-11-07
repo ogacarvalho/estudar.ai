@@ -14,6 +14,7 @@ h1 { font-size: var(--texto-xl); line-height: 1.2; }
 .ferramentas { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; margin-top: var(--esp-2); }
 .ferramentas .botao { height: 36px; padding: 0 var(--esp-4); font-size: var(--texto-sm); }
 .ferramentas .texto-suave { font-size: var(--texto-sm); margin-right: auto; }
+.ferramentas .ativo { border-color: var(--cor-acao); color: var(--cor-acao); }
 
 .rodape {
   display: flex;

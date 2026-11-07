@@ -1,0 +1,101 @@
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { CursosApi } from '../../core/api/cursos.api';
+import { Aula } from '../../core/api/modelos';
+import { LeitorVoz, textoNarracao } from './narracao';
+
+type Estado = 'parado' | 'preparando' | 'tocando' | 'pausado';
+
+/**
+ * Áudio da aula: usa o arquivo gerado pelo Kokoro (servidor). Enquanto ele é gerado, mostra "preparando";
+ * se o Kokoro estiver indisponível, cai para a voz do navegador para o aluno não ficar sem ouvir.
+ */
+@Injectable({ providedIn: 'root' })
+export class PlayerAula {
+  private readonly api = inject(CursosApi);
+  private readonly voz = inject(LeitorVoz);
+  private audio: HTMLAudioElement | null = null;
+  private espera: ReturnType<typeof setTimeout> | undefined;
+  private aulaAtual: string | null = null;
+
+  readonly estado = signal<Estado>('parado');
+  readonly fonte = signal<'kokoro' | 'navegador' | null>(null);
+  readonly velocidade = signal(1);
+  readonly rotulo = computed(() => ({ parado: 'Ouvir', preparando: 'Preparando áudio…', tocando: 'Pausar', pausado: 'Continuar' })[this.estado()]);
+
+  /** Botão único: ouvir → pausar → continuar. */
+  alternar(aula: Aula): void {
+    switch (this.estado()) {
+      case 'parado': void this.iniciar(aula); break;
+      case 'tocando': this.pausar(); break;
+      case 'pausado': this.continuar(aula); break;
+      case 'preparando': this.parar(); break;
+    }
+  }
+
+  definirVelocidade(valor: number): void {
+    this.velocidade.set(valor);
+    if (this.audio) this.audio.playbackRate = valor;
+  }
+
+  parar(): void {
+    clearTimeout(this.espera);
+    this.audio?.pause();
+    this.audio = null;
+    this.voz.parar();
+    this.aulaAtual = null;
+    this.estado.set('parado');
+    this.fonte.set(null);
+  }
+
+  private async iniciar(aula: Aula): Promise<void> {
+    this.parar();
+    this.aulaAtual = aula.id;
+    if (aula.audioUrl) return this.tocarArquivo(aula.audioUrl);
+
+    this.estado.set('preparando');
+    await this.aguardarAudio(aula, Date.now());
+  }
+
+  private async aguardarAudio(aula: Aula, inicio: number): Promise<void> {
+    if (this.aulaAtual !== aula.id) return;
+    try {
+      const resposta = await this.api.audio(aula.id);
+      if (this.aulaAtual !== aula.id) return;
+      if (resposta.status === 'pronto' && resposta.url) return this.tocarArquivo(resposta.url);
+      // Kokoro fora do ar ou demorando demais (3 min): voz do navegador.
+      if (resposta.status === 'falhou' || Date.now() - inicio > 180_000) return this.tocarNavegador(aula);
+      this.espera = setTimeout(() => this.aguardarAudio(aula, inicio), 2000);
+    } catch {
+      this.tocarNavegador(aula);
+    }
+  }
+
+  private tocarArquivo(url: string): void {
+    this.audio = new Audio(url);
+    this.audio.playbackRate = this.velocidade();
+    this.audio.onended = () => this.parar();
+    this.fonte.set('kokoro');
+    this.estado.set('tocando');
+    void this.audio.play().catch(() => this.parar());
+  }
+
+  private tocarNavegador(aula: Aula): void {
+    if (!this.voz.disponivel || !aula.conteudo) return this.parar();
+    this.fonte.set('navegador');
+    this.estado.set('tocando');
+    this.voz.ler([aula.titulo, ...textoNarracao(aula.conteudo.blocos)], this.velocidade());
+  }
+
+  private pausar(): void {
+    if (this.audio) this.audio.pause();
+    else speechSynthesis.pause();
+    this.estado.set('pausado');
+  }
+
+  private continuar(aula: Aula): void {
+    if (this.audio) void this.audio.play();
+    else if (this.fonte() === 'navegador') speechSynthesis.resume();
+    else return void this.iniciar(aula);
+    this.estado.set('tocando');
+  }
+}

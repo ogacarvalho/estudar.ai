@@ -65,12 +65,16 @@ export class Diagrama {
   readonly codigo = input.required<string>();
   readonly svg = signal<SafeHtml>('');
   readonly erro = signal(false);
+  private ultimoCodigo: string | null = null;
 
   constructor() {
     effect(() => void this.renderizar(this.codigo()));
   }
 
   private async renderizar(codigo: string): Promise<void> {
+    // A aula é recarregada enquanto as imagens chegam: não redesenha (nem pisca) se o diagrama não mudou.
+    if (codigo === this.ultimoCodigo) return;
+    this.ultimoCodigo = codigo;
     try {
       const mermaid = (await import('mermaid')).default;
       const escuro = document.documentElement.dataset['tema'] !== 'claro';

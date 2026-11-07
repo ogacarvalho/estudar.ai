@@ -1,7 +1,9 @@
 /** Contratos da API (espelham os DTOs do backend). */
 
 export type StatusCurso = 'gerando_roteiro' | 'pronto' | 'completando' | 'completo' | 'falhou' | 'arquivado';
-export type Acao = 'inscrever' | 'desinscrever' | 'publicar' | 'despublicar' | 'arquivar' | 'completar';
+export type Acao =
+  | 'inscrever' | 'desinscrever' | 'publicar' | 'despublicar' | 'arquivar' | 'completar'
+  | 'regerar_roteiro' | 'regerar_conteudo' | 'baixar_pdf' | 'baixar_audiolivro';
 
 export interface CursoResumo {
   id: string;
@@ -17,6 +19,7 @@ export interface CursoResumo {
   percentual: number | null;
   inscrito: boolean;
   concluido: boolean;
+  capaUrl: string | null;
 }
 
 export interface AulaItem {
@@ -49,6 +52,7 @@ export interface CursoDetalhe {
   aulasGeradas: number;
   minutosEstimados: number;
   ehDono: boolean;
+  capaUrl: string | null;
   publicoAlvo: string | null;
   objetivos: string[];
   preRequisitos: string[];
@@ -103,10 +107,46 @@ export interface Aula {
   anterior: { id: string; titulo: string } | null;
   proxima: { id: string; titulo: string } | null;
   percentual: number;
+  audioUrl: string | null;
+  imagensPendentes: boolean;
 }
 
 export interface ResultadoConclusao {
   percentual: number;
   cursoConcluido: boolean;
   proximaAulaId: string | null;
+}
+
+export interface EstadoAudio {
+  status: 'pronto' | 'gerando' | 'falhou';
+  url?: string;
+  erro?: string;
+}
+
+export interface EstadoDerivado {
+  status: 'nenhum' | 'pendente' | 'processando' | 'pronto' | 'falhou';
+  url: string | null;
+}
+
+export interface Derivados {
+  pdf: EstadoDerivado;
+  audiolivro: EstadoDerivado;
+}
+
+export interface EstadoCertificado {
+  disponivel: boolean;
+  emitido: boolean;
+  status: 'nenhum' | 'gerando' | 'pronto';
+  codigo: string | null;
+  url: string | null;
+  nomeSalvo: string | null;
+}
+
+export interface CertificadoVerificado {
+  codigo: string;
+  nomeAluno: string;
+  tituloCurso: string;
+  horas: number;
+  temas: string[];
+  emitidoEm: string;
 }

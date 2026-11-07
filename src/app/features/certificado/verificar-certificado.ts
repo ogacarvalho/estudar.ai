@@ -1,0 +1,68 @@
+import { DatePipe } from '@angular/common';
+import { Component, effect, inject, input, signal } from '@angular/core';
+import { CursosApi } from '../../core/api/cursos.api';
+import { CertificadoVerificado } from '../../core/api/modelos';
+
+/** Página pública (sem login) que confirma a autenticidade de um certificado pelo código. */
+@Component({
+  selector: 'app-verificar-certificado',
+  imports: [DatePipe],
+  template: `
+    <main class="verificar">
+      <div class="caixa surgir">
+        <div class="marca"><span class="ponto"></span><strong>CourseAI</strong></div>
+
+        @if (certificado(); as c) {
+          <div class="selo">✓ Certificado autêntico</div>
+          <h1>{{ c.nomeAluno }}</h1>
+          <p class="texto-suave">concluiu o curso</p>
+          <h2>{{ c.tituloCurso }}</h2>
+          <dl>
+            <div><dt>Carga horária</dt><dd>{{ c.horas }} h</dd></div>
+            <div><dt>Emitido em</dt><dd>{{ c.emitidoEm | date: 'longDate' : undefined : 'pt-BR' }}</dd></div>
+            <div><dt>Código</dt><dd>{{ c.codigo }}</dd></div>
+          </dl>
+          @if (c.temas.length > 0) {
+            <p class="texto-suave temas">Temas: {{ c.temas.join(' · ') }}</p>
+          }
+        } @else if (naoEncontrado()) {
+          <h1>Certificado não encontrado</h1>
+          <p class="texto-suave">Confira o código impresso no certificado: <strong>{{ codigo() }}</strong></p>
+        } @else {
+          <p class="texto-suave">Verificando…</p>
+        }
+      </div>
+    </main>
+  `,
+  styles: `
+    .verificar { min-height: 100vh; display: grid; place-items: center; padding: var(--esp-6); }
+    .caixa { width: 100%; max-width: 520px; display: grid; gap: var(--esp-3); text-align: center; justify-items: center; }
+    .marca { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-8); }
+    .ponto { width: 10px; height: 10px; border-radius: var(--raio-total); background: var(--cor-acao); }
+    .selo { padding: var(--esp-1) var(--esp-3); border-radius: var(--raio-total); background: var(--cor-acao-suave); color: var(--cor-acao); font-size: var(--texto-sm); font-weight: var(--peso-medio); }
+    h1 { font-size: var(--texto-2xl); }
+    h2 { font-size: var(--texto-lg); }
+    dl { display: flex; gap: var(--esp-8); margin: var(--esp-6) 0 0; flex-wrap: wrap; justify-content: center; }
+    dt { font-size: var(--texto-xs); color: var(--cor-texto-suave); }
+    dd { margin: 0; font-weight: var(--peso-medio); }
+    .temas { font-size: var(--texto-sm); }
+  `,
+})
+export class VerificarCertificado {
+  private readonly api = inject(CursosApi);
+  readonly codigo = input.required<string>();
+  readonly certificado = signal<CertificadoVerificado | null>(null);
+  readonly naoEncontrado = signal(false);
+
+  constructor() {
+    effect(() => void this.verificar(this.codigo()));
+  }
+
+  private async verificar(codigo: string): Promise<void> {
+    try {
+      this.certificado.set(await this.api.verificarCertificado(codigo));
+    } catch {
+      this.naoEncontrado.set(true);
+    }
+  }
+}

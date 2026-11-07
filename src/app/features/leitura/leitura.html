@@ -2,9 +2,9 @@
   <nav class="controles" [class.oculto]="!controlesVisiveis()">
     <button class="botao botao-texto" type="button" (click)="sair()">✕ Sair</button>
     <div class="direita">
-      @if (voz.disponivel && estado.aula()?.status === 'pronta') {
-        <button class="botao botao-texto" type="button" (click)="alternarVelocidade()">{{ velocidade() }}×</button>
-        <button class="botao botao-secundario" type="button" (click)="ouvir()">{{ voz.falando() ? 'Pausar' : 'Ouvir' }}</button>
+      @if (estado.aula()?.status === 'pronta') {
+        <button class="botao botao-texto" type="button" (click)="alternarVelocidade()">{{ player.velocidade() }}×</button>
+        <button class="botao botao-secundario" type="button" (click)="ouvir()">{{ player.rotulo() }}</button>
       }
     </div>
   </nav>

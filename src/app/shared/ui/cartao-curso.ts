@@ -9,6 +9,11 @@ import { BarraProgresso } from './barra-progresso';
   imports: [RouterLink, BarraProgresso],
   template: `
     <a class="cartao-curso cartao" [routerLink]="['/curso', curso().id]">
+      @if (curso().capaUrl) {
+        <img class="capa" [src]="curso().capaUrl" alt="" loading="lazy" />
+      } @else {
+        <div class="capa vazia"></div>
+      }
       <div class="topo">
         <span class="selo">{{ curso().genero }}</span>
         <span class="selo" [class.plataforma]="curso().origem === 'plataforma'">
@@ -36,6 +41,14 @@ import { BarraProgresso } from './barra-progresso';
       transition: transform var(--duracao-padrao) var(--curva-padrao), box-shadow var(--duracao-padrao) var(--curva-padrao);
     }
     .cartao-curso:hover { transform: translateY(-2px); box-shadow: var(--sombra-md); }
+    .capa {
+      width: calc(100% + 2 * var(--esp-6));
+      margin: calc(-1 * var(--esp-6)) calc(-1 * var(--esp-6)) var(--esp-1);
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: var(--raio-lg) var(--raio-lg) 0 0;
+    }
+    .capa.vazia { background: linear-gradient(135deg, var(--cor-superficie-elevada), var(--cor-acao-suave)); }
     .topo { display: flex; gap: var(--esp-2); flex-wrap: wrap; }
     .selo {
       padding: 2px var(--esp-2);

@@ -111,3 +111,12 @@ a.aula:hover { background: var(--cor-superficie); }
 .linha.curta { width: 35%; }
 
 @keyframes pulsar { 50% { opacity: 0.45; } }
+
+.capa { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--raio-lg); box-shadow: var(--sombra-md); }
+
+.painel { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-4); flex-wrap: wrap; padding: var(--esp-6); }
+.painel h2 { font-size: var(--texto-lg); }
+.painel p { font-size: var(--texto-sm); }
+.downloads { display: flex; gap: var(--esp-2); flex-wrap: wrap; }
+
+.nome-certificado { margin-top: var(--esp-4); }
