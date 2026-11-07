@@ -20,6 +20,8 @@ export interface CursoResumo {
   inscrito: boolean;
   concluido: boolean;
   capaUrl: string | null;
+  ultimaAulaId: string | null;
+  acoes: Acao[];
 }
 
 export interface AulaItem {

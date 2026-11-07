@@ -1,18 +1,52 @@
 <main class="pagina">
   @if (estado.aula(); as aula) {
     <div class="aula surgir">
-      <a class="voltar" [routerLink]="['/curso', aula.cursoId]">← Voltar para curso</a>
+      <!-- Cabeçalho compacto, na largura do conteúdo, recolhido por padrão. -->
+      <header class="cartao barra" [class.aberta]="cabecalhoAberto()">
+        <div class="barra-linha">
+          <a class="voltar" [routerLink]="['/curso', aula.cursoId]" [title]="aula.cursoTitulo">← <span>{{ aula.cursoTitulo }}</span></a>
+          <span class="local">
+            Módulo {{ aula.moduloOrdem }}
+            @if (posicao(); as p) { • Aula {{ p.atual }} de {{ p.total }} }
+          </span>
+          <div class="progresso" [title]="aula.percentual + '% do curso concluído'">
+            <div class="trilho"><div class="preenchimento" [style.width.%]="aula.percentual"></div></div>
+            <span>{{ aula.percentual }}%</span>
+          </div>
+          <button type="button" class="alternar" [attr.aria-expanded]="cabecalhoAberto()" [attr.aria-label]="cabecalhoAberto() ? 'Recolher aulas do módulo' : 'Ver aulas do módulo'" (click)="alternarCabecalho()">
+            <span class="seta" [class.aberta]="cabecalhoAberto()">›</span>
+          </button>
+        </div>
 
-      <header class="cartao cartao-interativo cabecalho">
-        <p class="sobretitulo">Aula • {{ aula.minutosEstimados }} min</p>
-        <h1>{{ aula.cursoTitulo }}</h1>
-        <p class="texto-suave modulo">Módulo {{ aula.moduloOrdem }}: {{ aula.moduloTitulo }}</p>
-        <div class="trilho"><div class="preenchimento" [style.width.%]="aula.percentual"></div></div>
+        <div class="recolhivel" [class.aberto]="cabecalhoAberto()">
+          <div class="recolhivel-interno">
+            <p class="sobretitulo modulo-titulo">Módulo {{ aula.moduloOrdem }}: {{ aula.moduloTitulo }}</p>
+            @if (moduloAtual(); as modulo) {
+              <ol class="indice">
+                @for (item of modulo.aulas; track item.id) {
+                  <li>
+                    <a
+                      [routerLink]="['/curso', aula.cursoId, 'aula', item.id]"
+                      [class.atual]="item.id === aula.id"
+                      [class.feita]="item.concluida"
+                    >
+                      <span class="marca">{{ item.concluida ? '✓' : modulo.ordem + '.' + item.ordem }}</span>
+                      <span class="indice-titulo">{{ item.titulo }}</span>
+                      <span class="indice-minutos">{{ item.minutosEstimados }} min</span>
+                    </a>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="texto-suave carregando-indice">Carregando aulas...</p>
+            }
+          </div>
+        </div>
       </header>
 
       <article class="cartao conteudo">
         <div class="conteudo-topo">
-          <h2 class="conteudo-titulo">{{ aula.titulo }} <span class="seta aberta">›</span></h2>
+          <p class="sobretitulo">Aula • {{ aula.minutosEstimados }} min @if (aula.concluida) { • <span class="feita-texto">concluída</span> }</p>
           @if (aula.status === 'pronta') {
             <div class="ferramentas">
               <button type="button" class="botao botao-neutro" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()">
@@ -28,14 +62,14 @@
           }
         </div>
 
+        <header class="leitor-cabecalho">
+          <h1>{{ aula.titulo }}</h1>
+          @if (aula.objetivo) { <p class="objetivo">{{ aula.objetivo }}</p> }
+        </header>
+
         @switch (aula.status) {
           @case ('pronta') {
             <div class="leitor">
-              <header class="leitor-cabecalho">
-                <p class="sobretitulo">Aula</p>
-                <h3>{{ aula.titulo }}</h3>
-                @if (aula.objetivo) { <p class="objetivo">{{ aula.objetivo }}</p> }
-              </header>
               <app-blocos [blocos]="aula.conteudo!.blocos" />
             </div>
 
@@ -52,9 +86,13 @@
                 } @else {
                   <span></span>
                 }
-                <button class="botao botao-acao botao-md" type="button" [disabled]="concluindo()" (click)="concluir()">
+                <button class="botao botao-acao botao-md" type="button" [disabled]="concluindo()" (click)="avancar()">
                   @if (concluindo()) { <span class="carregando"></span> }
-                  {{ aula.proxima ? 'Concluir e continuar' : 'Concluir curso' }}
+                  @if (aula.concluida) {
+                    {{ aula.proxima ? 'Próxima aula →' : 'Voltar ao curso' }}
+                  } @else {
+                    {{ aula.proxima ? 'Concluir e continuar' : 'Concluir curso' }}
+                  }
                 </button>
               }
             </footer>
@@ -63,7 +101,7 @@
 
           @case ('gerando') {
             <div class="escrevendo aparecer">
-              <p class="texto-suave"><span class="carregando"></span> Abrindo... estamos escrevendo esta aula para você.</p>
+              <p class="texto-suave"><span class="carregando"></span> Estamos escrevendo esta aula para você...</p>
               <div class="linha larga"></div>
               <div class="linha"></div>
               <div class="linha curta"></div>

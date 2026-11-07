@@ -36,6 +36,10 @@
                   </a>
                 }
 
+                @if (!c.acoes.includes('inscrever') && rotuloProxima(); as rotulo) {
+                  <span class="proxima-info" [title]="rotulo">{{ rotulo }}</span>
+                }
+
                 @if (acoesMenu().length > 0) {
                   <div class="menu-ancora">
                     <button class="botao botao-neutro botao-md" type="button" (click)="menuAberto.set(!menuAberto())">Gerenciar</button>
@@ -127,6 +131,11 @@
                 <h2>{{ modulo.titulo }}</h2>
               </div>
               <div class="modulo-direita">
+                @if (c.inscricao) {
+                  <span class="contagem" [class.completa]="concluidasNoModulo(modulo) === modulo.aulas.length">
+                    {{ concluidasNoModulo(modulo) }}/{{ modulo.aulas.length }} aulas
+                  </span>
+                }
                 <span class="selo" [class.selo-liberado]="modulo.liberado">{{ modulo.liberado ? 'Liberado' : 'Bloqueado' }}</span>
                 <span class="seta" [class.aberta]="moduloAberto() === modulo.id">›</span>
               </div>

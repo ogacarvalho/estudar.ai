@@ -1,10 +1,13 @@
-import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CursosApi } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
+import { CursoDetalhe } from '../../core/api/modelos';
 import { Blocos } from '../../shared/blocos/blocos';
 import { PlayerAula } from '../../shared/blocos/player-aula';
 import { EstadoAula } from './estado-aula';
+
+const CHAVE_CABECALHO = 'courseai.cabecalhoAula';
 
 @Component({
   selector: 'app-aula',
@@ -25,17 +28,41 @@ export class AulaPagina {
   readonly erroAcao = signal<string | null>(null);
   readonly cursoConcluido = signal(false);
 
+  /** Cabeçalho recolhido por padrão; a escolha do usuário fica guardada no navegador. */
+  readonly cabecalhoAberto = signal(this.lerPreferencia());
+  /** Estrutura do curso, para "Aula x de y" e a lista de aulas do módulo. */
+  readonly curso = signal<CursoDetalhe | null>(null);
+
+  readonly posicao = computed(() => {
+    const curso = this.curso();
+    if (!curso) return null;
+    const todas = curso.modulos.flatMap((m) => m.aulas);
+    const indice = todas.findIndex((a) => a.id === this.aulaId());
+    return indice < 0 ? null : { atual: indice + 1, total: todas.length };
+  });
+
+  readonly moduloAtual = computed(() =>
+    this.curso()?.modulos.find((m) => m.aulas.some((a) => a.id === this.aulaId())) ?? null);
+
   constructor() {
     effect(() => {
       this.player.parar();
       this.erroAcao.set(null);
+      this.cursoConcluido.set(false);
       void this.estado.carregar(this.aulaId());
       window.scrollTo({ top: 0 });
     });
+    // A estrutura do curso só precisa ser buscada de novo quando muda o curso (ou o progresso, ao concluir).
+    effect(() => void this.carregarCurso(this.id()));
     inject(DestroyRef).onDestroy(() => {
       this.estado.destruir();
       this.player.parar();
     });
+  }
+
+  alternarCabecalho(): void {
+    this.cabecalhoAberto.update((aberto) => !aberto);
+    try { localStorage.setItem(CHAVE_CABECALHO, this.cabecalhoAberto() ? '1' : '0'); } catch { /* modo privado */ }
   }
 
   ouvir(): void {
@@ -43,13 +70,20 @@ export class AulaPagina {
     if (aula) this.player.alternar(aula);
   }
 
-  async concluir(): Promise<void> {
+  /** Aula ainda não concluída: conclui e avança. Já concluída: só avança. */
+  async avancar(): Promise<void> {
     const aula = this.estado.aula();
     if (!aula) return;
+    if (aula.concluida) {
+      await this.router.navigate(aula.proxima ? ['/curso', aula.cursoId, 'aula', aula.proxima.id] : ['/curso', aula.cursoId]);
+      return;
+    }
+
     this.concluindo.set(true);
     this.erroAcao.set(null);
     try {
       const resultado = await this.api.concluirAula(aula.id);
+      void this.carregarCurso(aula.cursoId);
       if (resultado.cursoConcluido) {
         this.cursoConcluido.set(true);
         this.estado.aula.set({ ...aula, concluida: true, percentual: resultado.percentual });
@@ -63,5 +97,17 @@ export class AulaPagina {
     } finally {
       this.concluindo.set(false);
     }
+  }
+
+  private async carregarCurso(cursoId: string): Promise<void> {
+    try {
+      this.curso.set(await this.api.obter(cursoId));
+    } catch {
+      this.curso.set(null);   // a aula funciona sem a estrutura; só perde a lista e o "x de y"
+    }
+  }
+
+  private lerPreferencia(): boolean {
+    try { return localStorage.getItem(CHAVE_CABECALHO) === '1'; } catch { return false; }
   }
 }

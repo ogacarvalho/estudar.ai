@@ -13,6 +13,8 @@
     <input class="campo" placeholder="Buscar curso por título..." [value]="busca()" (input)="busca.set($any($event.target).value)" />
   </div>
 
+  @if (erro(); as mensagem) { <p class="erro erro-aba">{{ mensagem }}</p> }
+
   <div class="lista">
     <div class="degrade-topo"></div>
     <div class="rolagem">
@@ -32,8 +34,28 @@
                 <div class="item-detalhe-interno">
                   <p class="texto-suave descricao">{{ curso.descricao }}</p>
                   <div class="item-acoes">
-                    <a class="botao" [routerLink]="['/curso', curso.id]">Abrir</a>
+                    <a class="botao botao-acao" [routerLink]="destino(curso)">{{ curso.ultimaAulaId ? 'Continuar' : 'Começar' }}</a>
+                    <a class="botao botao-neutro" [routerLink]="['/curso', curso.id]">Ver curso</a>
                   </div>
+                  @if (acoesDe(curso).length > 0) {
+                    <p class="gerenciar-titulo">Gerenciar</p>
+                    <div class="item-acoes">
+                      @for (acao of acoesDe(curso); track acao) {
+                        <button
+                          type="button"
+                          class="botao"
+                          [class.botao-neutro]="!ACOES_ABA[acao]!.perigo"
+                          [class.botao-perigo]="ACOES_ABA[acao]!.perigo"
+                          [class.confirmar]="confirmando() === curso.id + ':' + acao"
+                          [disabled]="executando() !== null"
+                          (click)="executar(curso, acao)"
+                        >
+                          @if (executando() === curso.id + ':' + acao) { <span class="carregando"></span> }
+                          {{ confirmando() === curso.id + ':' + acao ? 'Confirmar?' : ACOES_ABA[acao]!.rotulo }}
+                        </button>
+                      }
+                    </div>
+                  }
                 </div>
               </div>
             </article>

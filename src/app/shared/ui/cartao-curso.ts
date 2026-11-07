@@ -11,6 +11,9 @@ import { CursoResumo } from '../../core/api/modelos';
     <article class="cartao-curso cartao">
       @if (curso().capaUrl) {
         <img class="capa" [src]="curso().capaUrl" alt="" loading="lazy" />
+      } @else {
+        <!-- Sem capa (ainda gerando ou curso antigo): capa neutra, para a grade ficar alinhada. -->
+        <div class="capa capa-neutra" aria-hidden="true"><span>{{ curso().titulo.charAt(0) }}</span></div>
       }
       <p class="sobretitulo">{{ curso().genero }} • {{ curso().origem === 'plataforma' ? 'Plataforma' : 'Comunidade' }}</p>
       <h2>{{ curso().titulo }}</h2>
@@ -32,6 +35,14 @@ import { CursoResumo } from '../../core/api/modelos';
     :host { display: block; height: 100%; }
     .cartao-curso { display: flex; flex-direction: column; height: 100%; padding: var(--esp-4); }
     .capa { width: 100%; aspect-ratio: 16 / 9; margin-bottom: var(--esp-3); object-fit: cover; border-radius: var(--raio-md); }
+    .capa-neutra {
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--cor-superficie) 70%, transparent), transparent 45%),
+        linear-gradient(135deg, var(--cor-superficie-3), var(--cor-acao-fundo));
+    }
+    .capa-neutra span { font-size: 2.5rem; font-weight: var(--peso-forte); color: color-mix(in srgb, var(--cor-acao-texto) 45%, transparent); }
     h2 {
       margin-top: var(--esp-1);
       font-size: var(--texto-lg);

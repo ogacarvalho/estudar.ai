@@ -42,7 +42,10 @@ h1 { font-size: var(--texto-2xl); line-height: 1.2; }
 
 .modulo-cabecalho { display: flex; width: 100%; align-items: flex-start; justify-content: space-between; gap: var(--esp-4); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .modulo-cabecalho h2 { font-size: var(--texto-lg); }
-.modulo-direita { display: flex; flex: none; align-items: center; gap: var(--esp-2); }
+.modulo-direita { display: flex; flex: none; align-items: center; gap: var(--esp-3); }
+.contagem { font-size: var(--texto-xs); color: var(--cor-texto-fraco); }
+.contagem.completa { color: var(--cor-acao-texto); }
+.proxima-info { max-width: 360px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--texto-xs); color: var(--cor-texto-suave); }
 
 .recolhivel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--duracao-padrao) ease-out, opacity var(--duracao-padrao) ease-out, margin var(--duracao-padrao) ease-out; }
 .recolhivel.aberto { grid-template-rows: 1fr; opacity: 1; margin-top: var(--esp-4); }

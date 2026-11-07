@@ -20,9 +20,16 @@ export class TemaService {
   readonly fundoVisivel = computed(() => this.fundoAtivo() && this.atual() === 'claro');
 
   constructor() {
+    // Adota o tema do perfil só quando a sessão muda de usuário (login/carregamento).
+    // Depois disso o tema local manda: respostas atrasadas do servidor não podem desfazer uma troca recente.
+    let usuarioAplicado: string | null = null;
     effect(() => {
-      const tema = this.sessao.usuario()?.tema;
-      if (tema) this.atual.set(tema);
+      const usuario = this.sessao.usuario();
+      if (usuario && usuario.id !== usuarioAplicado) {
+        usuarioAplicado = usuario.id;
+        this.atual.set(usuario.tema);
+      }
+      if (!usuario) usuarioAplicado = null;
     });
 
     effect(() => {

@@ -107,6 +107,17 @@ export class Curso {
     return ultima ?? liberadas.find((a) => !a.concluida) ?? c.modulos[0]?.aulas[0] ?? null;
   });
 
+  /** "2.3 Comandos de voo": onde o botão Começar/Continuar vai levar. */
+  readonly rotuloProxima = computed(() => {
+    const aula = this.proximaAula();
+    const modulo = this.curso()?.modulos.find((m) => m.aulas.some((a) => a.id === aula?.id));
+    return aula && modulo ? `${modulo.ordem}.${aula.ordem} ${aula.titulo}` : null;
+  });
+
+  concluidasNoModulo(modulo: { aulas: { concluida: boolean }[] }): number {
+    return modulo.aulas.filter((a) => a.concluida).length;
+  }
+
   constructor() {
     effect(() => void this.carregar(this.id()));
     effect(() => {

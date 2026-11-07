@@ -1,46 +1,60 @@
-.aula { display: grid; gap: var(--esp-5); }
+.aula { display: grid; gap: var(--esp-4); width: 100%; max-width: var(--largura-conteudo-aula); margin: 0 auto; }
 
-.voltar { justify-self: start; font-size: var(--texto-sm); color: var(--cor-texto-suave); transition: color var(--duracao-rapida); }
-.voltar:hover { color: var(--cor-texto); }
+/* ── Barra do curso: compacta, mesma largura do conteúdo, recolhível ── */
+.barra { padding: var(--esp-2) var(--esp-3) var(--esp-2) var(--esp-4); transition: box-shadow var(--duracao-padrao), border-color var(--duracao-padrao); }
+.barra:hover, .barra.aberta { border-color: var(--cor-borda-forte); }
+.barra.aberta { box-shadow: var(--sombra-md); }
+.barra-linha { display: flex; align-items: center; gap: var(--esp-4); min-height: 36px; }
 
-/* Cabeçalho (StepHeader do original) */
-.cabecalho { display: grid; gap: var(--esp-1); padding: var(--esp-5); }
-h1 { font-size: var(--texto-xl); }
-.modulo { margin-top: var(--esp-1); font-size: var(--texto-sm); }
-.trilho { height: 6px; margin-top: var(--esp-3); overflow: hidden; border-radius: var(--raio-total); background: var(--cor-superficie-3); }
+.voltar { display: flex; min-width: 0; flex: 1; gap: var(--esp-1); font-size: var(--texto-sm); font-weight: var(--peso-medio); color: var(--cor-texto); transition: color var(--duracao-rapida); }
+.voltar span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.voltar:hover { color: var(--cor-acao-texto); }
+
+.local { flex: none; font-size: var(--texto-xs); color: var(--cor-texto-suave); }
+
+.progresso { display: flex; flex: none; align-items: center; gap: var(--esp-2); font-size: var(--texto-xs); color: var(--cor-texto-suave); }
+.trilho { width: 96px; height: 6px; overflow: hidden; border-radius: var(--raio-total); background: var(--cor-superficie-3); }
 .preenchimento { height: 100%; border-radius: inherit; background: var(--cor-acao); transition: width 1400ms ease-out; }
 
-/* Cartão da aula: centralizado e mais estreito, como a subetapa expandida do original. */
-.conteudo {
-  width: 100%;
-  max-width: var(--largura-conteudo-aula);
-  margin: 0 auto;
-  padding: var(--esp-5);
-  box-shadow: var(--sombra-hover);
-}
-.conteudo-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); }
-.conteudo-titulo { min-width: 0; font-size: var(--texto-lg); }
+.alternar { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border: 0; border-radius: var(--raio-sm); background: none; cursor: pointer; transition: background-color var(--duracao-rapida); }
+.alternar:hover { background: var(--cor-superficie-3); }
+
+@media (max-width: 640px) { .local, .progresso span { display: none; } .trilho { width: 56px; } }
+
+.recolhivel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--duracao-padrao) ease-out, opacity var(--duracao-padrao) ease-out; }
+.recolhivel.aberto { grid-template-rows: 1fr; opacity: 1; }
+.recolhivel-interno { min-height: 0; overflow: hidden; }
+
+.modulo-titulo { margin: var(--esp-3) 0 var(--esp-2); }
+.carregando-indice { padding-bottom: var(--esp-2); font-size: var(--texto-sm); }
+
+/* Índice das aulas do módulo */
+.indice { display: grid; gap: 2px; margin: 0 0 var(--esp-2); padding: 0; list-style: none; }
+.indice a { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2); border-radius: var(--raio-sm); color: var(--cor-texto-2); font-size: var(--texto-sm); transition: background-color var(--duracao-rapida), color var(--duracao-rapida); }
+.indice a:hover { background: var(--cor-superficie-2); color: var(--cor-texto); }
+.indice a.atual { background: var(--cor-acao-fundo); color: var(--cor-acao-texto); font-weight: var(--peso-medio); }
+.marca { display: grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: var(--raio-total); background: var(--cor-superficie-3); color: var(--cor-texto-suave); font-size: 11px; font-weight: var(--peso-forte); }
+.indice a.feita .marca { background: var(--cor-acao); color: #fff; }
+.indice-titulo { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.indice-minutos { flex: none; font-size: var(--texto-xs); color: var(--cor-texto-fraco); }
+
+/* ── Cartão da aula ── */
+.conteudo { padding: var(--esp-5); box-shadow: var(--sombra-hover); }
+.conteudo-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); min-height: 36px; }
+.feita-texto { color: var(--cor-acao-texto); }
 .ferramentas { display: flex; flex: none; align-items: center; gap: var(--esp-2); }
 .ferramentas .ativo { border-color: var(--cor-acao-borda); background: var(--cor-acao-fundo); color: var(--cor-acao-texto); }
-.oculos { display: inline-flex; padding: 6px; color: var(--cor-texto-fraco); transition: color var(--duracao-padrao); }
+.oculos { display: inline-flex; padding: 4px; color: var(--cor-texto-fraco); transition: color var(--duracao-padrao); }
 .oculos:hover { color: var(--cor-texto-2); }
-.oculos svg { width: 32px; height: 32px; }
+.oculos svg { width: 30px; height: 30px; }
 
-/* Conteúdo (LessonNodeViewer do original) */
-.leitor { display: grid; gap: var(--esp-6); max-width: 64rem; margin: var(--esp-4) auto 0; }
-.leitor-cabecalho { padding: var(--esp-6) var(--esp-6) 0; }
-.leitor-cabecalho h3 { margin-top: var(--esp-1); font-size: var(--texto-2xl); letter-spacing: -0.01em; }
+.leitor-cabecalho { max-width: 64rem; margin: var(--esp-4) auto 0; padding: var(--esp-2) var(--esp-6) 0; }
+.leitor-cabecalho h1 { font-size: var(--texto-2xl); line-height: 1.2; letter-spacing: -0.01em; }
 .objetivo { margin-top: var(--esp-3); font-size: var(--texto-md); line-height: var(--altura-linha-texto); color: var(--cor-texto-2); }
 
-.rodape {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-4);
-  margin-top: var(--esp-6);
-  padding-top: var(--esp-5);
-  border-top: 1px solid var(--cor-borda);
-}
+.leitor { max-width: 64rem; margin: var(--esp-4) auto 0; }
+
+.rodape { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); margin-top: var(--esp-6); padding-top: var(--esp-5); border-top: 1px solid var(--cor-borda); }
 .parabens { display: grid; flex: 1; justify-items: center; gap: var(--esp-2); padding: var(--esp-6); text-align: center; }
 .parabens h2 { font-size: var(--texto-lg); }
 
