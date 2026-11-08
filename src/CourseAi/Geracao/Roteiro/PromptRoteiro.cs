@@ -28,6 +28,12 @@ public static class PromptRoteiro
         - "minutos_estimados": tempo realista de estudo da aula (leitura + prática), entre 5 e 30.
         - "capa.prompt_imagem": descrição visual detalhada, em inglês, de uma capa sem texto.
         - Títulos curtos e claros. "descricao": 2 a 3 frases que convençam o aluno a começar.
+        - "ficha_do_curso": os fatos que TODAS as aulas devem respeitar, para o curso ser coerente do início ao fim.
+          Quando ajudar o tema, crie 1 ou 2 personagens ou cenários fixos (nome, situação e números) e reutilize-os
+          nos exemplos de várias aulas. Inclua também valores e medidas de referência (ex.: a receita base, a renda do
+          personagem), a versão ou edição da ferramenta usada, a terminologia adotada e decisões técnicas do curso.
+          Itens curtos e objetivos, de 5 a 15. Os planos das aulas devem usar exatamente esses fatos.
+        - Alertas de segurança e avisos legais entram só nas aulas em que o risco aparece, nunca em todas.
         """;
 
     /// <summary>A chamada completa do roteiro. Usada pelo handler e pela ferramenta Inspecionar (mesmo pedido).</summary>
@@ -70,13 +76,14 @@ public static class PromptRoteiro
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["titulo", "descricao", "publico_alvo", "pre_requisitos", "objetivos", "capa", "modulos"],
+          "required": ["titulo", "descricao", "publico_alvo", "pre_requisitos", "objetivos", "ficha_do_curso", "capa", "modulos"],
           "properties": {
             "titulo": { "type": "string" },
             "descricao": { "type": "string" },
             "publico_alvo": { "type": "string" },
             "pre_requisitos": { "type": "array", "items": { "type": "string" } },
             "objetivos": { "type": "array", "items": { "type": "string" } },
+            "ficha_do_curso": { "type": "array", "items": { "type": "string" } },
             "capa": {
               "type": "object",
               "additionalProperties": false,

@@ -8,7 +8,9 @@ public sealed record RoteiroCurso(
     List<string> PreRequisitos,
     List<string> Objetivos,
     CapaRoteiro Capa,
-    List<ModuloRoteiro> Modulos);
+    List<ModuloRoteiro> Modulos,
+    // Fatos que todas as aulas respeitam (personagens, valores de referência, versões, termos). Nulo em roteiros antigos.
+    List<string>? FichaDoCurso = null);
 
 public sealed record CapaRoteiro(string PromptImagem, string Alt);
 

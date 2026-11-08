@@ -71,6 +71,8 @@ def main() -> None:
     print(f"# {r['titulo']}\n\nPedido: {curso['pedido']} · Variante: {(curso['config'] or {}).get('rotulo', '—')} · Custo: US$ {curso['custo']}\n")
     print(f"**Descrição:** {r['descricao']}\n\n**Público:** {r['publico_alvo']}\n\n**Pré-requisitos:** {'; '.join(r['pre_requisitos'])}\n")
     print("**Objetivos:**\n" + "\n".join(f"- {o}" for o in r["objetivos"]) + "\n")
+    if r.get("ficha_do_curso"):
+        print("**Ficha do curso:**\n" + "\n".join(f"- {f}" for f in r["ficha_do_curso"]) + "\n")
     for i, m in enumerate(r["modulos"], 1):
         print(f"## Módulo {i}: {m['titulo']}\n_{m['objetivo']}_\n")
         for j, a in enumerate(m["aulas"], 1):

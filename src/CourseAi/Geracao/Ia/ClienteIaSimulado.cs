@@ -69,6 +69,7 @@ public sealed class ClienteIaSimulado : IClienteIa
             publico_alvo = "Iniciantes curiosos",
             pre_requisitos = Array.Empty<string>(),
             objetivos = new[] { "Entender os conceitos principais", "Aplicar o conhecimento em situações reais" },
+            ficha_do_curso = new[] { "Personagem fixo: Ana, iniciante, que aprende junto com o aluno" },
             capa = new { prompt_imagem = $"Minimal cover illustration about {titulo}", alt = titulo },
             modulos = modulos.Select((m, i) => new
             {

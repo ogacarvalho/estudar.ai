@@ -24,6 +24,13 @@ public static class PromptAula
         - Em "texto", use markdown simples: parágrafos, **negrito**, listas. Sem títulos de nível 1.
         - Use apenas os blocos permitidos. Precisão acima de tudo: na dúvida, generalize em vez de inventar
           números, datas, leis ou citações.
+        - Respeite a "ficha_do_curso" do roteiro: use os mesmos personagens, números, versões e termos, sem contradizê-los.
+          Os exemplos de um mesmo personagem devem bater com os dados dele (e com as tabelas da própria aula).
+        - Atalhos, menus, comandos e nomes de botões: só os que você tem certeza para a versão do curso. Se não tiver
+          certeza do equivalente no Mac (ou em outro sistema), deixe esse campo vazio (null) em vez de adivinhar.
+        - Avisos como "valores ilustrativos" ou "não é recomendação": no máximo uma vez, curto, sem bloco próprio.
+          Alertas só para riscos desta aula; não repita alertas genéricos de aulas anteriores.
+        - Se houver exercícios, coloque-os antes do "resumo", que é sempre o último bloco.
         """;
 
     /// <summary>Contexto de uma aula dentro do curso, para montar a chamada.</summary>

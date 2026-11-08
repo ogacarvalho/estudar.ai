@@ -63,3 +63,22 @@ aulas em Sonnet `medium`. 12 cursos, 36 aulas, custo total de texto US$ 2,40.
 4. A testar: Opus `medium` no roteiro (tempo e custo), Haiku `medium` nas aulas (precisão de detalhes), e as correções de
    estrutura (fatos do curso, revisão de detalhes técnicos).
 5. O tempo do roteiro no Opus (2,5–3 min) exige mudança de UX: estrutura primeiro e detalhamento em paralelo, ou streaming.
+
+### 2026-11-08 — rodada 2 (ficha do curso e esforço)
+Mudanças testadas: campo `ficha_do_curso` no roteiro (personagens, valores de referência, versão, termos, decisões),
+regras novas no redator (respeitar a ficha, não adivinhar atalhos/comandos, avisos no máximo uma vez, alertas só do
+risco da aula) e resumo sempre no fim (garantido no código). Variantes: Opus `medium` × `high` no roteiro; Haiku
+`medium` × `low` nas aulas. Custo: US$ 1,35 (3 roteiros + 12 aulas).
+
+| Achado | Resultado |
+|---|---|
+| Ficha do curso | Excelente nas duas variantes do Opus: versão do Excel e limites de função, arquivo-base com colunas e produtos, regras de comissão, nomes de Tabelas, convenção de atalhos; em finanças, personagem com todos os números e terminologia única |
+| Aulas respeitam a ficha | Sim: mesmos números da personagem em todas as aulas, mesmo arquivo e produtos |
+| Atalhos de Mac | Haiku `low` passou a deixar "—" quando não sabe, em vez de errar |
+| Opus `medium` × `high` | Qualidade equivalente; economia pequena (≈ 10% de tempo e custo). O que pesa é o tamanho do roteiro (28–29 aulas no Excel) |
+| Haiku `medium` nas aulas | Não melhorou: errou 2 atalhos (Ctrl+B para negrito no Excel em português; Cmd+; no Mac) e ficou mais lento |
+| Resumo no fim | 100% (garantido no código) |
+| Avisos "ilustrativos" | Diminuíram, mas o Haiku ainda repete em aulas de finanças |
+
+**Decisão:** roteiro Opus `high` + ficha do curso; aulas Haiku `low`. Próximo: tamanho ideal do curso (o Opus tende ao
+máximo de 30 aulas, o que alonga o roteiro para ~3,5 min e encarece) e trabalho por gênero, começando pela onda 1.

@@ -120,6 +120,9 @@ public static partial class DiagnosticoGeracao
         var repetidos = aulas.GroupBy(a => a.Titulo.Trim().ToLowerInvariant()).Where(g => g.Count() > 1).Select(g => g.First().Titulo).ToList();
         if (repetidos.Count > 0) avisos.Add(Aviso.Atencao($"Títulos de aula repetidos: {string.Join("; ", repetidos)}."));
 
+        if (salvo.FichaDoCurso is not { Count: > 0 })
+            avisos.Add(Aviso.Info("Roteiro sem ficha do curso (fatos compartilhados entre as aulas)."));
+
         var notasCurtas = aulas.Count(a => Palavra().Count(a.NotasParaRedator) < 15);
         if (notasCurtas > 0) avisos.Add(Aviso.Info($"{notasCurtas} aula(s) com notas para o redator muito curtas (< 15 palavras)."));
 

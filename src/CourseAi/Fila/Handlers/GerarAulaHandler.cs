@@ -83,15 +83,19 @@ public sealed class GerarAulaHandler(
             new PromptAula.ContextoAula(aula.CursoId, aula.Id, aula.Titulo, aula.RoteiroJson, plano, aula.ModuloTitulo, anterior, proxima),
             blocos, opcoes.Value.Com(ConfigIaCurso.Ler(aula.ConfigIa))), ct);
 
-    /// <summary>Descarta blocos de tipo não permitido (defesa extra além do schema).</summary>
+    /// <summary>Descarta blocos de tipo não permitido (defesa extra além do schema) e põe o resumo no fim.</summary>
     public static string FiltrarBlocos(JsonElement json, HashSet<string> permitidos)
     {
         var blocos = new JsonArray();
+        var resumos = new List<JsonNode?>();
         foreach (var bloco in json.GetProperty("blocos").EnumerateArray())
         {
-            if (bloco.TryGetProperty("tipo", out var tipo) && permitidos.Contains(tipo.GetString() ?? ""))
-                blocos.Add(JsonNode.Parse(bloco.GetRawText()));
+            if (!bloco.TryGetProperty("tipo", out var tipo) || !permitidos.Contains(tipo.GetString() ?? "")) continue;
+            // O resumo fecha a aula: se a IA o colocou antes dos exercícios, ele vai para o fim.
+            if (tipo.GetString() == "resumo") resumos.Add(JsonNode.Parse(bloco.GetRawText()));
+            else blocos.Add(JsonNode.Parse(bloco.GetRawText()));
         }
+        foreach (var resumo in resumos) blocos.Add(resumo);
 
         if (blocos.Count == 0) throw new ErroIaException("A IA não devolveu nenhum bloco válido.");
         return new JsonObject { ["blocos"] = blocos }.ToJsonString();

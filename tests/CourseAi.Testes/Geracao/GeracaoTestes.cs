@@ -116,6 +116,16 @@ public class SchemaAulaTestes
     }
 
     [Fact]
+    public void Filtro_poe_o_resumo_no_fim()
+    {
+        var json = JsonDocument.Parse("""
+            { "blocos": [ { "tipo": "texto", "markdown": "a" }, { "tipo": "resumo", "pontos": [] }, { "tipo": "exercicio", "enunciado": "x" } ] }
+            """).RootElement;
+        var resultado = JsonDocument.Parse(GerarAulaHandler.FiltrarBlocos(json, ["texto", "resumo", "exercicio"])).RootElement;
+        Assert.Equal(["texto", "exercicio", "resumo"], resultado.GetProperty("blocos").EnumerateArray().Select(b => b.GetProperty("tipo").GetString()));
+    }
+
+    [Fact]
     public void Filtro_falha_sem_nenhum_bloco_valido()
     {
         var json = JsonDocument.Parse("""{ "blocos": [ { "tipo": "video" } ] }""").RootElement;
