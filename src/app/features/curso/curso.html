@@ -9,7 +9,7 @@
         <div class="cabecalho-texto">
           <p class="sobretitulo">
             {{ c.genero }} • {{ origem() }}
-            @if (c.ehDono) { • {{ c.visibilidade === 'publico' ? 'Público' : 'Privado' }} }
+            @if (c.ehDono || c.somenteLeitura) { • {{ c.visibilidade === 'publico' ? 'Público' : 'Privado' }} }
           </p>
           <h1>{{ c.titulo }} @if (concluido()) { <span class="selo selo-concluido selo-titulo">✓ Concluído</span> }</h1>
 
@@ -45,7 +45,7 @@
               </div>
             }
 
-            @if (c.status !== 'gerando_roteiro' && c.status !== 'falhou') {
+            @if (c.status !== 'gerando_roteiro' && c.status !== 'falhou' && !c.somenteLeitura) {
               @if (c.acoes.includes('inscrever')) {
                 <button class="botao botao-acao botao-md" type="button" [disabled]="ocupado()" (click)="executar('inscrever')">Inscrever-se</button>
               } @else if (proximaAula(); as aula) {
@@ -59,6 +59,13 @@
               }
             }
           </div>
+
+          @if (c.somenteLeitura) {
+            <p class="somente-leitura">
+              <strong>Somente leitura.</strong> Este curso é de outra pessoa: você pode inspecionar e, se preciso, excluir por moderação,
+              mas não abre aulas nem gera conteúdo. Este acesso fica registrado.
+            </p>
+          }
 
           @if (erro(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
         </div>
@@ -175,7 +182,7 @@
                             <p class="aula-titulo">{{ modulo.ordem }}.{{ aula.ordem }} {{ aula.titulo }}</p>
                             <p class="aula-sub">{{ aula.minutosEstimados }} min</p>
                           </div>
-                          <span class="aula-aviso">{{ modulo.liberado ? 'Inscreva-se para acessar' : 'Conclua o módulo anterior' }}</span>
+                          <span class="aula-aviso">{{ c.somenteLeitura ? 'Somente leitura' : modulo.liberado ? 'Inscreva-se para acessar' : 'Conclua o módulo anterior' }}</span>
                         </div>
                       } @else if (aula.status === 'pronta') {
                         <a class="aula aula-pronta" [class.concluida]="aula.concluida" [routerLink]="['/curso', c.id, 'aula', aula.id]">

@@ -70,6 +70,8 @@ export interface CursoDetalhe {
   inscricao: { percentual: number; ultimaAulaId: string | null; concluidaEm: string | null } | null;
   modulos: ModuloItem[];
   acoes: Acao[];
+  /** Admin olhando o curso de outra pessoa: vê e inspeciona, mas não abre aulas nem gera conteúdo. */
+  somenteLeitura: boolean;
 }
 
 export type ResultadoCriacao =

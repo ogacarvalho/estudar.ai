@@ -17,6 +17,10 @@ const ROTULO_ETAPA: Record<string, string> = {
   triagem: 'Triagem', juiz_similaridade: 'Juiz de similaridade', roteiro: 'Roteiro', aula: 'Aula', imagem: 'Imagem',
 };
 
+const ROTULO_ACESSO: Record<string, string> = {
+  ver_curso: 'Viu o curso', inspecionar: 'Inspecionou', exportar: 'Exportou o JSON', arquivar: 'Excluiu (moderação)',
+};
+
 /**
  * Ferramenta de depuração do admin: tudo sobre um curso — o que foi pedido à IA, o que ela entregou,
  * o que o sistema salvou e o diagnóstico automático das regras dos prompts.
@@ -54,6 +58,7 @@ export class Inspecionar {
   readonly segundos = segundos;
   readonly dataHora = dataHora;
   readonly rotuloEtapa = (etapa: string) => ROTULO_ETAPA[etapa] ?? etapa;
+  readonly rotuloAcesso = (acao: string) => ROTULO_ACESSO[acao] ?? acao;
 
   readonly aulas = computed(() =>
     (this.dados()?.modulos ?? []).flatMap((m) => m.aulas.map((a) => ({ ...a, rotulo: `${m.ordem}.${a.ordem}`, modulo: m.titulo }))));

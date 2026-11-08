@@ -95,6 +95,22 @@
               </div>
 
               <section class="cartao grupo">
+                <h3>Acessos de administradores</h3>
+                @if (d.acessosAdmin.length > 0) {
+                  <table class="tabela">
+                    <thead><tr><th>Quando</th><th>Administrador</th><th>Ação</th></tr></thead>
+                    <tbody>
+                      @for (a of d.acessosAdmin; track $index) {
+                        <tr><td>{{ dataHora(a.criadoEm) }}</td><td>{{ a.nome }} · {{ a.email }}</td><td>{{ rotuloAcesso(a.acao) }}</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                } @else {
+                  <p class="texto-suave nota">Nenhum acesso registrado. Só entram aqui os acessos de admins a cursos de outras pessoas (no máximo um por ação a cada 30 minutos).</p>
+                }
+              </section>
+
+              <section class="cartao grupo">
                 <h3>Dados técnicos</h3>
                 <dl class="pares compactos">
                   <dt>Id</dt><dd class="mono">{{ d.curso.id }}</dd>

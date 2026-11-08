@@ -177,8 +177,12 @@ export interface RoteiroJson {
   modulos: { titulo: string; objetivo: string; aulas: PlanoAula[] }[];
 }
 
+export interface AcessoAdmin { email: string; nome: string; acao: string; criadoEm: string; }
+
 export interface Inspecao {
   curso: CursoInspecao;
+  /** Quando admins viram ou agiram sobre este curso (se for de outra pessoa). */
+  acessosAdmin: AcessoAdmin[];
   triagem: { pedidoOriginal: string; tituloCanonico: string; palavrasChave: string[] };
   configuracao: {
     provedorIa: string;

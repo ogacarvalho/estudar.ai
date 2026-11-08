@@ -15,6 +15,8 @@ h1 { font-size: var(--texto-2xl); line-height: 1.2; }
 
 .acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); align-items: center; margin-top: var(--esp-3); }
 .acoes:empty { display: none; }
+.somente-leitura { margin-top: var(--esp-3); padding: var(--esp-3) var(--esp-4); border: 1px solid var(--cor-borda); border-radius: var(--raio-md); background: var(--cor-superficie-2); font-size: var(--texto-xs); line-height: 1.6; color: var(--cor-texto-suave); }
+.somente-leitura strong { color: var(--cor-texto); font-weight: var(--peso-medio); }
 .menu-ancora { position: relative; }
 .menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; display: grid; min-width: 230px; padding: var(--esp-1); box-shadow: var(--sombra-hover); }
 .menu button { padding: 8px 12px; border: 0; border-radius: var(--raio-sm); background: none; color: var(--cor-texto-2); font: inherit; font-size: var(--texto-sm); text-align: left; cursor: pointer; }
