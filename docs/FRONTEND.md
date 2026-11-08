@@ -124,4 +124,3 @@ Os valores acima são o ponto de partida e serão ajustados visualmente.
 - Tela cheia, fundo liso, coluna de texto com no máximo ~68 caracteres por linha, `--fonte-leitura` em `--texto-leitura`.
 - Controles mínimos que somem após alguns segundos sem movimento: sair, ouvir/pausar, velocidade do áudio, próxima aula.
 - Usa os **mesmos componentes de bloco** da aula, em variante "leitura".
-- Referência de implementação: componentes `step-reading-mode` e serviço de áudio do `prototipo/frontend`.
