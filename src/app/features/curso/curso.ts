@@ -50,10 +50,13 @@ const ACOES: Record<Acao, ConfigAcao> = {
   },
   baixar_pdf: { rotulo: 'PDF do curso' },
   baixar_audiolivro: { rotulo: 'Audiolivro' },
+  inspecionar: { rotulo: 'Inspecionar' },
 };
 
 /** Ações que aparecem no menu "Gerenciar" (as demais têm botões próprios). */
-const ACOES_MENU = new Set<Acao>(['desinscrever', 'publicar', 'despublicar', 'completar', 'arquivar', 'regerar_roteiro', 'regerar_conteudo']);
+const ACOES_MENU = new Set<Acao>([
+  'desinscrever', 'publicar', 'despublicar', 'completar', 'arquivar', 'regerar_roteiro', 'regerar_conteudo', 'inspecionar',
+]);
 
 const STATUS_EM_ANDAMENTO = new Set(['gerando_roteiro', 'completando']);
 
@@ -215,6 +218,10 @@ export class Curso {
 
   pedirAcao(acao: Acao): void {
     this.menuAberto.set(false);
+    if (acao === 'inspecionar') {
+      void this.router.navigate(['/curso', this.id(), 'inspecionar']);
+      return;
+    }
     if (ACOES[acao].confirmacao) this.confirmando.set(acao);
     else void this.executar(acao);
   }

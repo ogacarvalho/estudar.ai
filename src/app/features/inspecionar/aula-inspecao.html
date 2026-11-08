@@ -1,0 +1,104 @@
+<div class="detalhe-aula">
+  <header class="detalhe-topo">
+    <div>
+      <p class="sobretitulo">Aula {{ rotulo() }}</p>
+      <h2>{{ aula().titulo }}</h2>
+      <p class="linha-meta">
+        <span class="status" [attr.data-status]="aula().status">{{ aula().status }}</span>
+        · {{ aula().minutosEstimados }} min estimados
+        · versão do conteúdo {{ aula().versaoConteudo }}
+        @if (aula().geradaEm) { · gerada em {{ dataHora(aula().geradaEm) }} }
+        @if (aula().diagnostico; as d) { · {{ numero(d.palavras) }} palavras · {{ aula().conteudo?.blocos?.length }} blocos }
+      </p>
+    </div>
+    <a class="botao botao-neutro botao-md" [routerLink]="['/curso', cursoId(), 'aula', aula().id]">Abrir aula</a>
+  </header>
+  @if (aula().erro) { <p class="erro">{{ aula().erro }}</p> }
+
+  <app-abas [opcoes]="opcoes()" [valor]="subAba()" [pequenas]="true" (escolher)="subAba.set($any($event))" />
+
+  @switch (subAba()) {
+    @case ('visao') {
+      <div class="pilha aparecer">
+        <section class="grupo">
+          <h3>Diagnóstico automático</h3>
+          @if (aula().diagnostico; as d) {
+            <app-avisos [avisos]="d.avisos" />
+            <div class="fichas">
+              @for (b of blocos(); track b[0]) { <span class="ficha">{{ b[0] }} <strong>{{ b[1] }}</strong></span> }
+              @if (d.blocosNaResposta !== null) { <span class="ficha">blocos na resposta da IA <strong>{{ d.blocosNaResposta }}</strong></span> }
+            </div>
+          } @else {
+            <p class="texto-suave">A aula ainda não foi gerada.</p>
+          }
+        </section>
+
+        <section class="grupo">
+          <h3>Plano da aula (vindo do roteiro)</h3>
+          <dl class="pares">
+            <dt>Objetivo</dt><dd>{{ aula().plano.objetivo }}</dd>
+            <dt>Conceitos-chave</dt><dd>{{ aula().plano.conceitos_chave.join(' • ') || '—' }}</dd>
+            <dt>Blocos planejados</dt>
+            <dd class="fichas">@for (b of aula().plano.blocos_planejados; track $index) { <span class="ficha">{{ b }}</span> }</dd>
+            <dt>Exemplos sugeridos</dt>
+            <dd><ul class="lista">@for (e of aula().plano.exemplos_sugeridos; track $index) { <li>{{ e }}</li> }</ul></dd>
+            <dt>Mídia</dt><dd><strong>{{ aula().plano.midia.tipo }}</strong>@if (aula().plano.midia.descricao) { — {{ aula().plano.midia.descricao }} }</dd>
+            <dt>Notas para o redator</dt><dd>{{ aula().plano.notas_para_redator }}</dd>
+            <dt>Minutos</dt><dd>{{ aula().plano.minutos_estimados }}</dd>
+          </dl>
+          <app-codigo titulo="Plano (JSON)" [valor]="aula().plano" />
+        </section>
+      </div>
+    }
+
+    @case ('chamada') {
+      <div class="pilha aparecer">
+        <div class="barra-chamadas">
+          @if (chamadas().length > 0) {
+            <label class="rotulo-inline" for="chamada-aula">Chamada</label>
+            <select id="chamada-aula" class="campo campo-pequeno" [value]="chamadaEscolhida() ?? chamadasRecentes()[0].id" (change)="chamadaEscolhida.set($any($event.target).value)">
+              @for (c of chamadasRecentes(); track c.id) {
+                <option [value]="c.id">{{ dataHora(c.criadoEm) }} · {{ c.sucesso ? 'sucesso' : 'falhou' }} · {{ c.modelo }} · {{ usd(c.custoUsd, 5) }}</option>
+              }
+              <option value="atual">Pedido montado agora (prompts atuais)</option>
+            </select>
+          } @else {
+            <p class="texto-suave">Nenhuma chamada registrada para esta aula (gerada antes do registro existir, ou ainda não gerada).</p>
+          }
+        </div>
+        @if (erro(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+        @if (pedido(); as p) {
+          <div class="troca-suave" [class.trocando]="carregando()">
+            <app-pedido-ia [pedido]="p" />
+          </div>
+        } @else if (carregando()) {
+          <div class="esqueleto-bloco"></div>
+        }
+      </div>
+    }
+
+    @case ('conteudo') {
+      <div class="pilha aparecer">
+        @if (aula().conteudo; as conteudo) {
+          <p class="texto-suave nota">O que foi salvo no banco e é exibido ao aluno (depois do filtro de blocos permitidos).</p>
+          <app-codigo titulo="conteudo_json" [valor]="conteudo" />
+        } @else {
+          <p class="texto-suave">Sem conteúdo salvo.</p>
+        }
+      </div>
+    }
+
+    @case ('narracao') {
+      <div class="pilha aparecer">
+        @if (aula().narracao; as trechos) {
+          <p class="texto-suave nota">Texto enviado ao Kokoro, derivado dos blocos de forma determinística ({{ trechos.length }} trechos).</p>
+          <ol class="trechos">
+            @for (t of trechos; track $index) { <li>{{ t }}</li> }
+          </ol>
+        } @else {
+          <p class="texto-suave">Sem conteúdo para narrar.</p>
+        }
+      </div>
+    }
+  }
+</div>

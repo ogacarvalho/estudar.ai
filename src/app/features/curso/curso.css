@@ -14,11 +14,14 @@ h1 { font-size: var(--texto-2xl); line-height: 1.2; }
 @media (max-width: 720px) { .cabecalho { flex-direction: column-reverse; } .capa { width: 100%; } }
 
 .acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); align-items: center; margin-top: var(--esp-3); }
+.acoes:empty { display: none; }
 .menu-ancora { position: relative; }
 .menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; display: grid; min-width: 230px; padding: var(--esp-1); box-shadow: var(--sombra-hover); }
 .menu button { padding: 8px 12px; border: 0; border-radius: var(--raio-sm); background: none; color: var(--cor-texto-2); font: inherit; font-size: var(--texto-sm); text-align: left; cursor: pointer; }
 .menu button:hover { background: var(--cor-superficie-2); color: var(--cor-texto); }
 .menu button.perigo { color: #b91c1c; }
+/* Ferramenta de admin: separada das ações do curso por uma linha fina. */
+.menu button.ferramenta { margin-top: var(--esp-1); border-top: 1px solid var(--cor-borda); border-radius: 0 0 var(--raio-sm) var(--raio-sm); color: var(--cor-texto-suave); }
 
 /* Progresso (ProgressBar do original) */
 .progresso { padding: var(--esp-4); }

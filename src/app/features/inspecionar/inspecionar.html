@@ -1,0 +1,371 @@
+<main class="pagina">
+  @if (dados(); as d) {
+    <div class="inspecao surgir">
+      <a class="voltar" [routerLink]="['/curso', d.curso.id]">← Voltar para o curso</a>
+
+      <header class="cartao cabecalho">
+        <div class="cabecalho-texto">
+          <p class="sobretitulo">Inspecionar · ferramenta do administrador</p>
+          <h1>{{ d.curso.titulo }}</h1>
+          <p class="linha-meta">
+            <span class="status" [attr.data-status]="d.curso.status">{{ d.curso.status }}</span>
+            · {{ d.curso.genero.nome }}
+            · IA {{ d.configuracao.provedorIa }}
+            · {{ d.curso.aulasGeradas }}/{{ d.curso.totalAulas }} aulas geradas
+            · {{ usd(d.curso.custoUsd) }} de {{ usd(d.curso.orcamentoUsd, 2) }}
+            @if (jobsAtivos() > 0) { · <span class="ao-vivo"><span class="carregando"></span> {{ jobsAtivos() }} na fila, atualizando sozinho</span> }
+          </p>
+        </div>
+        <div class="cabecalho-acoes">
+          <button class="botao botao-neutro botao-md" type="button" [disabled]="atualizando()" (click)="carregar(d.curso.id)">
+            @if (atualizando()) { <span class="carregando"></span> } Atualizar
+          </button>
+          <button class="botao botao-acao botao-md" type="button" (click)="exportar()" title="Inspeção + todas as chamadas de IA completas">Exportar JSON</button>
+        </div>
+      </header>
+
+      <app-abas [opcoes]="opcoes()" [valor]="aba()" (escolher)="trocarAba($event)" />
+      @if (erro(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+
+      <div class="troca-suave" [class.trocando]="trocando()">
+        @switch (abaExibida()) {
+
+          <!-- ── Visão geral ─────────────────────────────────────── -->
+          @case ('geral') {
+            <div class="pilha">
+              <div class="numeros">
+                <div class="cartao numero"><span class="numero-valor">{{ d.curso.aulasGeradas }}/{{ d.curso.totalAulas }}</span><span class="numero-rotulo">aulas geradas</span></div>
+                <div class="cartao numero">
+                  <span class="numero-valor">{{ usd(d.curso.custoUsd) }}</span>
+                  <span class="numero-rotulo">custo · {{ percentualOrcamento() }}% do orçamento</span>
+                  <div class="trilho"><div class="preenchimento" [style.width.%]="percentualOrcamento()"></div></div>
+                </div>
+                <div class="cartao numero"><span class="numero-valor">{{ d.chamadas.length }}</span><span class="numero-rotulo">chamadas de IA registradas · {{ falhasChamadas() }} falha(s)</span></div>
+                <div class="cartao numero"><span class="numero-valor">{{ avisosRoteiro() + avisosAulas() }}</span><span class="numero-rotulo">avisos de atenção (roteiro {{ avisosRoteiro() }} · aulas {{ avisosAulas() }})</span></div>
+              </div>
+
+              <section class="cartao grupo">
+                <h3>Pedido e triagem</h3>
+                <dl class="pares">
+                  <dt>Pedido do usuário</dt><dd class="destaque">“{{ d.triagem.pedidoOriginal }}”</dd>
+                  <dt>Título canônico</dt><dd>{{ d.triagem.tituloCanonico }}</dd>
+                  <dt>Palavras-chave</dt><dd class="fichas">@for (p of d.triagem.palavrasChave; track p) { <span class="ficha">{{ p }}</span> }</dd>
+                  <dt>Gênero escolhido</dt><dd>{{ d.curso.genero.nome }} <span class="texto-suave">({{ d.curso.genero.slug }}, versão {{ d.curso.genero.versao }})</span></dd>
+                </dl>
+                @for (c of d.chamadas; track c.id) {
+                  @if (c.etapa === 'triagem' || c.etapa === 'juiz_similaridade') {
+                    <button type="button" class="botao botao-texto link" (click)="abrirChamada(c.id)">Ver chamada: {{ rotuloEtapa(c.etapa) }} →</button>
+                  }
+                }
+              </section>
+
+              <div class="duas-colunas">
+                <section class="cartao grupo">
+                  <h3>Configuração atual</h3>
+                  <table class="tabela">
+                    <thead><tr><th>Etapa</th><th>Modelo</th><th>Esforço</th></tr></thead>
+                    <tbody>
+                      @for (etapa of ['triagem', 'roteiro', 'aula']; track etapa) {
+                        <tr><td>{{ rotuloEtapa(etapa) }}</td><td>{{ d.configuracao.modelos[etapa] }}</td><td>{{ d.configuracao.esforcos[etapa] }}</td></tr>
+                      }
+                      <tr><td>Imagem</td><td>{{ d.configuracao.imagem.modelo }} ({{ d.configuracao.imagem.provedor }})</td><td>{{ d.configuracao.imagem.qualidade }}</td></tr>
+                    </tbody>
+                  </table>
+                  <p class="texto-suave nota">
+                    Provedor de IA: {{ d.configuracao.provedorIa }} · máx. tokens do roteiro {{ numero(d.configuracao.maxTokensRoteiro) }}
+                    · orçamento por curso {{ usd(d.configuracao.orcamentoPorCurso, 2) }} · limiar de similaridade {{ d.configuracao.limiarSimilaridade }}
+                  </p>
+                </section>
+
+                <section class="cartao grupo">
+                  <h3>Custos por etapa</h3>
+                  @if (d.custos.length > 0) {
+                    <table class="tabela">
+                      <thead><tr><th>Etapa</th><th>Modelo</th><th class="num">Chamadas</th><th class="num">Custo</th></tr></thead>
+                      <tbody>
+                        @for (c of d.custos; track c.etapa + c.modelo) {
+                          <tr><td>{{ rotuloEtapa(c.etapa) }}</td><td>{{ c.modelo }}</td><td class="num">{{ c.chamadas }}</td><td class="num">{{ usd(c.custoUsd) }}</td></tr>
+                        }
+                      </tbody>
+                    </table>
+                  } @else {
+                    <p class="texto-suave">Nenhum custo registrado.</p>
+                  }
+                </section>
+              </div>
+
+              <section class="cartao grupo">
+                <h3>Dados técnicos</h3>
+                <dl class="pares compactos">
+                  <dt>Id</dt><dd class="mono">{{ d.curso.id }}</dd>
+                  <dt>Dono</dt><dd>{{ d.curso.dono.nome }} · {{ d.curso.dono.email }} ({{ d.curso.dono.plano }}, {{ d.curso.dono.papel }})</dd>
+                  <dt>Origem e visibilidade</dt><dd>{{ d.curso.origem }} · {{ d.curso.visibilidade }} · {{ d.curso.inscritos }} inscrito(s)</dd>
+                  <dt>Versão do roteiro</dt><dd>{{ d.curso.versaoRoteiro }}</dd>
+                  <dt>Duração estimada</dt><dd>{{ d.curso.minutosEstimados }} min</dd>
+                  <dt>Criado · atualizado</dt><dd>{{ dataHora(d.curso.criadoEm) }} · {{ dataHora(d.curso.atualizadoEm) }}</dd>
+                  @if (d.curso.publicadoEm) { <dt>Publicado</dt><dd>{{ dataHora(d.curso.publicadoEm) }}</dd> }
+                </dl>
+              </section>
+            </div>
+          }
+
+          <!-- ── Gênero ──────────────────────────────────────────── -->
+          @case ('genero') {
+            <div class="pilha">
+              <section class="cartao grupo">
+                <h3>{{ d.curso.genero.nome }} <span class="texto-suave">· {{ d.curso.genero.slug }} · versão {{ d.curso.genero.versao }}</span></h3>
+                <p class="texto-suave nota">Template atual do gênero (arquivo em <span class="mono">backend/generos/{{ d.curso.genero.slug }}.md</span>). Se o arquivo mudou depois da geração, a versão enviada na época está nas chamadas de IA.</p>
+                <dl class="pares">
+                  <dt>Descrição (usada pela triagem)</dt><dd class="pre">{{ d.curso.genero.descricao }}</dd>
+                  <dt>Blocos permitidos</dt><dd class="fichas">@for (b of d.curso.genero.blocosPermitidos; track b) { <span class="ficha">{{ b }}</span> }</dd>
+                  <dt>Estilo de imagem</dt><dd class="pre">{{ d.curso.genero.estiloImagem }}</dd>
+                </dl>
+              </section>
+              <app-codigo titulo="Orientações para o roteiro" [valor]="d.curso.genero.orientacoesRoteiro" />
+              <app-codigo titulo="Orientações para o redator" [valor]="d.curso.genero.orientacoesRedator" />
+              <app-codigo titulo="Evitar" [valor]="d.curso.genero.evitar" />
+            </div>
+          }
+
+          <!-- ── Roteiro ─────────────────────────────────────────── -->
+          @case ('roteiro') {
+            @if (d.roteiro; as r) {
+              <div class="pilha">
+                <section class="cartao grupo">
+                  <h3>Diagnóstico do roteiro</h3>
+                  <p class="texto-suave nota">
+                    {{ r.diagnostico.modulos }} módulos · {{ r.diagnostico.aulas }} aulas · {{ r.diagnostico.minutosTotais }} min
+                    · {{ r.diagnostico.aulasComImagem }} com imagem · {{ r.diagnostico.aulasComDiagrama }} com diagrama
+                    @if (!r.temRespostaBruta) { · sem resposta bruta registrada (comparação só com o salvo) }
+                  </p>
+                  <app-avisos [avisos]="r.diagnostico.avisos" />
+                  <div class="botoes-linha">
+                    @if (chamadaRoteiro(); as c) {
+                      <button type="button" class="botao botao-neutro botao-md" (click)="abrirChamada(c.id)">Ver chamada registrada</button>
+                    }
+                    <button type="button" class="botao botao-neutro botao-md" (click)="verPedidoRoteiro()">Ver pedido montado agora</button>
+                  </div>
+                </section>
+
+                @if (pedidoRoteiro(); as p) {
+                  <section class="cartao grupo aparecer">
+                    <h3>Pedido de roteiro (prompts atuais)</h3>
+                    <app-pedido-ia [pedido]="p" />
+                  </section>
+                }
+
+                <section class="cartao grupo">
+                  <h3>Apresentação</h3>
+                  <dl class="pares">
+                    <dt>Título</dt><dd>{{ r.json.titulo }}</dd>
+                    <dt>Descrição</dt><dd>{{ r.json.descricao }}</dd>
+                    <dt>Público-alvo</dt><dd>{{ r.json.publico_alvo }}</dd>
+                    <dt>Pré-requisitos</dt><dd>{{ r.json.pre_requisitos.join(' • ') || '—' }}</dd>
+                    <dt>Objetivos</dt><dd><ul class="lista">@for (o of r.json.objetivos; track $index) { <li>{{ o }}</li> }</ul></dd>
+                    <dt>Capa</dt><dd>{{ r.json.capa.prompt_imagem }} <span class="texto-suave">(alt: {{ r.json.capa.alt }})</span></dd>
+                  </dl>
+                </section>
+
+                <section class="estrutura">
+                  @for (m of r.json.modulos; track $index; let i = $index) {
+                    <div class="cartao modulo-roteiro" [class.ativo]="roteiroAberto() === i">
+                      <button type="button" class="modulo-roteiro-topo" [attr.aria-expanded]="roteiroAberto() === i" (click)="alternarModuloRoteiro(i)">
+                        <div>
+                          <p class="sobretitulo">Módulo {{ i + 1 }} · {{ m.aulas.length }} aulas</p>
+                          <h4>{{ m.titulo }}</h4>
+                          <p class="texto-suave nota">{{ m.objetivo }}</p>
+                        </div>
+                        <span class="seta" [class.aberta]="roteiroAberto() === i">›</span>
+                      </button>
+                      <div class="recolhivel" [class.aberto]="roteiroAberto() === i">
+                        <div class="recolhivel-interno">
+                          @for (a of m.aulas; track $index; let j = $index) {
+                            <div class="aula-roteiro">
+                              <p class="aula-roteiro-titulo">{{ i + 1 }}.{{ j + 1 }} {{ a.titulo }} <span class="texto-suave">· {{ a.minutos_estimados }} min · mídia: {{ a.midia.tipo }}</span></p>
+                              <p class="nota">{{ a.objetivo }}</p>
+                              <div class="fichas">@for (b of a.blocos_planejados; track $index) { <span class="ficha">{{ b }}</span> }</div>
+                              <p class="nota"><strong>Notas para o redator:</strong> {{ a.notas_para_redator }}</p>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </section>
+
+                <app-codigo titulo="roteiro_json (salvo, depois dos limites e filtros)" [valor]="r.json" />
+              </div>
+            } @else {
+              <section class="cartao grupo"><p class="texto-suave">O roteiro ainda não foi gerado (ou falhou). Veja a aba Chamadas de IA e a Fila.</p></section>
+            }
+          }
+
+          <!-- ── Aulas ───────────────────────────────────────────── -->
+          @case ('aulas') {
+            @if (aulas().length > 0) {
+              <div class="painel-aulas">
+                <nav class="cartao lista-aulas" aria-label="Aulas">
+                  @for (m of d.modulos; track m.id) {
+                    <p class="sobretitulo grupo-aulas">Módulo {{ m.ordem }} · {{ m.titulo }}</p>
+                    @for (a of m.aulas; track a.id) {
+                      <button type="button" class="item-aula" [class.ativo]="aulaAtual()?.id === a.id" (click)="aulaEscolhida.set(a.id)">
+                        <span class="ponto-status" [attr.data-status]="a.status" [title]="a.status"></span>
+                        <span class="item-aula-titulo">{{ m.ordem }}.{{ a.ordem }} {{ a.titulo }}</span>
+                        @if (a.diagnostico; as dg) {
+                          <span class="item-aula-meta">{{ numero(dg.palavras) }}</span>
+                          @if (dg.avisos.length > 0) {
+                            <span class="contador-avisos" [class.so-info]="!dg.avisos.some(x => x.nivel === 'atencao')">{{ dg.avisos.length }}</span>
+                          }
+                        }
+                      </button>
+                    }
+                  }
+                </nav>
+                @if (aulaAtual(); as a) {
+                  <section class="cartao grupo">
+                    <app-aula-inspecao [cursoId]="d.curso.id" [aula]="a" [rotulo]="a.rotulo" [chamadas]="chamadasDaAula()" />
+                  </section>
+                }
+              </div>
+            } @else {
+              <section class="cartao grupo"><p class="texto-suave">Ainda não há aulas.</p></section>
+            }
+          }
+
+          <!-- ── Chamadas de IA ──────────────────────────────────── -->
+          @case ('chamadas') {
+            <div class="pilha">
+              <section class="cartao grupo">
+                <h3>Chamadas de IA <span class="texto-suave">· em ordem cronológica</span></h3>
+                @if (d.chamadas.length > 0) {
+                  <div class="rolagem-tabela">
+                    <table class="tabela clicavel">
+                      <thead>
+                        <tr><th>Hora</th><th>Etapa</th><th>Aula</th><th>Modelo</th><th class="num">Entrada</th><th class="num">Cache lido</th><th class="num">Saída</th><th class="num">Custo</th><th class="num">Tempo</th><th></th></tr>
+                      </thead>
+                      <tbody>
+                        @for (c of d.chamadas; track c.id) {
+                          <tr [class.escolhida]="chamadaEscolhida() === c.id" (click)="chamadaEscolhida.set(c.id)">
+                            <td>{{ dataHora(c.criadoEm) }}</td>
+                            <td>{{ rotuloEtapa(c.etapa) }}</td>
+                            <td class="truncar">{{ c.aulaId ? rotuloAula().get(c.aulaId) ?? '(aula removida)' : '—' }}</td>
+                            <td>{{ c.modelo }} · {{ c.esforco }}</td>
+                            <td class="num">{{ numero(c.tokensEntrada + c.tokensCacheEscrita) }}</td>
+                            <td class="num">{{ numero(c.tokensCacheLeitura) }}</td>
+                            <td class="num">{{ numero(c.tokensSaida) }}</td>
+                            <td class="num">{{ usd(c.custoUsd, 5) }}</td>
+                            <td class="num">{{ segundos(c.duracaoMs) }}</td>
+                            <td><span class="ponto-status" [attr.data-status]="c.sucesso ? 'pronta' : 'falhou'"></span></td>
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td colspan="4">Total</td>
+                          <td class="num">{{ numero(totaisChamadas().entrada) }}</td>
+                          <td class="num">{{ numero(totaisChamadas().cache) }}</td>
+                          <td class="num">{{ numero(totaisChamadas().saida) }}</td>
+                          <td class="num">{{ usd(totaisChamadas().custo, 5) }}</td>
+                          <td class="num">{{ segundos(totaisChamadas().duracao) }}</td>
+                          <td></td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                } @else {
+                  <p class="texto-suave">Nenhuma chamada registrada. O registro completo começou a valer em 08/11/2026; cursos anteriores só têm os custos (Visão geral) e os pedidos montados agora (Roteiro e Aulas).</p>
+                }
+              </section>
+
+              @if (chamada(); as c) {
+                <section class="cartao grupo">
+                  <h3>{{ rotuloEtapa(c.etapa) }} @if (c.aulaId) { <span class="texto-suave">· {{ rotuloAula().get(c.aulaId) }}</span> }</h3>
+                  <div class="troca-suave" [class.trocando]="carregandoChamada()">
+                    <app-pedido-ia [pedido]="c" />
+                  </div>
+                </section>
+              }
+            </div>
+          }
+
+          <!-- ── Imagens e arquivos ──────────────────────────────── -->
+          @case ('arquivos') {
+            <div class="pilha">
+              <div class="grade-imagens">
+                @for (a of imagens(); track a.id) {
+                  <section class="cartao imagem-item">
+                    @if (a.url) { <img [src]="a.url" [alt]="a.tipo" loading="lazy" /> }
+                    @else { <div class="imagem-vazia"><span class="status" [attr.data-status]="a.status">{{ a.status }}</span></div> }
+                    <div class="imagem-info">
+                      <p class="linha-meta"><strong>{{ a.tipo === 'capa' ? 'Capa' : 'Imagem de aula' }}</strong> · {{ a.provedor ?? '—' }} · {{ usd(a.custoUsd) }} · {{ tamanho(a.tamanhoBytes) }}</p>
+                      @if (a.erro) { <p class="erro">{{ a.erro }}</p> }
+                      <app-codigo titulo="Prompt enviado ao gerador" [valor]="a.promptFinal ?? a.prompt" />
+                    </div>
+                  </section>
+                } @empty {
+                  <section class="cartao grupo"><p class="texto-suave">Nenhuma imagem.</p></section>
+                }
+              </div>
+
+              @if (outrosArquivos().length > 0) {
+                <section class="cartao grupo">
+                  <h3>Outros arquivos</h3>
+                  <table class="tabela">
+                    <thead><tr><th>Tipo</th><th>Status</th><th>Formato</th><th class="num">Tamanho</th><th>Criado</th><th></th></tr></thead>
+                    <tbody>
+                      @for (a of outrosArquivos(); track a.id) {
+                        <tr>
+                          <td>{{ a.tipo }}</td><td><span class="status" [attr.data-status]="a.status">{{ a.status }}</span></td>
+                          <td>{{ a.mime }}</td><td class="num">{{ tamanho(a.tamanhoBytes) }}</td><td>{{ dataHora(a.criadoEm) }}</td>
+                          <td>@if (a.url) { <a class="botao botao-texto" [href]="a.url" target="_blank">Abrir</a> }</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </section>
+              }
+            </div>
+          }
+
+          <!-- ── Fila ────────────────────────────────────────────── -->
+          @case ('fila') {
+            <section class="cartao grupo">
+              <h3>Jobs da fila <span class="texto-suave">· curso, aulas, arquivos e inscrições</span></h3>
+              @if (d.jobs.length > 0) {
+                <div class="rolagem-tabela">
+                  <table class="tabela">
+                    <thead><tr><th>Criado</th><th>Tipo</th><th>Alvo</th><th>Status</th><th class="num">Prioridade</th><th class="num">Tentativas</th><th class="num">Duração</th><th>Erro</th></tr></thead>
+                    <tbody>
+                      @for (j of d.jobs; track j.id) {
+                        <tr>
+                          <td>{{ dataHora(j.criadoEm) }}</td>
+                          <td>{{ j.tipo }}</td>
+                          <td class="truncar" [title]="j.chave">{{ rotuloAlvo(j.alvoId) }}</td>
+                          <td><span class="status" [attr.data-status]="j.status">{{ j.status }}</span></td>
+                          <td class="num">{{ j.prioridade }}</td>
+                          <td class="num">{{ j.tentativas }}/{{ j.maxTentativas }}</td>
+                          <td class="num">{{ duracaoJob(j.iniciadoEm, j.finalizadoEm) }}</td>
+                          <td class="truncar erro-celula" [title]="j.erro ?? ''">{{ j.erro ?? '' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="texto-suave">Nenhum job.</p>
+              }
+            </section>
+          }
+        }
+      </div>
+    </div>
+  } @else if (erro(); as mensagem) {
+    <div class="inspecao"><p class="erro">{{ mensagem }}</p></div>
+  } @else {
+    <div class="inspecao esqueleto">
+      <div class="cartao linha alta"></div>
+      <div class="cartao linha"></div>
+      <div class="cartao linha"></div>
+    </div>
+  }
+</main>

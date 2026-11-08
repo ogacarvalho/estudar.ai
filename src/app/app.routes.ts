@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { autenticadoGuard, inicioGuard, podeGerarGuard, visitanteGuard } from './core/auth/guards';
+import { adminGuard, autenticadoGuard, inicioGuard, podeGerarGuard, visitanteGuard } from './core/auth/guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', canActivate: [inicioGuard], children: [] },
@@ -34,6 +34,12 @@ export const routes: Routes = [
         path: 'curso/:id',
         title: 'Curso · CourseAI',
         loadComponent: () => import('./features/curso/curso').then((m) => m.Curso),
+      },
+      {
+        path: 'curso/:id/inspecionar',
+        canActivate: [adminGuard],
+        title: 'Inspecionar · CourseAI',
+        loadComponent: () => import('./features/inspecionar/inspecionar').then((m) => m.Inspecionar),
       },
       {
         path: 'curso/:id/aula/:aulaId',

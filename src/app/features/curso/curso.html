@@ -26,35 +26,39 @@
                 {{ c.modulos.length }} módulos • {{ c.totalAulas }} aulas • {{ duracao() }}
                 @if (c.status === 'completando') { • gerando todas as aulas ({{ c.aulasGeradas }}/{{ c.totalAulas }}) }
               </p>
+            }
+          }
 
-              <div class="acoes">
-                @if (c.acoes.includes('inscrever')) {
-                  <button class="botao botao-acao botao-md" type="button" [disabled]="ocupado()" (click)="executar('inscrever')">Inscrever-se</button>
-                } @else if (proximaAula(); as aula) {
-                  <a class="botao botao-acao botao-md" [routerLink]="['/curso', c.id, 'aula', concluido() ? c.modulos[0].aulas[0].id : aula.id]">
-                    {{ concluido() ? 'Revisar curso' : percentual() > 0 || c.inscricao?.ultimaAulaId ? 'Continuar' : 'Começar' }}
-                  </a>
-                }
-
-                @if (!concluido() && !c.acoes.includes('inscrever') && rotuloProxima(); as rotulo) {
-                  <span class="proxima-info" [title]="rotulo">{{ rotulo }}</span>
-                }
-
-                @if (acoesMenu().length > 0) {
-                  <div class="menu-ancora">
-                    <button class="botao botao-neutro botao-md" type="button" (click)="menuAberto.set(!menuAberto())">Gerenciar</button>
-                    @if (menuAberto()) {
-                      <div class="menu cartao aparecer">
-                        @for (acao of acoesMenu(); track acao) {
-                          <button type="button" [class.perigo]="acao === 'arquivar'" (click)="pedirAcao(acao)">{{ ACOES[acao].rotulo }}</button>
-                        }
-                      </div>
+          <!-- Ordem: Gerenciar → Começar/Continuar → aula atual. Fica fora do @switch para o admin
+               poder gerenciar (e inspecionar) também cursos com falha ou com o roteiro em geração. -->
+          <div class="acoes">
+            @if (acoesMenu().length > 0) {
+              <div class="menu-ancora">
+                <button class="botao botao-neutro botao-md" type="button" [attr.aria-expanded]="menuAberto()" (click)="menuAberto.set(!menuAberto())">Gerenciar</button>
+                @if (menuAberto()) {
+                  <div class="menu cartao aparecer">
+                    @for (acao of acoesMenu(); track acao) {
+                      <button type="button" [class.perigo]="acao === 'arquivar'" [class.ferramenta]="acao === 'inspecionar'" (click)="pedirAcao(acao)">{{ ACOES[acao].rotulo }}</button>
                     }
                   </div>
                 }
               </div>
             }
-          }
+
+            @if (c.status !== 'gerando_roteiro' && c.status !== 'falhou') {
+              @if (c.acoes.includes('inscrever')) {
+                <button class="botao botao-acao botao-md" type="button" [disabled]="ocupado()" (click)="executar('inscrever')">Inscrever-se</button>
+              } @else if (proximaAula(); as aula) {
+                <a class="botao botao-acao botao-md" [routerLink]="['/curso', c.id, 'aula', concluido() ? c.modulos[0].aulas[0].id : aula.id]">
+                  {{ concluido() ? 'Revisar curso' : percentual() > 0 || c.inscricao?.ultimaAulaId ? 'Continuar' : 'Começar' }}
+                </a>
+              }
+
+              @if (!concluido() && !c.acoes.includes('inscrever') && rotuloProxima(); as rotulo) {
+                <span class="proxima-info" [title]="rotulo">{{ rotulo }}</span>
+              }
+            }
+          </div>
 
           @if (erro(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
         </div>

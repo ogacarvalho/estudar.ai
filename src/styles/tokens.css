@@ -8,6 +8,7 @@
   /* Tipografia (mesma pilha do original) */
   --fonte-base: "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
   --fonte-leitura: "IBM Plex Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --fonte-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --texto-xs: 0.75rem;     /* 12px */
   --texto-sm: 0.875rem;    /* 14px */
   --texto-md: 0.9375rem;   /* 15px: texto das aulas */

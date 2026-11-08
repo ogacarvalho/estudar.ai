@@ -42,6 +42,7 @@ src/app/
 | `/gerar` | Gerar curso (página inicial do assinante) | assinante |
 | `/biblioteca` | Meus cursos · Comunidade (página inicial do free) | logado |
 | `/curso/:id` | Visão do curso | logado |
+| `/curso/:id/inspecionar` | Inspecionar (depuração: prompts, respostas, diagnóstico, fila) | admin |
 | `/curso/:id/aula/:aulaId` | Aula | inscrito |
 | `/curso/:id/aula/:aulaId/leitura` | Modo leitura | inscrito |
 | `/certificado/:codigo` | Verificação de certificado | público |

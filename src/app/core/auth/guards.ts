@@ -18,6 +18,14 @@ export const podeGerarGuard: CanActivateFn = async () => {
   return sessao.podeGerar() || router.createUrlTree(['/biblioteca']);
 };
 
+/** Exige administrador (ferramentas de depuração). */
+export const adminGuard: CanActivateFn = async () => {
+  const sessao = inject(SessaoService);
+  const router = inject(Router);
+  await sessao.carregar();
+  return sessao.ehAdmin() || router.createUrlTree([sessao.rotaInicial()]);
+};
+
 /** Tela de login: quem já está logado vai para a página inicial do seu plano. */
 export const visitanteGuard: CanActivateFn = async () => {
   const sessao = inject(SessaoService);
