@@ -37,10 +37,10 @@ Pedido do usuário
 | Etapa | Configuração atual | Motivo |
 |---|---|---|
 | Triagem | `claude-haiku-5-5`, esforço `low` | Classificação simples, volume alto |
-| Roteiro | `claude-opus-5-5`, esforço `high` | Define a qualidade do curso inteiro (coerência, contexto, progressão) |
+| Roteiro | `claude-haiku-5-5`, esforço `medium` | Com os prompts da rodada 3 (formato, ficha, personagem), fica bom a ~US$ 0,004; Opus custava ~US$ 0,45 |
 | Aula | `claude-haiku-5-5`, esforço `low` | Sobre um roteiro do Opus, fica perto do Sonnet a 1/20 do custo |
 
-**Decisão (08/11/2026):** depois do experimento de modelos (`docs/QUALIDADE.md` §4), o roteiro passou para Opus `high`; aulas continuam em Haiku. O roteiro leva 2,5–3 min e roda em segundo plano: o usuário é levado à biblioteca e avisado quando o curso fica pronto.
+**Decisão (08/11/2026, rodada 3):** custo por curso precisava cair drasticamente; com prompts novos, o roteiro em Haiku `medium` entrega cursos agradáveis e coerentes por US$ 0,03–0,06 o curso inteiro. Opus fica reservado a experimentos ou gêneros que provarem precisar. O roteiro leva 2,5–3 min e roda em segundo plano: o usuário é levado à biblioteca e avisado quando o curso fica pronto.
 
 Referência medida com o roteiro em Opus (esforço `high`), num curso de 24 aulas: roteiro US$ 0,38 e ~3 min (18,4 mil tokens de saída); aula em Haiku US$ 0,004 e 12–17 s; triagem < US$ 0,001.
 

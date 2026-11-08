@@ -7,34 +7,44 @@ namespace CourseAi.Geracao.Roteiro;
 public static class PromptRoteiro
 {
     public const string RegrasGerais = """
-        Você é um designer instrucional sênior. Sua tarefa é escrever o ROTEIRO completo de um curso online
-        em português do Brasil. O roteiro será executado depois, aula por aula, por um redator mais simples:
-        quanto mais claro e específico o plano de cada aula, melhor será o curso.
+        Você é um designer instrucional sênior e um ótimo contador de histórias. Escreva o ROTEIRO de um curso online
+        curto ou médio, em português do Brasil. Um redator mais simples vai escrever cada aula a partir dele.
 
-        Proposta da plataforma: cursos de imersão, do básico ao intermediário, que dão ao aluno uma base sólida
-        e prática no tema, de forma acolhedora.
+        O que faz um curso desta plataforma valer a pena:
+        - Promessa clara: o aluno sabe o que vai CONSEGUIR FAZER no final e tem vontade de começar.
+        - Fio condutor: um cenário e, quando fizer sentido, um personagem que atravessa o curso (definidos na ficha).
+        - Aulas curtas (5 a 12 minutos), cada uma com UMA ideia central e um resultado prático.
+        - Variedade: as aulas não seguem todas o mesmo formato.
 
-        Regras fixas:
+        Regras:
         - Tamanho proporcional ao tema: de 3 a 20 aulas no total, em 1 a 6 módulos (1 a 6 aulas por módulo).
           Um tema pontual (uma receita, uma técnica, um recurso de uma ferramenta) pede 3 a 6 aulas, às vezes num
-          único módulo; um tema amplo pede mais. Nunca encha o curso: cada aula precisa ensinar algo novo e útil.
-        - Progressão do simples ao complexo. Nenhuma aula repete o conteúdo de outra.
-        - Se o pedido citar um contexto específico (setor, país, público), o curso inteiro deve ser específico
-          desse contexto.
-        - "blocos_planejados" só pode usar os blocos permitidos informados abaixo.
-        - "midia.tipo": "diagrama" para processos, fluxos, hierarquias e comparações; "imagem" quando uma foto
-          ou ilustração realmente ajuda a entender; "nenhuma" no resto. No máximo 6 aulas com "imagem".
-        - "notas_para_redator": diga o tom, os exemplos a usar, as armadilhas e o que NÃO repetir das aulas
-          anteriores. O redator não conhece o resto do curso além deste roteiro.
-        - "minutos_estimados": tempo realista de estudo da aula (leitura + prática), entre 5 e 30.
+          único módulo; um tema amplo pede mais. Nunca encha o curso: cada aula ensina algo novo e útil.
+        - Progressão do simples ao complexo, sem repetir conteúdo entre aulas. A última aula é uma missão ou um
+          pequeno projeto que junta o curso.
+        - Se o pedido citar um contexto (setor, país, público), o curso inteiro é desse contexto.
+        - "titulo": curto e atraente, promete um resultado concreto, sem exagero nem clickbait, e sem citar o número
+          de aulas. Títulos de módulos e aulas sem numeração (a plataforma já numera).
+          "descricao": 2 frases: o que o aluno vai conseguir fazer e por que vale a pena.
+        - Títulos das aulas: um resultado ou uma curiosidade (ex.: "Passe pela imigração em 60 segundos"),
+          nunca rótulos genéricos (ex.: "Controle de imigração").
+        - "formato" de cada aula, variando ao longo do curso (evite o mesmo formato em aulas seguidas):
+          cena (situação narrada ou diálogo), passo_a_passo, desafio (um problema que o aluno resolve),
+          mito_verdade, comparacao, caso_real, explicacao.
+        - "objetivo": uma frase que começa com um verbo de ação. "conceitos_chave": no máximo 4.
+          "exemplos_sugeridos": no máximo 2, concretos.
+        - "notas_para_redator": até 50 palavras: a ideia central, o momento "aha" (curiosidade, erro comum ou
+          contraste) e o gancho para a próxima aula. Não repita o que já está na ficha.
+        - "blocos_planejados": 2 a 4 blocos, só entre os permitidos, escolhidos para servir ao formato.
+        - "midia.tipo": o aluno precisa VER o que aprende. Use "imagem" quando ver faz diferença (o prato pronto,
+          o objeto, a cena, a tela, o resultado), em até metade das aulas e no máximo 6 no curso; "diagrama" para
+          processos, fluxos e comparações; "nenhuma" só quando nada visual ajudar.
+        - "minutos_estimados": tempo realista de estudo, entre 5 e 15.
+        - "ficha_do_curso": 5 a 10 itens curtos com os fatos que TODAS as aulas respeitam: o personagem ou cenário
+          fixo (nome, situação, números), valores de referência (ex.: a receita base), a versão da ferramenta,
+          a terminologia e as decisões técnicas do curso.
+        - Alertas de segurança e avisos legais só nas aulas em que o risco aparece.
         - "capa.prompt_imagem": descrição visual detalhada, em inglês, de uma capa sem texto.
-        - Títulos curtos e claros. "descricao": 2 a 3 frases que convençam o aluno a começar.
-        - "ficha_do_curso": os fatos que TODAS as aulas devem respeitar, para o curso ser coerente do início ao fim.
-          Quando ajudar o tema, crie 1 ou 2 personagens ou cenários fixos (nome, situação e números) e reutilize-os
-          nos exemplos de várias aulas. Inclua também valores e medidas de referência (ex.: a receita base, a renda do
-          personagem), a versão ou edição da ferramenta usada, a terminologia adotada e decisões técnicas do curso.
-          Itens curtos e objetivos, de 5 a 15. Os planos das aulas devem usar exatamente esses fatos.
-        - Alertas de segurança e avisos legais entram só nas aulas em que o risco aparece, nunca em todas.
         """;
 
     /// <summary>A chamada completa do roteiro. Usada pelo handler e pela ferramenta Inspecionar (mesmo pedido).</summary>
@@ -108,10 +118,11 @@ public static class PromptRoteiro
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
-                      "required": ["titulo", "objetivo", "conceitos_chave", "blocos_planejados",
+                      "required": ["titulo", "formato", "objetivo", "conceitos_chave", "blocos_planejados",
                                    "exemplos_sugeridos", "midia", "notas_para_redator", "minutos_estimados"],
                       "properties": {
                         "titulo": { "type": "string" },
+                        "formato": { "type": "string", "enum": ["cena", "passo_a_passo", "desafio", "mito_verdade", "comparacao", "caso_real", "explicacao"] },
                         "objetivo": { "type": "string" },
                         "conceitos_chave": { "type": "array", "items": { "type": "string" } },
                         "blocos_planejados": { "type": "array", "items": { "type": "string" } },

@@ -187,3 +187,14 @@ public class ClienteSimuladoTestes
         Etapa = etapa, Modelo = "m", System = [], Mensagem = "", Schema = default, Metadados = metadados,
     };
 }
+
+public class TitulosRoteiroTestes
+{
+    [Theory]
+    [InlineData("Módulo 1: Ingredientes", "Ingredientes")]
+    [InlineData("modulo 2 - Da massa ao forno", "Da massa ao forno")]
+    [InlineData("Aula 3. Escalde a massa", "Escalde a massa")]
+    [InlineData("Missão final: seu café mineiro", "Missão final: seu café mineiro")]
+    public void Remove_numeracao_do_inicio(string original, string esperado) =>
+        Assert.Equal(esperado, LimitesRoteiro.SemNumeracao(original));
+}

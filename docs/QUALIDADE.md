@@ -82,3 +82,24 @@ risco da aula) e resumo sempre no fim (garantido no código). Variantes: Opus `m
 
 **Decisão:** roteiro Opus `high` + ficha do curso; aulas Haiku `low`. Próximo: tamanho ideal do curso (o Opus tende ao
 máximo de 30 aulas, o que alonga o roteiro para ~3,5 min e encarece) e trabalho por gênero, começando pela onda 1.
+
+### 2026-11-08 — rodada 3 (custo drástico + aulas agradáveis)
+Prompts reescritos: promessa no título, títulos de aula com resultado/curiosidade, `formato` por aula (cena, passo a
+passo, desafio, mito × verdade, comparação, caso real, explicação), notas de até 50 palavras, aulas de 400–800 palavras,
+abertura que fisga (fórmulas proibidas), sem recapitular, listas ≤ 8, ≤ 2 exercícios, resumo de 3 pontos com gancho.
+Cursos completos (todas as aulas), aulas em Haiku `low`:
+
+| Tema | Roteiro Sonnet `low` | Roteiro Haiku `medium` |
+|---|---|---|
+| Pão de queijo | US$ 0,093 · 10 aulas | US$ 0,026 · 6 aulas |
+| Inglês para viagens | US$ 0,089 · 10 aulas | US$ 0,062 · 12 aulas |
+| Finanças pessoais | US$ 0,097 · 12 aulas | US$ 0,036 · 9 aulas |
+
+Leitura: formatos variados, personagens (Camila, Marina, Dona Cida e Bia), títulos atraentes e aulas curtas nos dois.
+O pão de queijo do Haiku (lido inteiro) ficou bom: prático, agradável, tamanho certo. O Sonnet narra um pouco melhor,
+mas dimensiona maior e custa 3× mais. Restavam: "Quem nunca…" como fórmula nova de abertura, pseudofonética no inglês,
+algumas aulas sem resumo, "Módulo 1: Módulo 1:", título prometendo "5 aulas" com 6, e quase nenhuma imagem (limite de
+2). Imagens em qualidade baixa: capa com cara de foto profissional; ilustração de aula coerente — mantida a qualidade baixa.
+
+**Decisão:** roteiro Haiku `medium` + aulas Haiku `low` (≈ US$ 0,03–0,06 de texto por curso), imagens em até metade das
+aulas (máx. 6, ~US$ 0,01 cada) + capa; correções aplicadas (fórmulas proibidas, pronúncia, numeração removida no código).
