@@ -191,6 +191,11 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
   vira um arquivo para baixar (planilha CSV que abre no Excel, ou texto).
 - O roteiro recebe cada bloco permitido com uma descrição de uma linha (`CatalogoBlocos.Descricoes`), para saber o
   que cada um oferece ao aluno.
+- **Visuais são partes fixas** (08/11/2026): o roteiro planeja os visuais de cada aula (`visuais`: imagens e
+  diagramas, na ordem). No schema da aula, cada um vira uma propriedade obrigatória (`visual_1`, `visual_2`...) já
+  com o tipo certo e um `apos_bloco` (depois de qual bloco do corpo ele entra; -1 = logo após a abertura). `imagem` e
+  `diagrama` não são mais blocos livres do corpo. Motivo: com eles livres, o redator barato omitia a maioria das
+  imagens (2 de 8 num curso de teste); com campos próprios, 8 de 8.
 - `diagrama` usa **Mermaid**, renderizado em SVG no navegador. É mais confiável que pedir SVG cru a um modelo barato e custa zero.
 - O JSON de blocos é validado por schema; se falhar, uma nova tentativa é feita (conta no orçamento).
 

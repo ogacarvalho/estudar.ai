@@ -36,13 +36,15 @@ public static class PromptAula
           Atalhos, menus e comandos: só os que você tem certeza; se não souber o equivalente no Mac, deixe null.
         - Pronúncia (cursos de idiomas): use o bloco "pronuncia" (sílabas com a tônica em MAIÚSCULAS); não descreva
           pronúncia em texto corrido.
-        - "visuais" do plano: inclua um bloco para cada item, no ponto da aula em que ele ajuda (não todos juntos).
-        - Cada "diagrama": um bloco "diagrama" com Mermaid válido, no tipo que mostra o que o aluno
+        - Os "visuais" do plano (imagens e diagramas) têm campos próprios na resposta: "visual_1", "visual_2"...,
+          na ordem do plano. Realize cada um e diga em "apos_bloco" depois de qual bloco do corpo ele aparece
+          (-1 = logo depois da abertura), no ponto em que ele ajuda o aluno; espalhe-os pela aula.
+        - Diagrama: Mermaid válido, no tipo que mostra o que o aluno
           precisa ver: flowchart (processo, decisão), sequenceDiagram (quem faz o quê, em ordem), timeline (etapas no
           tempo), mindmap (partes de um tema), pie (proporções, ex.: para onde vai o dinheiro), xychart-beta
           (evolução no tempo ou comparação de valores, com bar ou line) ou quadrantChart (priorizar, ex.: esforço ×
           impacto, pontos entre 0 e 1). Rótulos curtos em português, sem estilos, números iguais aos do texto.
-        - Cada "imagem": um bloco "imagem" com "prompt" em inglês, detalhado (quem, onde, o quê, enquadramento),
+        - Imagem: "prompt" em inglês, detalhado (quem, onde, o quê, enquadramento),
           fiel à descrição do plano e aos personagens da ficha, sem texto na imagem.
         - "calculadora": as fórmulas usam só os "nome" das variáveis, números, + - * / ^, parênteses e as funções
           min, max, round, abs e sqrt. Porcentagens entram como o número que o aluno digita (1 = 1%): divida por 100
@@ -88,7 +90,7 @@ public static class PromptAula
 
             Revise e devolva a aula final.
             """,
-        Schema = Schema(blocos, revisao: true),
+        Schema = Schema(blocos, aula.Plano.VisuaisPlanejados, revisao: true),
         MaxTokens = 12000,
         Esforco = opcoes.Esforcos.Revisao,
         CursoId = aula.CursoId,
@@ -111,7 +113,7 @@ public static class PromptAula
         Modelo = opcoes.Modelos.Aula,
         System = [RegrasGerais, Genero(genero), Roteiro(aula.RoteiroJson)],
         Mensagem = Mensagem(aula.Plano, aula.Modulo, aula.Anterior, aula.Proxima),
-        Schema = Schema(blocos),
+        Schema = Schema(blocos, aula.Plano.VisuaisPlanejados),
         MaxTokens = 12000,
         Esforco = opcoes.Esforcos.Aula,
         CursoId = aula.CursoId,
@@ -164,9 +166,8 @@ public static class PromptAula
     public static IReadOnlyList<string> BlocosDaAula(AulaRoteiro plano, IEnumerable<string> permitidosGenero)
     {
         var permitidos = permitidosGenero.ToHashSet();
-        // "resumo" e "exercicio" não são blocos do corpo: são partes fixas da resposta (ver Schema).
+        // "resumo", "exercicio", "imagem" e "diagrama" não são blocos do corpo: são partes fixas da resposta (ver Schema).
         var essenciais = new List<string> { "texto", "dica", "alerta" };
-        essenciais.InsertRange(1, plano.VisuaisPlanejados.Select(v => v.Tipo).Distinct());
 
         return essenciais.Concat(plano.BlocosPlanejados)
             .Where(permitidos.Contains)
@@ -176,11 +177,14 @@ public static class PromptAula
             .ToList();
     }
 
-    /// <summary>Tipos que viraram partes fixas da resposta (não aparecem no corpo).</summary>
-    private static readonly HashSet<string> PartesFixas = ["resumo", "exercicio"];
+    /// <summary>
+    /// Tipos que viraram partes fixas da resposta (não aparecem no corpo). Imagens e diagramas são decididos pelo
+    /// roteiro e realizados em campos próprios ("visual_N"): o redator não tem como esquecê-los.
+    /// </summary>
+    private static readonly HashSet<string> PartesFixas = ["resumo", "exercicio", "imagem", "diagrama"];
 
     /// <summary>Schema da resposta: {"blocos": [...]}, com uma variante por tipo de bloco permitido.</summary>
-    public static JsonElement Schema(IEnumerable<string> blocosPermitidos, bool revisao = false)
+    public static JsonElement Schema(IEnumerable<string> blocosPermitidos, IReadOnlyList<MidiaRoteiro> visuais, bool revisao = false)
     {
         var variantes = blocosPermitidos
             .Where(t => !PartesFixas.Contains(t) && SchemasBlocos.ContainsKey(t))
@@ -192,6 +196,8 @@ public static class PromptAula
             ? """, "alteracoes": { "type": "array", "items": { "type": "string" }, "description": "Cada correção feita, em uma frase; vazia se nada mudou." }"""
             : "";
         var obrigatorias = revisao ? "\"abertura\", \"blocos\", \"pratica\", \"resumo\", \"alteracoes\"" : "\"abertura\", \"blocos\", \"pratica\", \"resumo\"";
+        var (propriedadesVisuais, obrigatoriasVisuais) = SchemaVisuais(visuais);
+        obrigatorias += obrigatoriasVisuais;
         return JsonIa.Schema($$"""
             {
               "type": "object",
@@ -204,7 +210,7 @@ public static class PromptAula
                     "markdown": { "type": "string", "description": "2 ou 3 frases que abrem a aula, seguindo o campo 'abertura' do plano." }
                   }
                 },
-                "blocos": { "type": "array", "items": { "anyOf": [{{string.Join(",", variantes)}}] } },
+                "blocos": { "type": "array", "items": { "anyOf": [{{string.Join(",", variantes)}}] } }{{propriedadesVisuais}},
                 "pratica": {
                   "type": "array",
                   "description": "1 a 3 questões que realizam o campo 'pratica' do plano. O aluno responde antes de ver a resposta.",
@@ -231,6 +237,34 @@ public static class PromptAula
               }
             }
             """);
+    }
+
+    /// <summary>
+    /// Uma propriedade obrigatória por visual planejado ("visual_1", "visual_2"...), já com o tipo certo e a posição
+    /// no corpo. Vêm depois de "blocos" no schema: o modelo escreve o corpo primeiro e sabe os índices.
+    /// </summary>
+    private static (string Propriedades, string Obrigatorias) SchemaVisuais(IReadOnlyList<MidiaRoteiro> visuais)
+    {
+        var propriedades = new StringBuilder();
+        var obrigatorias = new StringBuilder();
+        for (var i = 0; i < visuais.Count; i++)
+        {
+            var v = visuais[i];
+            if (!SchemasBlocos.TryGetValue(v.Tipo, out var campos)) continue;
+            var nome = $"visual_{i + 1}";
+            var descricao = JsonSerializer.Serialize($"{(v.Tipo == "imagem" ? "Imagem" : "Diagrama")} planejado no roteiro: {v.Descricao}");
+            var posicao = "\"apos_bloco\": { \"type\": \"integer\", \"description\": \"Índice do bloco do corpo depois do qual este visual aparece (-1 = logo depois da abertura).\" }";
+            propriedades.Append($$"""
+                ,
+                "{{nome}}": {
+                  "type": "object", "additionalProperties": false, "description": {{descricao}},
+                  "required": ["apos_bloco", {{string.Join(", ", campos.Obrigatorios.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(c => $"\"{c}\""))}}],
+                  "properties": { {{posicao}}, {{campos.Propriedades}} }
+                }
+                """);
+            obrigatorias.Append($", \"{nome}\"");
+        }
+        return (propriedades.ToString(), obrigatorias.ToString());
     }
 
     private static string SchemaVariante(string tipo, (string Propriedades, string Obrigatorios) campos)

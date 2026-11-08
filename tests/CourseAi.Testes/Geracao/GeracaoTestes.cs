@@ -82,7 +82,7 @@ public class SchemaAulaTestes
     [Fact]
     public void Schema_contem_so_os_blocos_permitidos()
     {
-        var schema = PromptAula.Schema(["texto", "resumo", "codigo"]);
+        var schema = PromptAula.Schema(["texto", "resumo", "codigo"], []);
         var variantes = schema.GetProperty("properties").GetProperty("blocos").GetProperty("items").GetProperty("anyOf")
             .EnumerateArray()
             .Select(v => v.GetProperty("properties").GetProperty("tipo").GetProperty("enum")[0].GetString())
@@ -94,7 +94,7 @@ public class SchemaAulaTestes
     [Fact]
     public void Revisor_devolve_o_mesmo_formato_mais_as_alteracoes()
     {
-        var schema = PromptAula.Schema(["texto"], revisao: true);
+        var schema = PromptAula.Schema(["texto"], [], revisao: true);
         Assert.Contains("alteracoes", schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
         Assert.True(schema.GetProperty("properties").TryGetProperty("pratica", out _));
     }
@@ -102,7 +102,7 @@ public class SchemaAulaTestes
     [Fact]
     public void Resposta_da_aula_tem_abertura_corpo_e_resumo_obrigatorios()
     {
-        var schema = PromptAula.Schema(["texto"]);
+        var schema = PromptAula.Schema(["texto"], []);
         Assert.Equal(["abertura", "blocos", "pratica", "resumo"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal(["pontos", "gancho"],
             schema.GetProperty("properties").GetProperty("resumo").GetProperty("required").EnumerateArray().Select(e => e.GetString()));
@@ -111,7 +111,7 @@ public class SchemaAulaTestes
     [Fact]
     public void Schema_com_todos_os_blocos_e_json_valido_e_estrito()
     {
-        var schema = PromptAula.Schema(CatalogoBlocos.Todos);
+        var schema = PromptAula.Schema(CatalogoBlocos.Todos, [new MidiaRoteiro("imagem", "x"), new MidiaRoteiro("diagrama", "y")]);
         foreach (var variante in schema.GetProperty("properties").GetProperty("blocos").GetProperty("items").GetProperty("anyOf").EnumerateArray())
         {
             Assert.False(variante.GetProperty("additionalProperties").GetBoolean());
@@ -125,19 +125,47 @@ public class SchemaAulaTestes
         new("Aula", "Obj", [], planejados.ToList(), [], new MidiaRoteiro(midia, ""), "", 10);
 
     [Fact]
-    public void Aula_com_imagem_e_diagrama_pede_os_dois_blocos()
+    public void Visuais_planejados_sao_partes_obrigatorias_do_schema_e_nao_blocos_livres()
     {
-        var plano = new AulaRoteiro("Aula", "Obj", [], ["passo_a_passo"], [], null, "", 10,
-            Visuais: [new MidiaRoteiro("imagem", "a cena"), new MidiaRoteiro("diagrama", "o fluxo"), new MidiaRoteiro("imagem", "o resultado")]);
-        Assert.Equal(["texto", "imagem", "diagrama", "dica", "alerta", "passo_a_passo"], PromptAula.BlocosDaAula(plano, CatalogoBlocos.Todos));
+        var visuais = new List<MidiaRoteiro> { new("imagem", "a cena"), new("diagrama", "o fluxo") };
+        var schema = PromptAula.Schema(["texto", "imagem", "diagrama"], visuais);
+        var obrigatorias = schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Contains("visual_1", obrigatorias);
+        Assert.Contains("visual_2", obrigatorias);
+        var props = schema.GetProperty("properties");
+        Assert.True(props.GetProperty("visual_1").GetProperty("properties").TryGetProperty("prompt", out _));
+        Assert.True(props.GetProperty("visual_2").GetProperty("properties").TryGetProperty("mermaid", out _));
+        // O corpo não oferece imagem nem diagrama soltos: só "texto".
+        Assert.Equal(1, props.GetProperty("blocos").GetProperty("items").GetProperty("anyOf").GetArrayLength());
+    }
+
+    [Fact]
+    public void Visuais_entram_no_corpo_depois_do_bloco_indicado()
+    {
+        var json = JsonDocument.Parse("""
+            {
+              "abertura": { "markdown": "Abre" },
+              "blocos": [ { "tipo": "texto", "markdown": "A" }, { "tipo": "texto", "markdown": "B" } ],
+              "visual_1": { "apos_bloco": 0, "prompt": "p", "estilo": "foto", "alt": "a", "legenda": "l" },
+              "visual_2": { "apos_bloco": -1, "mermaid": "flowchart LR\n a-->b", "legenda": "d" },
+              "visual_3": { "apos_bloco": 99, "prompt": "q", "estilo": "foto", "alt": "a", "legenda": "fim" },
+              "pratica": [],
+              "resumo": { "pontos": ["x"], "gancho": "g" }
+            }
+            """).RootElement;
+        var blocos = JsonDocument.Parse(GerarAulaHandler.FiltrarBlocos(json, ["texto"])).RootElement.GetProperty("blocos")
+            .EnumerateArray().Select(b => b.GetProperty("tipo").GetString() + ":" +
+                (b.TryGetProperty("markdown", out var m) ? m.GetString() : b.TryGetProperty("legenda", out var l) ? l.GetString() : ""))
+            .ToList();
+        Assert.Equal(["texto:Abre", "diagrama:d", "texto:A", "imagem:l", "texto:B", "imagem:fim", "resumo:"], blocos);
     }
 
     [Fact]
     public void Aula_pede_so_os_blocos_planejados_mais_os_essenciais()
     {
         var blocos = PromptAula.BlocosDaAula(Plano("diagrama", "passo_a_passo", "exercicio"), CatalogoBlocos.Todos);
-        // "exercicio" virou a parte fixa "pratica": não entra no corpo.
-        Assert.Equal(["texto", "diagrama", "dica", "alerta", "passo_a_passo"], blocos);
+        // "exercicio" virou a parte fixa "pratica" e o diagrama, um visual com campo próprio: nenhum entra no corpo.
+        Assert.Equal(["texto", "dica", "alerta", "passo_a_passo"], blocos);
     }
 
     [Fact]
@@ -151,7 +179,7 @@ public class SchemaAulaTestes
         // Mesmo pedindo tudo, o schema nunca passa do teto (a API recusa schemas grandes demais).
         var tudo = PromptAula.BlocosDaAula(Plano("imagem", CatalogoBlocos.Todos.ToArray()), CatalogoBlocos.Todos);
         Assert.Equal(PromptAula.MaxTiposPorAula, tudo.Count);
-        Assert.Contains("imagem", tudo);
+        Assert.DoesNotContain("imagem", tudo);
     }
 
     [Fact]

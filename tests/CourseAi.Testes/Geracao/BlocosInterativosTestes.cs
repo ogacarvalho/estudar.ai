@@ -19,7 +19,7 @@ public class BlocosInterativosTestes
     [Fact]
     public void Schema_da_aula_com_calculadora_e_modelo_e_json_valido()
     {
-        var schema = PromptAula.Schema(["texto", "calculadora", "modelo"]);
+        var schema = PromptAula.Schema(["texto", "calculadora", "modelo"], []);
         var variantes = schema.GetProperty("properties").GetProperty("blocos").GetProperty("items").GetProperty("anyOf");
         Assert.Equal(3, variantes.GetArrayLength());
     }

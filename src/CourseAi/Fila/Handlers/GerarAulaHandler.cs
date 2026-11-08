@@ -108,11 +108,13 @@ public sealed class GerarAulaHandler(
         var blocos = new JsonArray();
         if (json.TryGetProperty("abertura", out var abertura) && abertura.TryGetProperty("markdown", out var md))
             blocos.Add(new JsonObject { ["tipo"] = "texto", ["markdown"] = md.GetString() });
+        var corpo = new List<JsonNode?>();
         foreach (var bloco in json.GetProperty("blocos").EnumerateArray())
         {
             if (bloco.TryGetProperty("tipo", out var tipo) && permitidos.Contains(tipo.GetString() ?? ""))
-                blocos.Add(JsonNode.Parse(bloco.GetRawText()));
+                corpo.Add(JsonNode.Parse(bloco.GetRawText()));
         }
+        foreach (var bloco in ComVisuais(json, corpo)) blocos.Add(bloco);
         if (json.TryGetProperty("pratica", out var pratica) && pratica.ValueKind == JsonValueKind.Array)
             foreach (var questao in pratica.EnumerateArray())
             {
@@ -129,6 +131,38 @@ public sealed class GerarAulaHandler(
 
         if (blocos.Count == 0) throw new ErroIaException("A IA não devolveu nenhum bloco válido.");
         return new JsonObject { ["blocos"] = blocos }.ToJsonString();
+    }
+
+    /// <summary>
+    /// Encaixa os visuais ("visual_1", "visual_2"... com o tipo vindo do roteiro) no corpo, depois do bloco que o
+    /// redator indicou em "apos_bloco". Índice fora do corpo vale como "logo depois da abertura" ou "no fim do corpo".
+    /// </summary>
+    public static List<JsonNode?> ComVisuais(JsonElement json, List<JsonNode?> corpo)
+    {
+        var visuais = json.EnumerateObject()
+            .Where(p => p.Name.StartsWith("visual_", StringComparison.Ordinal) && p.Value.ValueKind == JsonValueKind.Object)
+            .Select(p => (Ordem: int.TryParse(p.Name["visual_".Length..], out var n) ? n : 0, Valor: p.Value))
+            .OrderBy(v => v.Ordem);
+
+        var depoisDe = new Dictionary<int, List<JsonNode?>>();
+        foreach (var (_, valor) in visuais)
+        {
+            var no = JsonNode.Parse(valor.GetRawText())!.AsObject();
+            var apos = no["apos_bloco"]?.GetValue<int>() ?? corpo.Count - 1;
+            no.Remove("apos_bloco");
+            no.Insert(0, "tipo", valor.TryGetProperty("mermaid", out _) ? "diagrama" : "imagem");
+            var chave = Math.Clamp(apos, -1, corpo.Count - 1);
+            if (!depoisDe.TryGetValue(chave, out var lista)) depoisDe[chave] = lista = [];
+            lista.Add(no);
+        }
+
+        var resultado = new List<JsonNode?>(depoisDe.GetValueOrDefault(-1) ?? []);
+        for (var i = 0; i < corpo.Count; i++)
+        {
+            resultado.Add(corpo[i]);
+            if (depoisDe.TryGetValue(i, out var lista)) resultado.AddRange(lista);
+        }
+        return resultado;
     }
 
     private async Task Salvar(AulaParaGerar aula, string conteudo, CancellationToken ct)
