@@ -92,6 +92,12 @@
   --bloco-atencao: #fffbeb;  --bloco-atencao-texto: #78350f;   /* amber */
   --destaque-leitura: rgba(209, 250, 229, 0.8);                /* emerald-100/80 */
 
+  /* Código (bloco codigo): superfície neutra e cores de sintaxe suaves, legíveis em AA */
+  --codigo-fundo: #fafafa;           --codigo-texto: #27272a;
+  --codigo-palavra: #7c3aed;         --codigo-texto-literal: #047857;
+  --codigo-numero: #b45309;          --codigo-funcao: #2563eb;
+  --codigo-atributo: #0e7490;        --codigo-comentario: #71717a;
+
   --sombra-sm: 0 8px 24px rgba(15, 23, 42, 0.06);
   --sombra-md: 0 10px 24px rgba(15, 23, 42, 0.08);
   --sombra-hover: 0 16px 38px rgba(15, 23, 42, 0.10);
@@ -126,6 +132,11 @@
   --bloco-alerta: rgba(244, 63, 94, 0.10);    --bloco-alerta-texto: #fda4af;
   --bloco-atencao: rgba(245, 158, 11, 0.10);  --bloco-atencao-texto: #fcd34d;
   --destaque-leitura: rgba(16, 185, 129, 0.18);
+
+  --codigo-fundo: #1c1c20;           --codigo-texto: #e4e4e7;
+  --codigo-palavra: #c4b5fd;         --codigo-texto-literal: #6ee7b7;
+  --codigo-numero: #fcd34d;          --codigo-funcao: #93c5fd;
+  --codigo-atributo: #67e8f9;        --codigo-comentario: #8b8b94;
 
   --sombra-sm: 0 8px 24px rgba(0, 0, 0, 0.35);
   --sombra-md: 0 10px 24px rgba(0, 0, 0, 0.4);

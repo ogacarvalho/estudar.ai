@@ -45,10 +45,9 @@
     }
 
     @case ('codigo') {
-      <section class="bloco bloco-exemplo">
-        <h4 class="titulo-bloco">Código <span class="nota">{{ bloco.linguagem }}</span></h4>
-        <pre class="codigo"><code>{{ bloco.codigo }}</code></pre>
-        <app-markdown class="texto-exemplo" [texto]="bloco.explicacao" />
+      <section class="bloco bloco-codigo">
+        <app-codigo [texto]="bloco.codigo" [linguagem]="bloco.linguagem" [arquivo]="bloco.arquivo" />
+        @if (bloco.explicacao) { <app-markdown class="explicacao-codigo" [texto]="bloco.explicacao" /> }
       </section>
     }
 

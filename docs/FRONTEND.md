@@ -1,6 +1,6 @@
 # Frontend — CourseAI (MVP fase 2)
 
-Atualizado em: 2026-11-07
+Atualizado em: 2026-11-08
 
 Produto e regras: ver `../backend/docs/PRODUTO.md`.
 
@@ -29,6 +29,8 @@ src/app/
     curso/          visão do curso: módulos, progresso, Iniciar/Continuar, gerenciar
     aula/           aula com blocos, concluir, ouvir
     leitura/        modo leitura em tela cheia
+    caderno/        caderno do curso: marcações, notas e respostas do professor
+    inspecionar/    depuração da geração (admin)
     certificado/    emissão (pede nome completo) e verificação pública
   styles/
     tokens.css      ÚNICA fonte de cores, tempos, sombras, raios, espaçamentos, tipografia
@@ -122,7 +124,7 @@ Os valores acima são o ponto de partida e serão ajustados visualmente.
 - **Acessibilidade**: contraste AA nos dois temas, foco visível, respeito a `prefers-reduced-motion`.
 
 ## 5.1 Geração em segundo plano
-- O roteiro leva alguns minutos (Opus). Depois de **Gerar**, o usuário vai para a **Biblioteca** com o aviso "Estamos preparando seu curso"; o cartão aparece "Em preparo" com a capa respirando.
+- O roteiro leva de alguns segundos a poucos minutos, conforme o modelo. Depois de **Gerar**, o usuário vai para a **Biblioteca** com o aviso "Estamos preparando seu curso"; o cartão aparece "Em preparo" com a capa respirando.
 - `AcompanhamentoGeracaoService` (core/geracao) consulta os cursos do usuário a cada 6 s enquanto houver algum em preparo, inclusive depois de recarregar a página. Quando fica pronto, mostra um aviso com o botão **Abrir curso** (em qualquer tela; não avisa quem já está na página do curso) e sinaliza para as listas se atualizarem sem piscar.
 - Avisos (`NotificacaoService`) têm tipo (sucesso, info, erro), ação opcional e saída suave.
 

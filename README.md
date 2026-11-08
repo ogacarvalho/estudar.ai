@@ -33,6 +33,11 @@ O proxy deixa frontend e API na mesma origem durante o desenvolvimento, então o
 - **Materiais:** PDF e audiolivro do curso completo (dono/admin), com estado de geração.
 - **Certificado:** emissão ao concluir (pede o nome completo na primeira vez), download e página pública `/certificado/:codigo` para verificar a autenticidade.
 - **Re-gerar** roteiro ou conteúdo no menu Gerenciar (admin).
+- **Professor:** dúvidas sobre a aula com limite diário por plano; respostas podem ir para o caderno.
+- **Selecionar um trecho:** marcar, anotar, perguntar ao professor ou pedir outra explicação.
+- **Caderno** por curso, **mapa do curso** (um módulo por coluna), blocos interativos (**calculadora**, **modelo** para baixar, passo a passo marcável).
+- **Animações:** blocos surgem ao rolar, diagramas e gráficos se desenham, imagem de abertura com zoom lento; tudo respeita "reduzir movimento".
+- **Inspecionar** (admin): pedidos e respostas da IA, custos, diagnóstico e visuais planejados de cada aula.
 
 ## Estrutura
 
@@ -42,5 +47,6 @@ src/
   styles.css            base + componentes visuais globais
   app/
     core/               api (erros), auth (sessão, guards, interceptor), tema
-    features/           entrar, layout (shell + aba), gerar, biblioteca
+    features/           entrar, layout (shell + aba), gerar, biblioteca, curso, aula, leitura, caderno, certificado, inspecionar
+    shared/blocos/      renderização dos blocos da aula, interativos e narração
 ```

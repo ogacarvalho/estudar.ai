@@ -2,6 +2,7 @@ import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect,
 import { PlayerAula } from './player-aula';
 import { Bloco } from '../../core/api/modelos';
 import { Calculadora, Modelo } from './interativos';
+import { Codigo } from './codigo';
 import { Diagrama, Formula, ImagemAula, Markdown } from './renderizadores';
 
 type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
@@ -104,7 +105,7 @@ export class Exercicio {
  */
 @Component({
   selector: 'app-blocos',
-  imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio, Calculadora, Modelo],
+  imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio, Calculadora, Modelo, Codigo],
   templateUrl: './blocos.html',
   styleUrl: './blocos.css',
   host: { '[class.leitura]': 'leitura()', '[class.lendo]': 'lendoVisivel()', '(click)': 'aoClicar($event)' },

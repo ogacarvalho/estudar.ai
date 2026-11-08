@@ -86,7 +86,7 @@ export type Bloco =
   | { tipo: 'texto'; markdown: string }
   | { tipo: 'passo_a_passo'; titulo: string | null; passos: { titulo: string; descricao: string; dica: string | null }[] }
   | { tipo: 'lista_materiais'; titulo: string; itens: { nome: string; quantidade: string | null; observacao: string | null }[] }
-  | { tipo: 'codigo'; linguagem: string; codigo: string; explicacao: string }
+  | { tipo: 'codigo'; linguagem: string; codigo: string; explicacao: string; arquivo?: string | null }
   | { tipo: 'formula'; latex: string; leitura: string; explicacao: string }
   | { tipo: 'exemplo_resolvido'; enunciado: string; passos: string[]; resposta: string }
   | {

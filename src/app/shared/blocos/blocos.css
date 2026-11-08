@@ -83,7 +83,7 @@
 .materiais li:last-child { border-bottom: 0; }
 .quantidade { font-weight: var(--peso-medio); color: var(--cor-acao-texto); }
 
-.codigo { margin: 0; padding: var(--esp-3); overflow-x: auto; border-radius: var(--raio-sm); background: color-mix(in srgb, var(--bloco-exemplo-texto) 10%, transparent); color: var(--bloco-exemplo-texto); font-size: var(--texto-xs); line-height: 1.6; }
+.bloco-codigo { gap: var(--esp-3); }
 
 .tabela-rolagem { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--texto-sm); }
