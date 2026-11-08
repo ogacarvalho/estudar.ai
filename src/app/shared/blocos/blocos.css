@@ -67,6 +67,13 @@ th, td { padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--cor-
 th { font-size: var(--texto-xs); font-weight: var(--peso-medio); color: var(--cor-texto-suave); }
 kbd { padding: 1px 6px; border: 1px solid var(--cor-borda); border-radius: 6px; font-size: 0.85em; }
 
+.gancho { margin: var(--esp-3) 0 0; color: var(--cor-acao-texto); font-weight: var(--peso-medio); }
+.pronuncia { display: grid; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
+.pronuncia li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-2) var(--esp-3); }
+.pronuncia .palavra { font-weight: var(--peso-forte); color: var(--cor-texto); }
+.pronuncia .silabas { color: var(--cor-texto-suave); letter-spacing: 0.02em; }
+.pronuncia .tonica { color: var(--cor-acao-texto); font-weight: var(--peso-forte); }
+.pronuncia .separador { margin: 0 2px; color: var(--cor-texto-fraco); }
 .vocabulario { display: grid; gap: var(--esp-2); margin: 0; }
 .vocabulario div { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
 .vocabulario dt { font-weight: var(--peso-forte); color: var(--cor-texto); }

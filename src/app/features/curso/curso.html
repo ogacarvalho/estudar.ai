@@ -275,6 +275,12 @@
           <p class="sobretitulo">Antes de começar</p>
           <p class="sobre-texto">{{ c.preRequisitos.length > 0 ? c.preRequisitos.join(' • ') : 'Nenhum conhecimento prévio é necessário.' }}</p>
         </div>
+        @if (c.aviso) {
+          <div>
+            <p class="sobretitulo">Importante</p>
+            <p class="sobre-texto">{{ c.aviso }}</p>
+          </div>
+        }
       </div>
     }
   </section>

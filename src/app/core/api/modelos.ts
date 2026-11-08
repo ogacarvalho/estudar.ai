@@ -72,6 +72,8 @@ export interface CursoDetalhe {
   acoes: Acao[];
   /** Admin olhando o curso de outra pessoa: vê e inspeciona, mas não abre aulas nem gera conteúdo. */
   somenteLeitura: boolean;
+  /** Aviso geral do curso (ex.: conteúdo educativo), definido uma vez pelo roteiro. */
+  aviso: string | null;
 }
 
 export type ResultadoCriacao =
@@ -103,7 +105,8 @@ export type Bloco =
   | { tipo: 'alerta'; nivel: 'atencao' | 'seguranca'; texto: string }
   | { tipo: 'diagrama'; mermaid: string; legenda: string }
   | { tipo: 'imagem'; prompt: string; estilo: string; alt: string; legenda: string; url?: string | null }
-  | { tipo: 'resumo'; pontos: string[] }
+  | { tipo: 'resumo'; pontos: string[]; gancho?: string | null }
+  | { tipo: 'pronuncia'; itens: { palavra: string; silabas: string; observacao: string | null }[] }
   | { tipo: 'checklist'; itens: string[] };
 
 export interface Aula {

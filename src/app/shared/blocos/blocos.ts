@@ -110,6 +110,11 @@ export class Blocos {
   /** Bloco sendo narrado: fica nítido e os demais levemente desfocados. */
   readonly ativo = input<number | null>(null);
 
+  /** "res-er-VA-tion" → sílabas, marcando a tônica (escrita em maiúsculas pelo redator). */
+  silabas(texto: string): { texto: string; tonica: boolean }[] {
+    return texto.split('-').map((s) => ({ texto: s, tonica: /\p{Lu}/u.test(s) && s === s.toUpperCase() }));
+  }
+
   constructor() {
     // Acompanha a narração: se o bloco lido sai da tela, rola suavemente até ele.
     effect(() => {

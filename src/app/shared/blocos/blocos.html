@@ -161,6 +161,21 @@
       <section class="bloco">
         <h4 class="titulo-bloco">Resumo</h4>
         <ul class="lista">@for (ponto of bloco.pontos; track $index) { <li>{{ ponto }}</li> }</ul>
+        @if (bloco.gancho) { <p class="gancho">{{ bloco.gancho }}</p> }
+      </section>
+    }
+    @case ('pronuncia') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Pronúncia</h4>
+        <ul class="pronuncia">
+          @for (item of bloco.itens; track $index) {
+            <li>
+              <span class="palavra">{{ item.palavra }}</span>
+              <span class="silabas">@for (s of silabas(item.silabas); track $index; let ultima = $last) {<span [class.tonica]="s.tonica">{{ s.texto }}</span>@if (!ultima) {<span class="separador">·</span>}}</span>
+              @if (item.observacao) { <span class="nota">{{ item.observacao }}</span> }
+            </li>
+          }
+        </ul>
       </section>
     }
 
