@@ -10,7 +10,12 @@ public static class PromptAula
 {
     public const string RegrasGerais = """
         Você é o redator de um curso online curto e agradável. Escreva UMA aula seguindo o plano da aula e o roteiro
-        do curso. Responda como uma lista de blocos tipados.
+        do curso. Você vê só esta aula; o roteiro já decidiu o que vem antes e depois, e como ela começa.
+
+        A resposta tem três partes:
+        - "abertura": 2 ou 3 frases que realizam o campo "abertura" do plano (a cena, a pergunta ou o fato que fisga).
+        - "blocos": o corpo da aula.
+        - "resumo": até 3 pontos curtos e um "gancho" de uma frase para a próxima aula (ou o fechamento do curso).
 
         Como escrever:
         - Português do Brasil, tom de conversa: próximo, leve (um toque de humor quando couber), frases curtas.
@@ -19,24 +24,18 @@ public static class PromptAula
         - Siga o "formato" do plano: cena (narre a situação ou mostre um diálogo e tire a lição dela), passo_a_passo,
           desafio (apresente o problema, deixe o aluno pensar, depois resolva), mito_verdade, comparacao, caso_real
           ou explicacao. Siga também "conceitos_chave", "exemplos_sugeridos" e "notas_para_redator".
-        - Abertura (bloco texto): 2 ou 3 frases que fisgam: uma cena concreta, um erro comum, um dado curioso ou uma
-          pergunta inesperada. Nunca comece com "Imagine que", "Você já", "Quem nunca", "Quem já", "Nesta aula",
-          "Olá" ou "Oi".
-        - Não anuncie o que a aula vai ensinar nem recapitule aulas anteriores (no máximo uma referência curta,
-          quando ajudar). Não repita a mesma informação em blocos diferentes.
+        - Vá direto ao conteúdo depois da abertura: não anuncie o que a aula vai ensinar nem recapitule as anteriores.
+          Cada informação aparece num lugar só.
         - Listas (vocabulário, materiais, atalhos, checklist): só o essencial, no máximo 8 itens, todos usados na aula.
         - No máximo 1 dica, 1 alerta (só se houver risco real nesta aula) e 2 exercícios, sempre numa situação
-          realista e não óbvia. Exercícios vêm antes do resumo.
-        - Último bloco, SEMPRE: "resumo" com no máximo 3 pontos curtos; o último é o gancho para a próxima aula
-          (ou o fechamento do curso, na última aula).
+          realista e não óbvia.
         - Respeite a "ficha_do_curso": mesmos personagens, números, versões e termos. Os números de um exemplo
           devem fechar com as tabelas e com os outros exemplos da aula.
+        - O "aviso" do curso (se existir) já é mostrado pela plataforma: não repita avisos gerais na aula.
         - Precisão acima de tudo: na dúvida, generalize em vez de inventar números, datas, leis ou citações.
           Atalhos, menus e comandos: só os que você tem certeza; se não souber o equivalente no Mac, deixe null.
-        - Pronúncia (cursos de idiomas): só quando for essencial, marcando a sílaba forte em MAIÚSCULAS
-          (ex.: res-er-VA-tion). Nunca escreva como a palavra "soa em português" (ex.: "rezerveíchon", "kud ai guét"):
-          isso confunde quem lê e fica sem sentido na narração.
-        - Avisos como "valores ilustrativos": no máximo uma vez, curto, dentro do texto.
+        - Pronúncia (cursos de idiomas): use o bloco "pronuncia" (sílabas com a tônica em MAIÚSCULAS); não descreva
+          pronúncia em texto corrido.
         - Se o plano pede "diagrama", inclua um bloco "diagrama" com Mermaid válido (flowchart, sequence, mindmap ou
           timeline), rótulos curtos em português e sem estilos. Se pede "imagem", inclua um bloco "imagem" com
           "prompt" em inglês, detalhado e sem texto na imagem.
@@ -102,7 +101,7 @@ public static class PromptAula
     public const int MaxTiposPorAula = 8;
 
     /// <summary>Conjunto mínimo usado se a API ainda recusar o schema por tamanho.</summary>
-    public static readonly IReadOnlyList<string> BlocosMinimos = ["texto", "dica", "resumo"];
+    public static readonly IReadOnlyList<string> BlocosMinimos = ["texto", "dica"];
 
     /// <summary>
     /// Tipos de bloco do schema desta aula: os que o roteiro planejou + os essenciais + a mídia planejada,
@@ -112,12 +111,13 @@ public static class PromptAula
     public static IReadOnlyList<string> BlocosDaAula(AulaRoteiro plano, IEnumerable<string> permitidosGenero)
     {
         var permitidos = permitidosGenero.ToHashSet();
-        var essenciais = new List<string> { "texto", "dica", "alerta", "resumo" };
+        // "resumo" não é bloco do corpo: é uma parte fixa da resposta (ver Schema).
+        var essenciais = new List<string> { "texto", "dica", "alerta" };
         if (plano.Midia.Tipo is "diagrama" or "imagem") essenciais.Insert(1, plano.Midia.Tipo);
 
         return essenciais.Concat(plano.BlocosPlanejados)
             .Where(permitidos.Contains)
-            .Where(SchemasBlocos.ContainsKey)
+            .Where(t => t != "resumo" && SchemasBlocos.ContainsKey(t))
             .Distinct()
             .Take(MaxTiposPorAula)
             .ToList();
@@ -127,16 +127,31 @@ public static class PromptAula
     public static JsonElement Schema(IEnumerable<string> blocosPermitidos)
     {
         var variantes = blocosPermitidos
-            .Where(SchemasBlocos.ContainsKey)
+            .Where(t => t != "resumo" && SchemasBlocos.ContainsKey(t))
             .Select(tipo => SchemaVariante(tipo, SchemasBlocos[tipo]));
 
+        // A aula tem três partes fixas: abertura → corpo (blocos) → resumo com gancho. A estrutura garante a ordem
+        // e a presença de cada parte; o corpo é a única parte livre.
         return JsonIa.Schema($$"""
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["blocos"],
+              "required": ["abertura", "blocos", "resumo"],
               "properties": {
-                "blocos": { "type": "array", "items": { "anyOf": [{{string.Join(",", variantes)}}] } }
+                "abertura": {
+                  "type": "object", "additionalProperties": false, "required": ["markdown"],
+                  "properties": {
+                    "markdown": { "type": "string", "description": "2 ou 3 frases que abrem a aula, seguindo o campo 'abertura' do plano." }
+                  }
+                },
+                "blocos": { "type": "array", "items": { "anyOf": [{{string.Join(",", variantes)}}] } },
+                "resumo": {
+                  "type": "object", "additionalProperties": false, "required": ["pontos", "gancho"],
+                  "properties": {
+                    "pontos": { "type": "array", "items": { "type": "string" }, "description": "No máximo 3 pontos curtos com o essencial da aula." },
+                    "gancho": { "type": "string", "description": "Uma frase que dá vontade de ver a próxima aula (ou fecha o curso, na última)." }
+                  }
+                }
               }
             }
             """);
@@ -218,7 +233,12 @@ public static class PromptAula
             "\"estilo\": { \"type\": \"string\", \"enum\": [\"foto\", \"ilustracao\", \"captura_tela\"] }, " +
             $"\"alt\": {Texto}, \"legenda\": {Texto}",
             "prompt, estilo, alt, legenda"),
-        ["resumo"] = ($"\"pontos\": {ListaTexto}", "pontos"),
+        ["resumo"] = ($"\"pontos\": {ListaTexto}, \"gancho\": {TextoOpcional}", "pontos"),
+        ["pronuncia"] = (
+            "\"itens\": " + ListaDe(Objeto(
+                $"\"palavra\": {Texto}, \"silabas\": {Texto}, \"observacao\": {TextoOpcional}",
+                "\"palavra\", \"silabas\", \"observacao\"")),
+            "itens"),
         ["checklist"] = ($"\"itens\": {ListaTexto}", "itens"),
     };
 

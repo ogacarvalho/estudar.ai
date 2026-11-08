@@ -70,6 +70,7 @@ public sealed class ClienteIaSimulado : IClienteIa
             pre_requisitos = Array.Empty<string>(),
             objetivos = new[] { "Entender os conceitos principais", "Aplicar o conhecimento em situações reais" },
             ficha_do_curso = new[] { "Personagem fixo: Ana, iniciante, que aprende junto com o aluno" },
+            aviso = (string?)null,
             capa = new { prompt_imagem = $"Minimal cover illustration about {titulo}", alt = titulo },
             modulos = modulos.Select((m, i) => new
             {
@@ -78,6 +79,8 @@ public sealed class ClienteIaSimulado : IClienteIa
                 aulas = Enumerable.Range(1, 3).Select(a => new
                 {
                     titulo = $"{m} — parte {a}",
+                    formato = "explicacao",
+                    abertura = "Ana encara o tema pela primeira vez.",
                     objetivo = $"Dominar a parte {a} de {m.ToLowerInvariant()}",
                     conceitos_chave = new[] { "conceito A", "conceito B" },
                     blocos_planejados = new[] { "texto", "dica", "resumo" },
@@ -92,9 +95,10 @@ public sealed class ClienteIaSimulado : IClienteIa
 
     private static object Aula(string titulo, HashSet<string> permitidos)
     {
+        var abertura = new { markdown = $"**[Conteúdo simulado]** Esta é a aula *{titulo}*. Quando a chave da API estiver configurada, este texto será escrito pelo Claude seguindo o roteiro do curso." };
         var blocos = new List<object>
         {
-            new { tipo = "texto", markdown = $"**[Conteúdo simulado]** Esta é a aula *{titulo}*. Quando a chave da API estiver configurada, este texto será escrito pelo Claude seguindo o roteiro do curso.\n\nPor enquanto, ele serve para testar a navegação, o progresso e o modo leitura." },
+            new { tipo = "texto", markdown = "Por enquanto, ele serve para testar a navegação, o progresso e o modo leitura." },
             new { tipo = "dica", texto = "Leia com calma e pratique logo em seguida: a fixação vem da prática." },
             new { tipo = "diagrama", mermaid = "flowchart LR\n  A[Entender] --> B[Praticar] --> C[Revisar]", legenda = "O ciclo de aprendizagem desta aula" },
         };
@@ -121,7 +125,7 @@ public sealed class ClienteIaSimulado : IClienteIa
                 resposta = "Ler e praticar", explicacao = "A prática ativa consolida o aprendizado.",
             });
 
-        blocos.Add(new { tipo = "resumo", pontos = new[] { "Você conheceu o tema da aula.", "Praticar é essencial." } });
-        return new { blocos };
+        var resumo = new { pontos = new[] { "Você conheceu o tema da aula.", "Praticar é essencial." }, gancho = "Na próxima aula, a Ana coloca isso em prática." };
+        return new { abertura, blocos, resumo };
     }
 }

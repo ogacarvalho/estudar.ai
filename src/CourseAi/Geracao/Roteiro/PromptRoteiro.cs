@@ -23,8 +23,8 @@ public static class PromptRoteiro
         - Progressão do simples ao complexo, sem repetir conteúdo entre aulas. A última aula é uma missão ou um
           pequeno projeto que junta o curso.
         - Se o pedido citar um contexto (setor, país, público), o curso inteiro é desse contexto.
-        - "titulo": curto e atraente, promete um resultado concreto, sem exagero nem clickbait, e sem citar o número
-          de aulas. Títulos de módulos e aulas sem numeração (a plataforma já numera).
+        - "titulo": curto e atraente, promete um resultado concreto, sem exagero nem clickbait.
+          A plataforma numera módulos e aulas e mostra a quantidade de aulas na tela.
           "descricao": 2 frases: o que o aluno vai conseguir fazer e por que vale a pena.
         - Títulos das aulas: um resultado ou uma curiosidade (ex.: "Passe pela imigração em 60 segundos"),
           nunca rótulos genéricos (ex.: "Controle de imigração").
@@ -33,6 +33,9 @@ public static class PromptRoteiro
           mito_verdade, comparacao, caso_real, explicacao.
         - "objetivo": uma frase que começa com um verbo de ação. "conceitos_chave": no máximo 4.
           "exemplos_sugeridos": no máximo 2, concretos.
+        - "abertura": como cada aula começa (1 frase de plano: a cena, a pergunta, o erro comum, o dado curioso, o
+          desafio ou o contraste que fisga). Você vê o curso inteiro e o redator não: varie o tipo e o conteúdo das
+          aberturas de uma aula para outra, como num bom livro.
         - "notas_para_redator": até 50 palavras: a ideia central, o momento "aha" (curiosidade, erro comum ou
           contraste) e o gancho para a próxima aula. Não repita o que já está na ficha.
         - "blocos_planejados": 2 a 4 blocos, só entre os permitidos, escolhidos para servir ao formato.
@@ -43,7 +46,9 @@ public static class PromptRoteiro
         - "ficha_do_curso": 5 a 10 itens curtos com os fatos que TODAS as aulas respeitam: o personagem ou cenário
           fixo (nome, situação, números), valores de referência (ex.: a receita base), a versão da ferramenta,
           a terminologia e as decisões técnicas do curso.
-        - Alertas de segurança e avisos legais só nas aulas em que o risco aparece.
+        - "aviso": se o tema pede um aviso geral (ex.: conteúdo educativo, valores ilustrativos, procure um
+          profissional), escreva-o aqui, uma vez, em 1 ou 2 frases; a plataforma mostra no curso e as aulas não o
+          repetem. Use null se não for necessário. Alertas específicos de risco ficam só nas aulas em que o risco aparece.
         - "capa.prompt_imagem": descrição visual detalhada, em inglês, de uma capa sem texto.
         """;
 
@@ -87,14 +92,15 @@ public static class PromptRoteiro
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["titulo", "descricao", "publico_alvo", "pre_requisitos", "objetivos", "ficha_do_curso", "capa", "modulos"],
+          "required": ["titulo", "descricao", "publico_alvo", "pre_requisitos", "objetivos", "ficha_do_curso", "aviso", "capa", "modulos"],
           "properties": {
-            "titulo": { "type": "string" },
+            "titulo": { "type": "string", "description": "Título do curso, sem numeração nem quantidade de aulas." },
             "descricao": { "type": "string" },
             "publico_alvo": { "type": "string" },
             "pre_requisitos": { "type": "array", "items": { "type": "string" } },
             "objetivos": { "type": "array", "items": { "type": "string" } },
             "ficha_do_curso": { "type": "array", "items": { "type": "string" } },
+            "aviso": { "type": ["string", "null"], "description": "Aviso geral do curso, uma vez; null se não houver." },
             "capa": {
               "type": "object",
               "additionalProperties": false,
@@ -111,17 +117,18 @@ public static class PromptRoteiro
                 "additionalProperties": false,
                 "required": ["titulo", "objetivo", "aulas"],
                 "properties": {
-                  "titulo": { "type": "string" },
+                  "titulo": { "type": "string", "description": "Só o nome do módulo; a plataforma escreve 'Módulo N'." },
                   "objetivo": { "type": "string" },
                   "aulas": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
-                      "required": ["titulo", "formato", "objetivo", "conceitos_chave", "blocos_planejados",
+                      "required": ["titulo", "formato", "abertura", "objetivo", "conceitos_chave", "blocos_planejados",
                                    "exemplos_sugeridos", "midia", "notas_para_redator", "minutos_estimados"],
                       "properties": {
-                        "titulo": { "type": "string" },
+                        "titulo": { "type": "string", "description": "Só o nome da aula; a plataforma escreve o número." },
+                        "abertura": { "type": "string", "description": "Como a aula começa; diferente das aberturas das outras aulas." },
                         "formato": { "type": "string", "enum": ["cena", "passo_a_passo", "desafio", "mito_verdade", "comparacao", "caso_real", "explicacao"] },
                         "objetivo": { "type": "string" },
                         "conceitos_chave": { "type": "array", "items": { "type": "string" } },

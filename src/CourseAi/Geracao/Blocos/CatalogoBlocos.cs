@@ -10,7 +10,7 @@ public static class CatalogoBlocos
     /// <summary>Só entram quando o gênero declara em <c>blocos_extras</c>.</summary>
     public static readonly IReadOnlyList<string> Extras =
         ["passo_a_passo", "lista_materiais", "codigo", "formula", "exemplo_resolvido",
-         "exercicio", "atalhos", "vocabulario", "dialogo"];
+         "exercicio", "atalhos", "vocabulario", "dialogo", "pronuncia"];
 
     public static readonly IReadOnlySet<string> Todos = Base.Concat(Extras).ToHashSet();
 }

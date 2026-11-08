@@ -323,6 +323,15 @@ public sealed partial class GeradorPdfCurso(NpgsqlDataSource dataSource, Reposit
             case "vocabulario":
                 foreach (var i in L("itens")) col.Item().Text(t => { t.Span(T(i, "termo")).SemiBold(); t.Span($": {T(i, "traducao")}"); });
                 break;
+            case "pronuncia":
+                foreach (var i in L("itens"))
+                    col.Item().Text(t =>
+                    {
+                        t.Span(T(i, "palavra")).SemiBold();
+                        t.Span($"  {T(i, "silabas")}");
+                        if (T(i, "observacao").Length > 0) t.Span($"  ({T(i, "observacao")})").FontColor(EstiloPdf.Suave);
+                    });
+                break;
             case "dialogo":
                 foreach (var f in L("falas")) col.Item().Text(t => { t.Span($"{T(f, "personagem")}: ").SemiBold(); t.Span(T(f, "texto")); });
                 break;
@@ -343,6 +352,7 @@ public sealed partial class GeradorPdfCurso(NpgsqlDataSource dataSource, Reposit
                 {
                     c.Item().Text("Resumo").SemiBold();
                     foreach (var p in L("pontos")) Marcador(c.Item(), p.GetString() ?? "");
+                    if (S("gancho").Length > 0) c.Item().PaddingTop(4).Text(S("gancho")).Italic().FontColor(EstiloPdf.Suave);
                 });
                 break;
             case "checklist":

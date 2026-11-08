@@ -65,7 +65,17 @@ public class SchemaAulaTestes
             .EnumerateArray()
             .Select(v => v.GetProperty("properties").GetProperty("tipo").GetProperty("enum")[0].GetString())
             .ToList();
-        Assert.Equal(["texto", "resumo", "codigo"], variantes);
+        // O resumo não é bloco do corpo: é uma parte fixa da resposta.
+        Assert.Equal(["texto", "codigo"], variantes);
+    }
+
+    [Fact]
+    public void Resposta_da_aula_tem_abertura_corpo_e_resumo_obrigatorios()
+    {
+        var schema = PromptAula.Schema(["texto"]);
+        Assert.Equal(["abertura", "blocos", "resumo"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(["pontos", "gancho"],
+            schema.GetProperty("properties").GetProperty("resumo").GetProperty("required").EnumerateArray().Select(e => e.GetString()));
     }
 
     [Fact]
@@ -88,7 +98,7 @@ public class SchemaAulaTestes
     public void Aula_pede_so_os_blocos_planejados_mais_os_essenciais()
     {
         var blocos = PromptAula.BlocosDaAula(Plano("diagrama", "passo_a_passo", "exercicio"), CatalogoBlocos.Todos);
-        Assert.Equal(["texto", "diagrama", "dica", "alerta", "resumo", "passo_a_passo", "exercicio"], blocos);
+        Assert.Equal(["texto", "diagrama", "dica", "alerta", "passo_a_passo", "exercicio"], blocos);
     }
 
     [Fact]
@@ -116,13 +126,18 @@ public class SchemaAulaTestes
     }
 
     [Fact]
-    public void Filtro_poe_o_resumo_no_fim()
+    public void Conteudo_salvo_vai_da_abertura_ao_resumo()
     {
         var json = JsonDocument.Parse("""
-            { "blocos": [ { "tipo": "texto", "markdown": "a" }, { "tipo": "resumo", "pontos": [] }, { "tipo": "exercicio", "enunciado": "x" } ] }
+            {
+              "abertura": { "markdown": "Abre." },
+              "blocos": [ { "tipo": "dica", "texto": "x" }, { "tipo": "video" } ],
+              "resumo": { "pontos": ["a"], "gancho": "Na próxima..." }
+            }
             """).RootElement;
-        var resultado = JsonDocument.Parse(GerarAulaHandler.FiltrarBlocos(json, ["texto", "resumo", "exercicio"])).RootElement;
-        Assert.Equal(["texto", "exercicio", "resumo"], resultado.GetProperty("blocos").EnumerateArray().Select(b => b.GetProperty("tipo").GetString()));
+        var blocos = JsonDocument.Parse(GerarAulaHandler.FiltrarBlocos(json, ["dica"])).RootElement.GetProperty("blocos");
+        Assert.Equal(["texto", "dica", "resumo"], blocos.EnumerateArray().Select(b => b.GetProperty("tipo").GetString()));
+        Assert.Equal("Na próxima...", blocos[2].GetProperty("gancho").GetString());
     }
 
     [Fact]
@@ -186,15 +201,4 @@ public class ClienteSimuladoTestes
     {
         Etapa = etapa, Modelo = "m", System = [], Mensagem = "", Schema = default, Metadados = metadados,
     };
-}
-
-public class TitulosRoteiroTestes
-{
-    [Theory]
-    [InlineData("Módulo 1: Ingredientes", "Ingredientes")]
-    [InlineData("modulo 2 - Da massa ao forno", "Da massa ao forno")]
-    [InlineData("Aula 3. Escalde a massa", "Escalde a massa")]
-    [InlineData("Missão final: seu café mineiro", "Missão final: seu café mineiro")]
-    public void Remove_numeracao_do_inicio(string original, string esperado) =>
-        Assert.Equal(esperado, LimitesRoteiro.SemNumeracao(original));
 }

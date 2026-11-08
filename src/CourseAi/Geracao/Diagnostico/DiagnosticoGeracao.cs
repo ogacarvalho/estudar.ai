@@ -26,8 +26,6 @@ public static partial class DiagnosticoGeracao
     public const int PalavrasMinimas = 350;
     public const int PalavrasMaximas = 900;
 
-    private static readonly string[] AberturasProibidas = ["Imagine que", "Você já", "Quem nunca", "Quem já", "Nesta aula", "Olá", "Oi!", "Oi,"];
-
     /// <summary>Campos técnicos que não são texto lido pelo aluno (não contam palavras).</summary>
     private static readonly HashSet<string> CamposTecnicos =
         ["tipo", "arquivo_id", "prompt", "mermaid", "estilo", "nivel", "modalidade", "linguagem", "codigo", "latex"];
@@ -69,10 +67,6 @@ public static partial class DiagnosticoGeracao
         if (palavras < PalavrasMinimas) avisos.Add(Aviso.Atencao($"{palavras} palavras: abaixo da meta de {PalavrasMinimas}."));
         if (palavras > PalavrasMaximas) avisos.Add(Aviso.Atencao($"{palavras} palavras: acima da meta de {PalavrasMaximas}."));
 
-        var abertura = conteudo.GetProperty("blocos").EnumerateArray().FirstOrDefault();
-        if (abertura.ValueKind == JsonValueKind.Object && abertura.TryGetProperty("markdown", out var md)
-            && AberturasProibidas.Any(f => (md.GetString() ?? "").TrimStart().StartsWith(f, StringComparison.OrdinalIgnoreCase)))
-            avisos.Add(Aviso.Atencao("Abertura com fórmula proibida (\"Imagine que\", \"Você já\", \"Nesta aula\"...)."));
         if (contagem.GetValueOrDefault("exercicio") > 2) avisos.Add(Aviso.Info($"{contagem["exercicio"]} exercícios (o máximo pedido é 2)."));
 
         if (tipos.Count > 0 && tipos[0] != "texto") avisos.Add(Aviso.Atencao($"Começa com \"{tipos[0]}\", não com um texto (o \"porquê\")."));

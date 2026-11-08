@@ -5,7 +5,7 @@ descricao: >
   Aprendizado de línguas estrangeiras e de português para fins específicos: vocabulário,
   gramática, conversação, pronúncia, idioma para viagem ou trabalho.
   Ex.: Inglês para viagens, Espanhol básico, Inglês para reuniões, Libras introdutório.
-blocos_extras: [vocabulario, dialogo, exercicio]
+blocos_extras: [vocabulario, dialogo, exercicio, pronuncia]
 estilo_imagem: >
   Ilustração alegre e moderna de situações cotidianas (viagem, restaurante, escritório),
   estilo flat com personagens diversos e estilizados, acentos em verde esmeralda, sem texto legível.

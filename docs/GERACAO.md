@@ -143,7 +143,9 @@ Regras fixas do roteiro (no `system`, valem para todos os gêneros):
 2. Roteiro completo do curso. → *cache*
 3. Plano da aula atual + títulos das aulas anteriores e seguinte.
 
-**Saída:** `{ "blocos": [ ... ] }` seguindo o catálogo da seção 6.
+**Saída:** três partes fixas, garantidas pelo schema: `abertura` (realiza a abertura planejada pelo roteiro) → `blocos` (o corpo, catálogo da seção 6) → `resumo` (até 3 pontos + `gancho` para a próxima aula). O sistema salva na ordem abertura → corpo → resumo.
+
+**Princípio (08/11/2026):** problemas de qualidade se resolvem na arquitetura (quem decide o quê, com que visão, em que estrutura), não com regras fixas no código nem listas de proibições. Ex.: as aberturas variam porque o roteiro, que vê o curso inteiro, as planeja; o resumo fica no fim porque é uma parte da estrutura; pronúncia tem bloco próprio; o aviso geral é um campo do roteiro, mostrado uma vez pela plataforma.
 
 Regras gerais de redação:
 - Português do Brasil, tom claro e acolhedor, frases curtas.
@@ -173,8 +175,9 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
 | `alerta` | `nivel` (`atencao`/`seguranca`), `texto` | "Atenção: …" |
 | `diagrama` | `mermaid`, `legenda` | `legenda` |
 | `imagem` | `prompt`, `estilo` (`foto`/`ilustracao`/`captura_tela`), `alt`, `legenda`, `arquivo_id?` | `legenda` |
-| `resumo` | `pontos[]` | lido integralmente |
+| `resumo` | `pontos[]`, `gancho?` (parte fixa da resposta, não bloco do corpo) | lido integralmente |
 | `checklist` | `itens[]` | lido como lista |
+| `pronuncia` | `itens[{palavra, silabas (tônica em MAIÚSCULAS), observacao?}]` | "Pronúncia na tela" |
 
 - O texto da narração é **derivado dos blocos pelo backend**, de forma determinística (coluna "Narração"). Nenhuma chamada de IA para isso.
 - `diagrama` usa **Mermaid**, renderizado em SVG no navegador. É mais confiável que pedir SVG cru a um modelo barato e custa zero.

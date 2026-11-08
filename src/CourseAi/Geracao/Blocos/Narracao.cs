@@ -60,7 +60,11 @@ public static partial class Narracao
             case "alerta": yield return $"Atenção: {TextoPuro(S("texto"))}"; break;
             case "diagrama":
             case "imagem": yield return S("legenda"); break;
-            case "resumo": yield return $"Resumo: {string.Join(". ", L("pontos").Select(p => p.GetString()))}"; break;
+            case "resumo":
+                yield return $"Resumo: {string.Join(". ", L("pontos").Select(p => p.GetString()))}";
+                if (S("gancho").Length > 0) yield return S("gancho");
+                break;
+            case "pronuncia": yield return $"Pronúncia na tela: {string.Join(", ", L("itens").Select(i => T(i, "palavra")))}."; break;
             case "checklist": yield return $"Checklist: {string.Join("; ", L("itens").Select(p => p.GetString()))}."; break;
         }
     }

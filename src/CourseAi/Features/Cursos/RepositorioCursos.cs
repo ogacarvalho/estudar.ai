@@ -22,7 +22,8 @@ public sealed record CursoDetalhe(
     Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
     int TotalAulas, int AulasGeradas, int MinutosEstimados, bool EhDono, string? CapaUrl, bool CapaPendente,
     string? PublicoAlvo, IReadOnlyList<string> Objetivos, IReadOnlyList<string> PreRequisitos,
-    InscricaoInfo? Inscricao, IReadOnlyList<ModuloItem> Modulos, IReadOnlyList<string> Acoes, bool SomenteLeitura);
+    InscricaoInfo? Inscricao, IReadOnlyList<ModuloItem> Modulos, IReadOnlyList<string> Acoes, bool SomenteLeitura,
+    string? Aviso);
 
 public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 {
@@ -311,7 +312,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
                 liberados[i], g.Select(a => new AulaItem(a.Id, a.Ordem, a.Titulo, a.Status, a.MinutosEstimados, a.Concluida)).ToList());
         }).ToList();
 
-        string? publicoAlvo = null;
+        string? publicoAlvo = null, aviso = null;
         List<string> objetivos = [], preRequisitos = [];
         if (curso.RoteiroJson is not null)
         {
@@ -319,12 +320,14 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
             publicoAlvo = roteiro.RootElement.GetProperty("publico_alvo").GetString();
             objetivos = roteiro.RootElement.GetProperty("objetivos").EnumerateArray().Select(e => e.GetString()!).ToList();
             preRequisitos = roteiro.RootElement.GetProperty("pre_requisitos").EnumerateArray().Select(e => e.GetString()!).ToList();
+            // Aviso geral do curso (definido uma vez pelo roteiro); roteiros antigos não têm.
+            if (roteiro.RootElement.TryGetProperty("aviso", out var a) && a.ValueKind == JsonValueKind.String) aviso = a.GetString();
         }
 
         return new CursoDetalhe(
             curso.Id, curso.Titulo, curso.Descricao, curso.Status, curso.Origem, curso.Visibilidade, curso.Genero,
             curso.TotalAulas, curso.AulasGeradas, curso.MinutosEstimados, contexto.EhDono, curso.CapaUrl, curso.CapaPendente,
-            publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto), contexto.SomenteLeitura);
+            publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto), contexto.SomenteLeitura, aviso);
     }
 
     private sealed class LinhaResumo

@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace CourseAi.Geracao.Roteiro;
 
 /// <summary>Saída da etapa ROTEIRO. Referência: docs/GERACAO.md §4.</summary>
@@ -12,7 +10,9 @@ public sealed record RoteiroCurso(
     CapaRoteiro Capa,
     List<ModuloRoteiro> Modulos,
     // Fatos que todas as aulas respeitam (personagens, valores de referência, versões, termos). Nulo em roteiros antigos.
-    List<string>? FichaDoCurso = null);
+    List<string>? FichaDoCurso = null,
+    // Aviso único do curso (ex.: conteúdo educativo, valores ilustrativos), mostrado pela plataforma. Nulo se não houver.
+    string? Aviso = null);
 
 public sealed record CapaRoteiro(string PromptImagem, string Alt);
 
@@ -28,11 +28,13 @@ public sealed record AulaRoteiro(
     string NotasParaRedator,
     int MinutosEstimados,
     // cena · passo_a_passo · desafio · mito_verdade · comparacao · caso_real · explicacao. Nulo em roteiros antigos.
-    string? Formato = null);
+    string? Formato = null,
+    // Como a aula começa, planejado pelo roteiro (que vê o curso inteiro) para as aberturas variarem. Nulo em antigos.
+    string? Abertura = null);
 
 public sealed record MidiaRoteiro(string Tipo, string Descricao);
 
-public static partial class LimitesRoteiro
+public static class LimitesRoteiro
 {
     // Cursos pequenos e médios (decisão de 08/11/2026): o roteiro dimensiona pelo tema, de 3 a 20 aulas.
     public const int MinModulos = 1;
@@ -65,20 +67,14 @@ public static partial class LimitesRoteiro
                 if (midia.Tipo == "imagem" && ++imagens > MaxImagens)
                     midia = midia with { Tipo = "diagrama" };
 
-                aulas.Add(aula with { Titulo = SemNumeracao(aula.Titulo), Midia = midia, MinutosEstimados = Math.Clamp(aula.MinutosEstimados, 3, 30) });
+                aulas.Add(aula with { Midia = midia, MinutosEstimados = Math.Clamp(aula.MinutosEstimados, 3, 30) });
             }
 
             if (aulas.Count == 0) break;
             restantes -= aulas.Count;
-            modulos.Add(modulo with { Titulo = SemNumeracao(modulo.Titulo), Aulas = aulas });
+            modulos.Add(modulo with { Aulas = aulas });
         }
 
         return roteiro with { Modulos = modulos };
     }
-
-    /// <summary>A plataforma já numera módulos e aulas: "Módulo 1: Ingredientes" vira "Ingredientes".</summary>
-    public static string SemNumeracao(string titulo) => Numeracao().Replace(titulo, "").Trim();
-
-    [GeneratedRegex(@"^\s*(m[óo]dulo|aula)\s*\d+\s*[:.\-–—]\s*", RegexOptions.IgnoreCase)]
-    private static partial Regex Numeracao();
 }
