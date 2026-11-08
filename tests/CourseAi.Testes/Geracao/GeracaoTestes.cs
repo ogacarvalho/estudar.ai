@@ -140,6 +140,22 @@ public class SchemaAulaTestes
     }
 
     [Fact]
+    public void Imagem_de_abertura_planejada_e_obrigatoria_e_abre_a_aula()
+    {
+        var schema = PromptAula.Schema(["texto"], [], imagemAbertura: "Mariana na janela com o pote de geleia");
+        Assert.Contains("imagem_abertura", schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.DoesNotContain("imagem_abertura", PromptAula.Schema(["texto"], []).GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+
+        var json = JsonDocument.Parse("""
+            { "imagem_abertura": { "prompt": "wide shot", "alt": "Mariana na janela" },
+              "abertura": { "markdown": "Abre" }, "blocos": [], "pratica": [], "resumo": { "pontos": [], "gancho": "g" } }
+            """).RootElement;
+        var primeiro = JsonDocument.Parse(GerarAulaHandler.FiltrarBlocos(json, ["texto"])).RootElement.GetProperty("blocos")[0];
+        Assert.Equal("imagem", primeiro.GetProperty("tipo").GetString());
+        Assert.Equal("abertura", primeiro.GetProperty("papel").GetString());
+    }
+
+    [Fact]
     public void Visuais_entram_no_corpo_depois_do_bloco_indicado()
     {
         var json = JsonDocument.Parse("""

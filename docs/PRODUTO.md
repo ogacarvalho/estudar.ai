@@ -141,6 +141,11 @@ Selecionar texto numa aula (tela normal ou modo leitura) abre um menu discreto, 
 - **Mais imagens** (08/11/2026): cada aula do roteiro planeja uma lista de visuais (1 a 3: imagens e diagramas, na
   ordem em que aparecem). Quase toda aula tem pelo menos uma imagem; até 2 por aula e 12 por curso (antes: uma mídia
   por aula, imagem em até metade das aulas, máximo 6). Custo extra: cerca de US$ 0,06 a 0,10 por curso.
+- **Ilustrações e animações** (08/11/2026): identidade visual por curso (mesmo estilo e mesmo personagem em todas
+  as imagens), imagem de abertura larga em cada aula (com zoom lento), blocos que surgem ao rolar, diagramas e
+  gráficos que se desenham ao aparecer (barras crescem, linhas e setas se desenham, fatias e nós em sequência),
+  resultados da calculadora que contam até o novo valor e passo a passo em que o aluno marca os passos feitos.
+  Tudo respeita "reduzir movimento" do sistema.
 - **Mapa do curso**: o curso inteiro numa tela (um módulo por coluna, aulas com estado: feita, atual, bloqueada),
   aberto pelo botão "Mapa" na página do curso. Montado da estrutura, sem IA. (Um mapa mental em Mermaid foi testado
   e descartado: layout imprevisível e títulos cortados.)

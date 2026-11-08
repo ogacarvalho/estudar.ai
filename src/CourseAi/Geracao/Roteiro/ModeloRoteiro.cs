@@ -16,7 +16,14 @@ public sealed record RoteiroCurso(
     // Idioma ensinado em cursos de idiomas (ex.: "en-US"); a narração usa a voz desse idioma no conteúdo estrangeiro.
     string? IdiomaAlvo = null,
     // Aula de fechamento com campo próprio: a estrutura garante que todo curso termina com uma missão.
-    AulaRoteiro? MissaoFinal = null);
+    AulaRoteiro? MissaoFinal = null,
+    // Estilo das ilustrações e aparência dos personagens: todas as imagens do curso parecem do mesmo livro. Nulo em antigos.
+    IdentidadeVisual? IdentidadeVisual = null);
+
+/// <summary>Identidade das ilustrações do curso (em inglês, vai direto para o gerador de imagem).</summary>
+public sealed record IdentidadeVisual(string Estilo, List<PersonagemVisual> Personagens);
+
+public sealed record PersonagemVisual(string Nome, string Aparencia);
 
 public sealed record CapaRoteiro(string PromptImagem, string Alt);
 
@@ -39,7 +46,9 @@ public sealed record AulaRoteiro(
     // O que o aluno faz para fixar: a prática desta aula e o que ela retoma de aulas anteriores (prática espaçada).
     string? Pratica = null,
     // O que o aluno precisa ver na aula, na ordem: imagens e diagramas (desde 08/11/2026). Nulo em roteiros antigos.
-    List<MidiaRoteiro>? Visuais = null)
+    List<MidiaRoteiro>? Visuais = null,
+    // A imagem larga que abre a aula, como a capa de um capítulo (desde 08/11/2026). Nulo em roteiros antigos.
+    string? ImagemAbertura = null)
 {
     /// <summary>Imagens e diagramas planejados, nos roteiros novos (Visuais) e nos antigos (Midia).</summary>
     public IReadOnlyList<MidiaRoteiro> VisuaisPlanejados =>
@@ -57,7 +66,8 @@ public static class LimitesRoteiro
     public const int MaxAulasPorModulo = 6;
     public const int MinAulas = 3;
     public const int MaxAulas = 20;
-    public const int MaxImagens = 12;          // capa à parte; ~US$ 0,01 cada: o aluno precisa ver o que aprende
+    // Imagens dos "visuais" (a capa do curso e a imagem de abertura de cada aula ficam à parte); ~US$ 0,01 cada.
+    public const int MaxImagens = 8;
     public const int MaxImagensPorAula = 2;
     public const int MaxVisuaisPorAula = 3;
 

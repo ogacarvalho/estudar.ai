@@ -47,11 +47,17 @@ public static class PromptRoteiro
         - "notas_para_redator": até 50 palavras: a ideia central, o momento "aha" (curiosidade, erro comum ou
           contraste) e o gancho para a próxima aula. Não repita o que já está na ficha.
         - "blocos_planejados": 2 a 4 blocos, só entre os permitidos, escolhidos para servir ao formato.
-        - "visuais": o aluno precisa VER o que aprende. Quase toda aula tem pelo menos uma "imagem" (a cena com o
-          personagem, o objeto, a tela, o prato, o resultado); aulas mais longas ou muito visuais podem ter duas.
-          Some um "diagrama" quando houver processo, fluxo, comparação ou números para enxergar (pizza, barras,
-          linha do tempo). Até 3 visuais por aula, no máximo 2 imagens por aula e 12 no curso. Cada "descricao" diz
-          exatamente o que aparece e é diferente das outras: nada de imagem genérica repetida.
+        - "identidade_visual": para todas as imagens do curso parecerem do mesmo livro ilustrado. "estilo", em inglês,
+          1 ou 2 frases: a técnica (ex.: flat vector illustration, soft watercolor, clean 3D render, warm editorial
+          photography), a paleta e a luz, partindo do estilo de imagem do gênero. "personagens": a aparência fixa, em
+          inglês, de cada personagem que aparece nas imagens (idade, cabelo, roupa, um traço marcante); lista vazia se
+          o curso não tem personagem.
+        - "imagem_abertura": a imagem larga que abre cada aula, como a capa de um capítulo: uma cena concreta que
+          resume a aula (com o personagem, quando houver). Uma diferente da outra ao longo do curso.
+        - "visuais": o que mais o aluno precisa VER no meio da aula. "imagem" quando ver um detalhe ajuda (o objeto,
+          a tela, o prato, o antes e depois); "diagrama" quando houver processo, fluxo, comparação ou números para
+          enxergar (pizza, barras, linha do tempo). Até 3 visuais por aula, no máximo 2 imagens por aula e 8 no curso
+          (a imagem de abertura não conta). Cada "descricao" diz exatamente o que aparece, sem repetir outra.
         - "minutos_estimados": tempo realista de estudo, entre 5 e 15.
         - "ficha_do_curso": 5 a 10 itens curtos com os fatos que TODAS as aulas respeitam: o personagem ou cenário
           fixo (nome, situação, números), valores de referência (ex.: a receita base), a versão da ferramenta,
@@ -84,6 +90,8 @@ public static class PromptRoteiro
     public static string Genero(GeneroDb genero) => $"""
         Gênero do curso: {genero.Nome}
 
+        Estilo de imagem do gênero (ponto de partida para a identidade visual): {genero.EstiloImagem}
+
         Blocos permitidos:
         {string.Join("\n", genero.BlocosPermitidos.Select(b => $"- {b}: {CatalogoBlocos.Descricoes.GetValueOrDefault(b, b)}"))}
 
@@ -108,7 +116,7 @@ public static class PromptRoteiro
           "type": "object",
           "additionalProperties": false,
           "required": ["titulo", "formato", "abertura", "objetivo", "conceitos_chave", "blocos_planejados",
-                       "exemplos_sugeridos", "visuais", "pratica", "notas_para_redator", "minutos_estimados"],
+                       "exemplos_sugeridos", "imagem_abertura", "visuais", "pratica", "notas_para_redator", "minutos_estimados"],
           "properties": {
             "titulo": { "type": "string", "description": "Só o nome da aula; a plataforma escreve o número." },
             "formato": { "type": "string", "enum": ["cena", "passo_a_passo", "desafio", "mito_verdade", "comparacao", "caso_real", "explicacao"] },
@@ -117,6 +125,7 @@ public static class PromptRoteiro
             "conceitos_chave": { "type": "array", "items": { "type": "string" } },
             "blocos_planejados": { "type": "array", "items": { "type": "string" } },
             "exemplos_sugeridos": { "type": "array", "items": { "type": "string" } },
+            "imagem_abertura": { "type": "string", "description": "A cena da imagem larga que abre a aula." },
             "visuais": {
               "type": "array",
               "description": "O que o aluno vê nesta aula, na ordem em que aparece (1 a 3 itens).",
@@ -145,12 +154,32 @@ public static class PromptRoteiro
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["publico_alvo", "pre_requisitos", "ficha_do_curso", "idioma_alvo", "modulos", "missao_final",
+          "required": ["publico_alvo", "pre_requisitos", "ficha_do_curso", "identidade_visual", "idioma_alvo", "modulos", "missao_final",
                        "objetivos", "titulo", "descricao", "aviso", "capa"],
           "properties": {
             "publico_alvo": { "type": "string" },
             "pre_requisitos": { "type": "array", "items": { "type": "string" } },
             "ficha_do_curso": { "type": "array", "items": { "type": "string" }, "description": "Fatos de referência do curso (personagens, valores, versão, termos); não regras para as aulas." },
+            "identidade_visual": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["estilo", "personagens"],
+              "properties": {
+                "estilo": { "type": "string", "description": "Em inglês: técnica, paleta e luz de todas as imagens do curso." },
+                "personagens": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["nome", "aparencia"],
+                    "properties": {
+                      "nome": { "type": "string" },
+                      "aparencia": { "type": "string", "description": "Em inglês: como desenhar este personagem, igual em todas as imagens." }
+                    }
+                  }
+                }
+              }
+            },
             "idioma_alvo": { "type": ["string", "null"], "description": "Só em cursos de idiomas: o idioma ensinado (ex.: en-US). null nos demais." },
             "modulos": {
               "type": "array",

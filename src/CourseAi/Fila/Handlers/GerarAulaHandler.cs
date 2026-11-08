@@ -106,6 +106,13 @@ public sealed class GerarAulaHandler(
     public static string FiltrarBlocos(JsonElement json, HashSet<string> permitidos)
     {
         var blocos = new JsonArray();
+        // A imagem de abertura vem antes de tudo, como a capa de um capítulo.
+        if (json.TryGetProperty("imagem_abertura", out var capa) && capa.ValueKind == JsonValueKind.Object)
+            blocos.Add(new JsonObject
+            {
+                ["tipo"] = "imagem", ["papel"] = "abertura", ["prompt"] = capa.GetProperty("prompt").GetString(),
+                ["estilo"] = "ilustracao", ["alt"] = capa.GetProperty("alt").GetString(), ["legenda"] = "",
+            });
         if (json.TryGetProperty("abertura", out var abertura) && abertura.TryGetProperty("markdown", out var md))
             blocos.Add(new JsonObject { ["tipo"] = "texto", ["markdown"] = md.GetString() });
         var corpo = new List<JsonNode?>();

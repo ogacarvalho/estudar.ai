@@ -196,6 +196,12 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
   com o tipo certo e um `apos_bloco` (depois de qual bloco do corpo ele entra; -1 = logo após a abertura). `imagem` e
   `diagrama` não são mais blocos livres do corpo. Motivo: com eles livres, o redator barato omitia a maioria das
   imagens (2 de 8 num curso de teste); com campos próprios, 8 de 8.
+- **Identidade visual e imagem de abertura** (08/11/2026): o roteiro define `identidade_visual` (estilo das
+  ilustrações em inglês + aparência fixa de cada personagem) e, em cada aula, `imagem_abertura` (a cena larga que abre
+  a aula, como a capa de um capítulo). O gerador de imagem usa o estilo do curso no lugar do estilo do gênero, e o
+  redator copia a aparência do personagem quando ele aparece numa cena. A imagem de abertura é parte fixa da aula
+  (`imagem_abertura`) e vira o primeiro bloco (`imagem` com `papel: "abertura"`). Todas as imagens de aula são
+  geradas em paisagem. Teto dos visuais do meio da aula: 8 imagens por curso (aberturas à parte).
 - `diagrama` usa **Mermaid**, renderizado em SVG no navegador. É mais confiável que pedir SVG cru a um modelo barato e custa zero.
 - O JSON de blocos é validado por schema; se falhar, uma nova tentativa é feita (conta no orçamento).
 

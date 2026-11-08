@@ -46,14 +46,17 @@ public sealed class GerarImagemHandler(
         string estilo;
         await using (var conexao = await dataSource.OpenConnectionAsync(ct))
         {
+            // Identidade visual do curso (definida no roteiro); cursos antigos usam o estilo do gênero.
             estilo = await conexao.ExecuteScalarAsync<string>("""
-                SELECT g.estilo_imagem FROM courseai.curso c JOIN courseai.genero g ON g.id = c.genero_id WHERE c.id = @cursoId
+                SELECT coalesce(nullif(c.roteiro_json -> 'identidade_visual' ->> 'estilo', ''), g.estilo_imagem)
+                FROM courseai.curso c JOIN courseai.genero g ON g.id = c.genero_id WHERE c.id = @cursoId
                 """, new { cursoId }) ?? "";
         }
 
         await arquivos.MarcarStatus(arquivo.Id, "processando", ct: ct);
         var prompt = PromptImagem.Final(arquivo.Prompt ?? "", estilo);
-        var imagem = await gerador.Gerar(prompt, paisagem: arquivo.Tipo == TiposArquivo.Capa, ct);
+        // Paisagem também nas aulas: as imagens ocupam a largura do texto (quadradas saíam cortadas).
+        var imagem = await gerador.Gerar(prompt, paisagem: true, ct);
 
         using var conteudo = new MemoryStream(imagem.Bytes);
         await arquivos.SalvarConteudo(arquivo.Id, arquivo.Tipo, imagem.Extensao, imagem.Mime, conteudo, imagem.Provedor, imagem.Custo, ct);

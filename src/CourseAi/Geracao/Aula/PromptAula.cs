@@ -44,8 +44,11 @@ public static class PromptAula
           tempo), mindmap (partes de um tema), pie (proporções, ex.: para onde vai o dinheiro), xychart-beta
           (evolução no tempo ou comparação de valores, com bar ou line) ou quadrantChart (priorizar, ex.: esforço ×
           impacto, pontos entre 0 e 1). Rótulos curtos em português, sem estilos, números iguais aos do texto.
-        - Imagem: "prompt" em inglês, detalhado (quem, onde, o quê, enquadramento),
-          fiel à descrição do plano e aos personagens da ficha, sem texto na imagem.
+        - Imagem: "prompt" em inglês, detalhado (quem, onde, o quê, enquadramento), fiel à descrição do plano, sem
+          texto na imagem. Personagem na cena: copie a aparência dele de "identidade_visual.personagens" do roteiro.
+          O estilo do curso é acrescentado pela plataforma: não descreva técnica nem paleta.
+        - "imagem_abertura" (quando existir): realize a imagem de abertura do plano como uma cena larga (wide shot),
+          com as mesmas regras de imagem.
         - "calculadora": as fórmulas usam só os "nome" das variáveis, números, + - * / ^, parênteses e as funções
           min, max, round, abs e sqrt. Porcentagens entram como o número que o aluno digita (1 = 1%): divida por 100
           na fórmula. Os valores iniciais são os do exemplo da aula, e o resultado com eles bate com o texto.
@@ -90,7 +93,7 @@ public static class PromptAula
 
             Revise e devolva a aula final.
             """,
-        Schema = Schema(blocos, aula.Plano.VisuaisPlanejados, revisao: true),
+        Schema = Schema(blocos, aula.Plano.VisuaisPlanejados, aula.Plano.ImagemAbertura, revisao: true),
         MaxTokens = 12000,
         Esforco = opcoes.Esforcos.Revisao,
         CursoId = aula.CursoId,
@@ -113,7 +116,7 @@ public static class PromptAula
         Modelo = opcoes.Modelos.Aula,
         System = [RegrasGerais, Genero(genero), Roteiro(aula.RoteiroJson)],
         Mensagem = Mensagem(aula.Plano, aula.Modulo, aula.Anterior, aula.Proxima),
-        Schema = Schema(blocos, aula.Plano.VisuaisPlanejados),
+        Schema = Schema(blocos, aula.Plano.VisuaisPlanejados, aula.Plano.ImagemAbertura),
         MaxTokens = 12000,
         Esforco = opcoes.Esforcos.Aula,
         CursoId = aula.CursoId,
@@ -184,7 +187,8 @@ public static class PromptAula
     private static readonly HashSet<string> PartesFixas = ["resumo", "exercicio", "imagem", "diagrama"];
 
     /// <summary>Schema da resposta: {"blocos": [...]}, com uma variante por tipo de bloco permitido.</summary>
-    public static JsonElement Schema(IEnumerable<string> blocosPermitidos, IReadOnlyList<MidiaRoteiro> visuais, bool revisao = false)
+    public static JsonElement Schema(
+        IEnumerable<string> blocosPermitidos, IReadOnlyList<MidiaRoteiro> visuais, string? imagemAbertura = null, bool revisao = false)
     {
         var variantes = blocosPermitidos
             .Where(t => !PartesFixas.Contains(t) && SchemasBlocos.ContainsKey(t))
@@ -198,13 +202,26 @@ public static class PromptAula
         var obrigatorias = revisao ? "\"abertura\", \"blocos\", \"pratica\", \"resumo\", \"alteracoes\"" : "\"abertura\", \"blocos\", \"pratica\", \"resumo\"";
         var (propriedadesVisuais, obrigatoriasVisuais) = SchemaVisuais(visuais);
         obrigatorias += obrigatoriasVisuais;
+        // Imagem de abertura: parte fixa (como a capa de um capítulo), quando o roteiro a planejou.
+        var propriedadeAbertura = "";
+        if (!string.IsNullOrWhiteSpace(imagemAbertura))
+        {
+            obrigatorias += ", \"imagem_abertura\"";
+            propriedadeAbertura = $$"""
+                "imagem_abertura": {
+                  "type": "object", "additionalProperties": false, "required": ["prompt", "alt"],
+                  "description": {{JsonSerializer.Serialize($"Imagem larga que abre a aula, planejada no roteiro: {imagemAbertura}")}},
+                  "properties": { "prompt": { "type": "string" }, "alt": { "type": "string" } }
+                },
+                """;
+        }
         return JsonIa.Schema($$"""
             {
               "type": "object",
               "additionalProperties": false,
               "required": [{{obrigatorias}}],
               "properties": {
-                "abertura": {
+                {{propriedadeAbertura}}"abertura": {
                   "type": "object", "additionalProperties": false, "required": ["markdown"],
                   "properties": {
                     "markdown": { "type": "string", "description": "2 ou 3 frases que abrem a aula, seguindo o campo 'abertura' do plano." }
