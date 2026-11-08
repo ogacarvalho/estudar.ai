@@ -105,6 +105,8 @@ public static partial class Narracao
                 break;
             case "pronuncia": yield return $"Pronúncia na tela: {string.Join(", ", L("itens").Select(i => T(i, "palavra")))}."; break;
             case "checklist": yield return $"Checklist: {string.Join("; ", L("itens").Select(p => p.GetString()))}."; break;
+            case "calculadora": yield return $"Calculadora na tela: {S("titulo")}. {TextoPuro(S("explicacao"))}"; break;
+            case "modelo": yield return $"Modelo para baixar: {S("titulo")}. {TextoPuro(S("descricao"))}"; break;
         }
     }
 

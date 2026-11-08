@@ -5,7 +5,7 @@ descricao: >
   Finanças pessoais, orçamento doméstico, investimentos (educacional), contabilidade básica,
   finanças para pequenas empresas, fluxo de caixa, precificação, matemática financeira aplicada.
   Ex.: Organizar as finanças pessoais, Introdução a investimentos, Fluxo de caixa para MEI.
-blocos_extras: [formula, exemplo_resolvido, passo_a_passo]
+blocos_extras: [formula, exemplo_resolvido, passo_a_passo, calculadora, modelo]
 estilo_imagem: >
   Ilustração limpa e confiável estilo editorial financeiro, gráficos abstratos e objetos do
   cotidiano (cofrinho, calculadora, agenda), paleta sóbria com verde esmeralda, sem números
@@ -23,6 +23,8 @@ estilo_imagem: >
   de aulas anteriores (juros, orçamento) em decisões novas.
 - "aviso" do curso: conteúdo educativo, valores ilustrativos e sem recomendação de investimento, dito uma vez.
 - Missão final: o plano financeiro do aluno (ou do negócio), com números reais dele.
+- Interativos: "calculadora" nas aulas de simulação (juros, parcelas, reserva, metas), para o aluno testar com os
+  próprios números; "modelo" para a planilha que o aluno vai usar (orçamento do mês, controle de dívidas).
 
 ## Orientações para o redator
 - Contas em exemplo_resolvido, com números que fecham; fórmulas com a "leitura" por extenso.

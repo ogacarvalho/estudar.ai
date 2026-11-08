@@ -39,6 +39,11 @@ public static class PromptAula
         - Se o plano pede "diagrama", inclua um bloco "diagrama" com Mermaid válido (flowchart, sequence, mindmap ou
           timeline), rótulos curtos em português e sem estilos. Se pede "imagem", inclua um bloco "imagem" com
           "prompt" em inglês, detalhado e sem texto na imagem.
+        - "calculadora": as fórmulas usam só os "nome" das variáveis, números, + - * / ^, parênteses e as funções
+          min, max, round, abs e sqrt. Porcentagens entram como o número que o aluno digita (1 = 1%): divida por 100
+          na fórmula. Os valores iniciais são os do exemplo da aula, e o resultado com eles bate com o texto.
+        - "modelo": algo que o aluno baixa e usa de verdade. Planilha: colunas claras e algumas linhas de exemplo
+          preenchidas com os dados da aula (sem fórmulas). Texto: pronto para copiar e adaptar.
         - Em "texto", markdown simples: parágrafos, **negrito**, listas curtas. Sem títulos de nível 1.
           Use apenas os blocos permitidos.
         """;
@@ -50,6 +55,8 @@ public static class PromptAula
           Se não tiver certeza de um detalhe, generalize em vez de manter algo duvidoso.
         - Prática: a resposta precisa estar certa, as alternativas erradas precisam estar de fato erradas e a
           explicação precisa bater com a resposta.
+        - Calculadora: cada fórmula calcula o que o rótulo promete e, com os valores iniciais, dá o resultado citado
+          na aula.
         - Coerência: personagens, números e termos de acordo com a "ficha_do_curso" e consistentes dentro da aula
           (as contas precisam fechar).
         - Plano: a aula realiza o formato, a abertura, a prática e as notas previstas.
@@ -307,6 +314,31 @@ public static class PromptAula
                 "\"palavra\", \"silabas\", \"observacao\"")),
             "itens"),
         ["checklist"] = ($"\"itens\": {ListaTexto}", "itens"),
+        // Interativos: a IA define dados e fórmulas; o navegador calcula (custo zero ao usar).
+        ["calculadora"] = (
+            $"\"titulo\": {Texto}, \"variaveis\": " + ListaDe(Objeto(
+                "\"nome\": { \"type\": \"string\", \"description\": \"Identificador usado nas fórmulas: minúsculas, sem espaço nem acento (ex.: aporte, taxa, meses).\" }, " +
+                "\"rotulo\": { \"type\": \"string\", \"description\": \"Como o aluno vê o campo (ex.: Aporte mensal).\" }, " +
+                "\"unidade\": { \"type\": \"string\", \"enum\": [\"reais\", \"porcentagem\", \"numero\"] }, " +
+                "\"valor\": { \"type\": \"number\", \"description\": \"Valor inicial (o do exemplo da aula).\" }, " +
+                "\"sufixo\": { \"type\": [\"string\", \"null\"], \"description\": \"Texto depois do número, para unidade numero (ex.: meses, kg); senão null.\" }",
+                "\"nome\", \"rotulo\", \"unidade\", \"valor\", \"sufixo\"")) +
+            ", \"resultados\": " + ListaDe(Objeto(
+                "\"rotulo\": { \"type\": \"string\" }, " +
+                "\"formula\": { \"type\": \"string\", \"description\": \"Expressão com os nomes das variáveis (ex.: aporte * ((1 + taxa/100)^meses - 1) / (taxa/100)).\" }, " +
+                "\"unidade\": { \"type\": \"string\", \"enum\": [\"reais\", \"porcentagem\", \"numero\"] }, " +
+                "\"sufixo\": { \"type\": [\"string\", \"null\"] }",
+                "\"rotulo\", \"formula\", \"unidade\", \"sufixo\"")) +
+            $", \"explicacao\": {Texto}",
+            "titulo, variaveis, resultados, explicacao"),
+        ["modelo"] = (
+            $"\"titulo\": {Texto}, " +
+            "\"descricao\": { \"type\": \"string\", \"description\": \"Para que serve e como usar, em 1 ou 2 frases.\" }, " +
+            "\"formato\": { \"type\": \"string\", \"enum\": [\"planilha\", \"texto\"] }, " +
+            "\"colunas\": { \"type\": [\"array\", \"null\"], \"items\": { \"type\": \"string\" }, \"description\": \"Só em planilha; null em texto.\" }, " +
+            "\"linhas\": { \"type\": [\"array\", \"null\"], \"items\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }, \"description\": \"Só em planilha: linhas de exemplo; null em texto.\" }, " +
+            "\"texto\": { \"type\": [\"string\", \"null\"], \"description\": \"Só em texto: o modelo em markdown simples; null em planilha.\" }",
+            "titulo, descricao, formato, colunas, linhas, texto"),
     };
 
     /// <summary>Tipos com schema definido (deve coincidir com o catálogo de blocos).</summary>

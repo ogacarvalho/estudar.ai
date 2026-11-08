@@ -5,7 +5,7 @@ descricao: >
   Uso de programas e aplicativos específicos: editores de imagem e vídeo, planilhas,
   apresentações, ferramentas de design, CAD, ERP, ferramentas de produtividade.
   Ex.: Photoshop para iniciantes, Excel do básico ao intermediário, Figma, Canva, Notion, AutoCAD.
-blocos_extras: [passo_a_passo, atalhos]
+blocos_extras: [passo_a_passo, atalhos, modelo]
 estilo_imagem: >
   Representação limpa e genérica de uma interface de software moderna, estilo mockup em tela
   de computador, iluminação suave, sem logotipos nem marcas reais, sem texto legível.
@@ -22,6 +22,8 @@ estilo_imagem: >
 - Prática: o aluno executa a tarefa no próprio computador e confere com o resultado descrito; retome atalhos e
   funções de aulas anteriores aplicando-os em situações novas.
 - Missão final: um entregável típico do uso profissional da ferramenta, feito do zero.
+- Interativo: "modelo" quando o aluno precisa de um arquivo para praticar (planilha com dados de exemplo para
+  as aulas de Excel/Sheets, roteiro de prompt).
 
 ## Orientações para o redator
 - Em passo_a_passo, cada passo diz onde clicar (menu › submenu › opção) e o que deve aparecer na tela.

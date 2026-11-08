@@ -5,7 +5,7 @@ descricao: >
   Marketing digital, redes sociais, criação de conteúdo, tráfego pago (conceitual), branding,
   técnicas de vendas, negociação, atendimento comercial, e-commerce.
   Ex.: Instagram para pequenos negócios, Vendas consultivas, Copywriting básico, Loja virtual do zero.
-blocos_extras: [passo_a_passo]
+blocos_extras: [passo_a_passo, modelo]
 estilo_imagem: >
   Ilustração moderna e vibrante estilo editorial, elementos de comunicação e redes sociais
   estilizados e genéricos, sem logotipos de plataformas reais, acentos em verde esmeralda,
@@ -21,6 +21,8 @@ estilo_imagem: >
 - Prática: o aluno cria uma peça ou script para o próprio negócio e compara com um exemplo; retome público e
   posicionamento nas aulas de canais e vendas.
 - Missão final: um plano de marketing simples ou uma campanha pronta para o negócio do aluno.
+- Interativo: "modelo" para o que o aluno aplica no dia seguinte (roteiro de mensagem, calendário de posts,
+  planilha de funil).
 
 ## Orientações para o redator
 - Modelos práticos (estrutura de post, mensagem, roteiro de ligação) em texto ou tabela.

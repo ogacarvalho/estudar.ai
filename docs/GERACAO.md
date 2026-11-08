@@ -178,8 +178,16 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
 | `resumo` | `pontos[]`, `gancho?` (parte fixa da resposta, não bloco do corpo) | lido integralmente |
 | `checklist` | `itens[]` | lido como lista |
 | `pronuncia` | `itens[{palavra, silabas (tônica em MAIÚSCULAS), observacao?}]` | "Pronúncia na tela" |
+| `calculadora` | `titulo`, `variaveis[{nome, rotulo, unidade (reais/porcentagem/numero), valor, sufixo?}]`, `resultados[{rotulo, formula, unidade, sufixo?}]`, `explicacao` | "Calculadora na tela: …" + `explicacao` |
+| `modelo` | `titulo`, `descricao`, `formato` (`planilha`/`texto`), `colunas?`, `linhas?`, `texto?` | "Modelo para baixar: …" + `descricao` |
 
 - O texto da narração é **derivado dos blocos pelo backend**, de forma determinística (coluna "Narração"). Nenhuma chamada de IA para isso.
+- **Interativos** (PRODUTO.md §6.4): na `calculadora` a IA define as variáveis e as fórmulas (só nomes de variáveis,
+  números, `+ - * / ^`, parênteses e `min`, `max`, `round`, `abs`, `sqrt`) e o navegador calcula, sem `eval`. O `modelo`
+  vira um arquivo para baixar (planilha CSV que abre no Excel, ou texto). A página do curso reúne os modelos no
+  **kit do curso** (`GET /api/cursos/{id}/kit`).
+- O roteiro recebe cada bloco permitido com uma descrição de uma linha (`CatalogoBlocos.Descricoes`), para saber o
+  que cada um oferece ao aluno.
 - `diagrama` usa **Mermaid**, renderizado em SVG no navegador. É mais confiável que pedir SVG cru a um modelo barato e custa zero.
 - O JSON de blocos é validado por schema; se falhar, uma nova tentativa é feita (conta no orçamento).
 

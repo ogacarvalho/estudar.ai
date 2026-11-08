@@ -5,7 +5,7 @@ descricao: >
   Administração, empreendedorismo, gestão de pessoas, processos, projetos, operações,
   atendimento, gestão de setores específicos (hotelaria, restaurantes, varejo, clínicas),
   liderança de equipes. Ex.: Gestão administrativa para hostels, Abrir um MEI, Gestão de projetos ágil.
-blocos_extras: [passo_a_passo]
+blocos_extras: [passo_a_passo, calculadora, modelo]
 estilo_imagem: >
   Fotografia corporativa moderna e natural, ambiente de trabalho real e acolhedor, luz natural,
   pessoas estilizadas ou de costas, sem logotipos, tons neutros com detalhes em verde esmeralda.
@@ -23,6 +23,8 @@ estilo_imagem: >
   problemas novos.
 - "aviso" do curso, se houver obrigações legais ou fiscais: confirmar com contador ou órgão oficial, dito uma vez.
 - Missão final: plano de ação para o aluno aplicar no próprio negócio.
+- Interativos: "calculadora" para preço, margem, ponto de equilíbrio e metas; "modelo" para planilhas e documentos
+  que o aluno usa no negócio (fluxo de caixa, checklist de rotina, roteiro de reunião).
 
 ## Orientações para o redator
 - Modelos e controles em tabela (as colunas de uma planilha, por exemplo); processos em passo_a_passo; checklist operacional

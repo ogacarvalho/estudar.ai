@@ -5,7 +5,7 @@ descricao: >
   Comunicação, oratória, produtividade, gestão do tempo, inteligência emocional, liderança
   pessoal, carreira, entrevistas de emprego, currículo, estudo e aprendizagem, escrita.
   Ex.: Falar em público sem medo, Produtividade para quem trabalha em casa, Como se preparar para entrevistas.
-blocos_extras: [passo_a_passo]
+blocos_extras: [passo_a_passo, modelo]
 estilo_imagem: >
   Ilustração editorial moderna e inspiradora, personagens estilizados e diversos em situações
   de trabalho e estudo, paleta suave com acentos em verde esmeralda, sem texto legível.
@@ -19,6 +19,7 @@ estilo_imagem: >
 - Visual: diagrama para frameworks e modelos mentais; imagem para situações (palco, entrevista, reunião).
 - Prática: uma ação concreta para a semana e a aplicação da técnica a um caso; retome técnicas anteriores em situações novas.
 - Missão final: plano pessoal de desenvolvimento do aluno.
+- Interativo: "modelo" para o plano ou rotina que o aluno vai preencher (plano semanal, roteiro de conversa).
 
 ## Orientações para o redator
 - Tom próximo e motivador, sem clichês de autoajuda.

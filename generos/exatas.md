@@ -4,7 +4,7 @@ nome: Exatas
 descricao: >
   Matemática, estatística, física, geometria, álgebra, cálculo, lógica, matemática financeira
   (conceitual). Ex.: Matemática básica para adultos, Estatística para iniciantes, Física do dia a dia.
-blocos_extras: [formula, exemplo_resolvido]
+blocos_extras: [formula, exemplo_resolvido, calculadora]
 estilo_imagem: >
   Ilustração didática minimalista, linhas finas e formas geométricas, fundo claro, acentos em
   verde esmeralda, estilo de livro moderno, sem números ou texto legível.
@@ -18,6 +18,7 @@ estilo_imagem: >
 - Visual: diagrama para gráficos simples, relações e raciocínios; imagem para a situação que motiva o conceito.
 - Prática com dificuldade crescente e retomada de conceitos anteriores dentro de problemas novos.
 - Missão final: resolver problemas reais do cotidiano ou da profissão do público com o que o curso ensinou.
+- Interativo: "calculadora" quando mudar os valores ajuda a entender a fórmula (o aluno vê o efeito na hora).
 
 ## Orientações para o redator
 - Toda formula tem "leitura" por extenso (para o áudio) e o significado de cada símbolo.

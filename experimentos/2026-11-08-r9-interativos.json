@@ -1,0 +1,12 @@
+{
+  "nome": "2026-11-08-r9-interativos",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 20,
+  "temas": [
+    "Sair das dívidas do cartão de crédito",
+    "Precificação para quem vende doces feitos em casa"
+  ],
+  "variantes": [
+    { "rotulo": "R9-padrao", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

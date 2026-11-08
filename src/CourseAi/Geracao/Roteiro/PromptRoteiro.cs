@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CourseAi.Geracao.Blocos;
 using CourseAi.Geracao.Generos;
 using CourseAi.Geracao.Ia;
 
@@ -81,7 +82,8 @@ public static class PromptRoteiro
     public static string Genero(GeneroDb genero) => $"""
         Gênero do curso: {genero.Nome}
 
-        Blocos permitidos: {string.Join(", ", genero.BlocosPermitidos)}
+        Blocos permitidos:
+        {string.Join("\n", genero.BlocosPermitidos.Select(b => $"- {b}: {CatalogoBlocos.Descricoes.GetValueOrDefault(b, b)}"))}
 
         Orientações do gênero para o roteiro:
         {genero.OrientacoesRoteiro}
