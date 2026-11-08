@@ -50,7 +50,7 @@
           @if (aula.status === 'pronta') {
             <div class="ferramentas">
               <!-- Ordem: modo leitura, caderno, ouvir, professor. -->
-              <a class="oculos" [routerLink]="['leitura']" aria-label="Abrir modo leitura" title="Modo leitura">
+              <a class="oculos" [routerLink]="['leitura']" (click)="entrarEmTelaCheia()" aria-label="Abrir modo leitura" title="Modo leitura">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="6" cy="15" r="4" /><circle cx="18" cy="15" r="4" /><line x1="10" y1="15" x2="14" y2="15" />
                 </svg>

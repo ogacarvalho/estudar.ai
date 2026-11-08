@@ -1,6 +1,8 @@
 @for (bloco of blocos(); track $index) {
-  <!-- Imagem ainda sem arquivo não ocupa espaço (o bloco entra quando a imagem fica pronta). -->
-  @if (bloco.tipo !== 'imagem' || bloco.url) {
+  <!-- Imagem ainda sem arquivo não ocupa espaço (o bloco entra quando a imagem fica pronta).
+       No modo leitura, só texto: imagens, diagramas e blocos interativos não aparecem (os índices continuam os
+       mesmos, para marcações e narração). -->
+  @if ((bloco.tipo !== 'imagem' || bloco.url) && visivel(bloco)) {
   <div class="item" [class.em-foco]="$index === ativo()" [attr.data-bloco]="$index">
   @switch (bloco.tipo) {
     @case ('texto') {
@@ -11,13 +13,13 @@
       @let indiceBloco = $index;
       <section class="bloco">
         <h4 class="titulo-bloco">{{ bloco.titulo || 'Passo a passo' }}</h4>
-        <ol class="passos interativos">
+        <ol class="passos" [class.interativos]="!leitura()">
           @for (passo of bloco.passos; track $index) {
             <li
               [style.--i]="$index"
               [class.feito]="passoFeito(indiceBloco, $index)"
               (click)="alternarPasso(indiceBloco, $index)"
-              [attr.title]="passoFeito(indiceBloco, $index) ? 'Desmarcar passo' : 'Marcar passo como feito'"
+              [attr.title]="leitura() ? null : passoFeito(indiceBloco, $index) ? 'Desmarcar passo' : 'Marcar passo como feito'"
             >
               <strong>{{ passo.titulo }}</strong>
               <app-markdown [texto]="passo.descricao" />

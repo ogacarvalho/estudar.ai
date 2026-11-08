@@ -197,6 +197,18 @@ export class FerramentasEstudo {
     });
   }
 
+  /** Há algo aberto por cima da aula (menu do trecho, nota ou professor)? */
+  algoAberto(): boolean {
+    return this.menu.aberto || this.editor.aberto || this.painel.aberto;
+  }
+
+  /** Fecha, com fade, o que estiver aberto por cima da aula (o Esc da tela cheia do modo leitura). */
+  fecharSobreposicoes(): void {
+    if (this.editor.aberto) this.editor.fechar();
+    else if (this.menu.aberto) this.menu.fechar();
+    else this.painel.fechar();
+  }
+
   /** Abre o professor sem trecho (botão da aula). */
   abrirProfessor(): void {
     this.painel.abrir(true);

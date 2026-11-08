@@ -10,7 +10,7 @@ const VELOCIDADES = [0.8, 1, 1.25, 1.5];
 
 /**
  * Modo leitura (leitor do original): tela branca sem distrações, texto ampliado.
- * Atalhos: Espaço ouve/pausa, F alterna tela cheia, Esc sai. Selecionar um trecho abre as ferramentas de estudo.
+ * Abre em tela cheia e mostra só o texto. Atalhos: Espaço ouve/pausa, F alterna tela cheia, Esc sai. Selecionar um trecho abre as ferramentas de estudo.
  */
 @Component({
   selector: 'app-leitura',
@@ -26,7 +26,7 @@ export class Leitura {
   readonly aulaId = input.required<string>();
 
   readonly estado = new EstadoAula(inject(CursosApi));
-  readonly telaCheia = signal(false);
+  readonly telaCheia = signal(Boolean(document.fullscreenElement));   // pode já ter sido pedida no clique da aula
   readonly visivel = signal(false);
 
   readonly texto = viewChild<ElementRef<HTMLElement>>('texto');
@@ -50,13 +50,31 @@ export class Leitura {
     });
     requestAnimationFrame(() => this.visivel.set(true));
 
-    const aoMudarTelaCheia = () => this.telaCheia.set(Boolean(document.fullscreenElement));
+    // Abre em tela cheia (quem chega pelo botão da aula acabou de clicar, então o navegador permite).
+    if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
+
+    // Em tela cheia, o Esc do navegador só sai da tela cheia (a página nem recebe a tecla). Se a tela cheia acabar
+    // sem ter sido pelo F ou pelo botão, foi o Esc: fecha o que estiver aberto (professor, nota) ou volta para a aula.
+    const aoMudarTelaCheia = () => {
+      const ativa = Boolean(document.fullscreenElement);
+      const eraAtiva = this.telaCheia();
+      this.telaCheia.set(ativa);
+      if (eraAtiva && !ativa && !this.saidaPropria) {
+        const ferramentas = this.ferramentas();
+        if (ferramentas?.algoAberto()) ferramentas.fecharSobreposicoes();
+        else this.sair();
+      }
+      this.saidaPropria = false;
+    };
     document.addEventListener('fullscreenchange', aoMudarTelaCheia);
     inject(DestroyRef).onDestroy(() => {
       document.removeEventListener('fullscreenchange', aoMudarTelaCheia);
       this.estado.destruir();
       this.player.parar();
-      if (document.fullscreenElement) void document.exitFullscreen();
+      if (document.fullscreenElement) {
+        this.saidaPropria = true;
+        void document.exitFullscreen();
+      }
     });
   }
 
@@ -90,7 +108,14 @@ export class Leitura {
   }
 
   alternarTelaCheia(): void {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    if (document.fullscreenElement) {
+      this.saidaPropria = true;
+      void document.exitFullscreen();
+    } else {
+      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
   }
+
+  /** A tela cheia foi fechada por nós (F ou botão), não pelo Esc. */
+  private saidaPropria = false;
 }

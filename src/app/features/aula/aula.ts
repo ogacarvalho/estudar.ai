@@ -86,6 +86,11 @@ export class AulaPagina {
     this.cabecalhoAberto.update((aberto) => !aberto);
   }
 
+  /** O modo leitura abre em tela cheia: pedida já no clique, que é quando o navegador permite. */
+  entrarEmTelaCheia(): void {
+    if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
+  }
+
   ouvir(): void {
     const aula = this.estado.aula();
     if (aula) this.player.alternar(aula);

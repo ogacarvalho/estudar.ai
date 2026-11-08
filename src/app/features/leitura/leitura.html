@@ -5,7 +5,7 @@
       <span aria-hidden="true">·</span>
       <button type="button" (click)="sair()">Esc para sair</button>
       <span aria-hidden="true">·</span>
-      <button type="button" (click)="alternarTelaCheia()">{{ telaCheia() ? 'Tela cheia ativa' : 'Tela cheia opcional (F)' }}</button>
+      <button type="button" (click)="alternarTelaCheia()">{{ telaCheia() ? 'Sair da tela cheia (F)' : 'Tela cheia (F)' }}</button>
       <span aria-hidden="true">·</span>
       <button type="button" class="audio" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()">
         @if (player.estado() === 'preparando') { <span class="carregando"></span> }

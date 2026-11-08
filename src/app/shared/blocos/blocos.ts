@@ -1,10 +1,13 @@
-import { Component, DestroyRef, ElementRef, afterRenderEffect, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, signal } from '@angular/core';
 import { PlayerAula } from './player-aula';
 import { Bloco } from '../../core/api/modelos';
 import { Calculadora, Modelo } from './interativos';
 import { Diagrama, Formula, ImagemAula, Markdown } from './renderizadores';
 
 type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
+
+/** Blocos que não aparecem no modo leitura (que é só para ler). */
+const OCULTOS_NA_LEITURA: ReadonlySet<Bloco['tipo']> = new Set(['imagem', 'diagrama', 'calculadora', 'modelo', 'exercicio']);
 
 /** Exercício interativo: múltipla escolha corrige na hora; aberto/prático revela a resposta. */
 @Component({
@@ -104,7 +107,7 @@ export class Exercicio {
   imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio, Calculadora, Modelo],
   templateUrl: './blocos.html',
   styleUrl: './blocos.css',
-  host: { '[class.leitura]': 'leitura()', '[class.lendo]': 'ativo() !== null', '(click)': 'aoClicar($event)' },
+  host: { '[class.leitura]': 'leitura()', '[class.lendo]': 'lendoVisivel()', '(click)': 'aoClicar($event)' },
 })
 export class Blocos {
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -122,11 +125,23 @@ export class Blocos {
   /** Bloco sendo narrado: fica nítido e os demais levemente desfocados. */
   readonly ativo = input<number | null>(null);
 
+  /** Desfoca o resto só quando o bloco narrado está na tela (no modo leitura, imagens e interativos não aparecem). */
+  readonly lendoVisivel = computed(() => {
+    const indice = this.ativo();
+    const bloco = indice === null ? undefined : this.blocos()[indice];
+    return !!bloco && this.visivel(bloco);
+  });
+
+  /** O modo leitura é só texto: sem imagens, diagramas e blocos interativos. */
+  visivel(bloco: Bloco): boolean {
+    return !this.leitura() || !OCULTOS_NA_LEITURA.has(bloco.tipo);
+  }
+
   /** Passos marcados como feitos pelo aluno (chave "bloco:passo"), só nesta visita. */
   readonly passosFeitos = signal<ReadonlySet<string>>(new Set());
 
   alternarPasso(bloco: number, passo: number): void {
-    if (!document.getSelection()?.isCollapsed) return;   // selecionando texto (marcar, perguntar): não é um toque
+    if (this.leitura() || !document.getSelection()?.isCollapsed) return;   // leitura: lista simples   // selecionando texto (marcar, perguntar): não é um toque
     const chave = `${bloco}:${passo}`;
     this.passosFeitos.update((feitos) => {
       const novo = new Set(feitos);
