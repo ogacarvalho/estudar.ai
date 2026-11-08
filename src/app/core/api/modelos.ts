@@ -96,6 +96,8 @@ export type Bloco =
       alternativas: string[] | null;
       resposta: string;
       explicacao: string;
+      /** Título da aula anterior que esta questão retoma (prática espaçada). */
+      retoma?: string | null;
     }
   | { tipo: 'tabela'; titulo: string | null; colunas: string[]; linhas: string[][] }
   | { tipo: 'atalhos'; itens: { acao: string; windows: string | null; mac: string | null }[] }

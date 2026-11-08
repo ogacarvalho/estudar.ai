@@ -10,6 +10,7 @@ type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
   imports: [Markdown],
   template: `
     <h4 class="titulo">Atividade prática</h4>
+    @if (bloco().retoma; as aula) { <p class="retoma">Relembrando: {{ aula }}</p> }
     <p class="enunciado">{{ bloco().enunciado }}</p>
     @if (bloco().modalidade === 'multipla_escolha' && bloco().alternativas) {
       <div class="alternativas">
@@ -56,6 +57,7 @@ type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
     .titulo { margin: 0; font-size: var(--texto-lg); font-weight: var(--peso-forte); letter-spacing: -0.01em; color: var(--cor-texto); }
     :host-context(.leitura) .titulo { font-size: var(--texto-xs); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cor-texto-fraco); }
     .enunciado { color: var(--bloco-pratica-texto); }
+    .retoma { margin-top: -4px; font-size: var(--texto-xs); color: var(--cor-texto-suave); }
     :host-context(.leitura) .enunciado { color: var(--cor-texto-2); }
     .alternativas { display: grid; gap: var(--esp-2); }
     .alternativa {
