@@ -188,8 +188,7 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
   sem ser barrado pelo orçamento. Se o locutor falhar, vale a narração derivada dos blocos (coluna "Narração").
 - **Interativos** (PRODUTO.md §6.4): na `calculadora` a IA define as variáveis e as fórmulas (só nomes de variáveis,
   números, `+ - * / ^`, parênteses e `min`, `max`, `round`, `abs`, `sqrt`) e o navegador calcula, sem `eval`. O `modelo`
-  vira um arquivo para baixar (planilha CSV que abre no Excel, ou texto). A página do curso reúne os modelos no
-  **kit do curso** (`GET /api/cursos/{id}/kit`).
+  vira um arquivo para baixar (planilha CSV que abre no Excel, ou texto).
 - O roteiro recebe cada bloco permitido com uma descrição de uma linha (`CatalogoBlocos.Descricoes`), para saber o
   que cada um oferece ao aluno.
 - `diagrama` usa **Mermaid**, renderizado em SVG no navegador. É mais confiável que pedir SVG cru a um modelo barato e custa zero.

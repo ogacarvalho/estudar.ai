@@ -2,7 +2,6 @@ using CourseAi.Features.Admin;
 using CourseAi.Features.Contas;
 using CourseAi.Geracao.Ia;
 using CourseAi.Geracao.Triagem;
-using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -119,28 +118,6 @@ public sealed class CursosController(
         Executar(id, Acoes.RegerarConteudo, (_, _) => cursos.RegerarConteudo(id, opcoes.Value.OrcamentoPorCurso, ct), ct);
 
     /// <summary>Estado do PDF e do audiolivro (dono ou admin, curso completo).</summary>
-    /// <summary>
-    /// Kit do curso (PRODUTO.md §6.4): os blocos "modelo" das aulas já escritas, na ordem do curso, para baixar
-    /// num lugar só. Quem tem acesso só de leitura (admin em curso de outra pessoa) não abre aulas e não recebe o kit.
-    /// </summary>
-    [HttpGet("{id:guid}/kit")]
-    public async Task<IActionResult> Kit(Guid id, CancellationToken ct)
-    {
-        var dados = await cursos.ObterContexto(id, User.IdUsuario(), User.EhAdmin(), ct);
-        if (dados is not { } d || !PermissoesCurso.PodeVer(d.Contexto) || d.Contexto.SomenteLeitura) return NotFound();
-
-        await using var conexao = await dataSource.OpenConnectionAsync(ct);
-        var itens = await conexao.QueryAsync<(Guid AulaId, string AulaTitulo, string Bloco)>("""
-            SELECT a.id, a.titulo, b.bloco::text
-            FROM courseai.aula a
-            JOIN courseai.modulo m ON m.id = a.modulo_id
-            CROSS JOIN LATERAL jsonb_array_elements(a.conteudo_json -> 'blocos') AS b(bloco)
-            WHERE m.curso_id = @id AND a.status = 'pronta' AND b.bloco ->> 'tipo' = 'modelo'
-            ORDER BY m.ordem, a.ordem
-            """, new { id });
-        return Ok(itens.Select(i => new { i.AulaId, i.AulaTitulo, modelo = System.Text.Json.JsonDocument.Parse(i.Bloco).RootElement.Clone() }));
-    }
-
     [HttpGet("{id:guid}/derivados")]
     public async Task<IActionResult> Derivados(Guid id, CancellationToken ct)
     {

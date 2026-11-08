@@ -129,8 +129,9 @@ Selecionar texto numa aula (tela normal ou modo leitura) abre um menu discreto, 
 ### 6.4 Ferramentas práticas por gênero (novos blocos)
 - **Calculadora**: a IA define as variáveis e a fórmula; o aluno troca os valores e vê o resultado na hora.
   Finanças, negócios, exatas.
-- **Kit do curso**: modelos para baixar (planilha CSV, checklist, roteiro de texto) para usar no dia a dia.
-  Software/Excel, negócios, marketing.
+- **Modelo**: um modelo para baixar dentro da aula (planilha CSV ou texto: checklist, roteiro de mensagem) para usar
+  no dia a dia. Software/Excel, negócios, marketing. (O "kit do curso", que reunia os modelos na página do curso, foi
+  removido em 08/11/2026: agregava pouco e poluía a página.)
 - Depois: **modo mãos livres** (passo a passo em tela cheia com cronômetro, para culinária e artesanato) e
   **antes × depois** (design, fotografia).
 
