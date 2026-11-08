@@ -1,4 +1,5 @@
 import { Component, ElementRef, effect, inject, input, signal } from '@angular/core';
+import { PlayerAula } from './player-aula';
 import { Bloco } from '../../core/api/modelos';
 import { Calculadora, Modelo } from './interativos';
 import { Diagrama, Formula, ImagemAula, Markdown } from './renderizadores';
@@ -103,10 +104,18 @@ export class Exercicio {
   imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio, Calculadora, Modelo],
   templateUrl: './blocos.html',
   styleUrl: './blocos.css',
-  host: { '[class.leitura]': 'leitura()', '[class.lendo]': 'ativo() !== null' },
+  host: { '[class.leitura]': 'leitura()', '[class.lendo]': 'ativo() !== null', '(click)': 'aoClicar($event)' },
 })
 export class Blocos {
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly player = inject(PlayerAula);
+
+  /** Ouvindo: tocar na parte desfocada (fora do bloco que está sendo lido) interrompe a narração. */
+  aoClicar(evento: MouseEvent): void {
+    if (this.ativo() === null) return;
+    const item = (evento.target as Element | null)?.closest('.item');
+    if (item && !item.classList.contains('em-foco')) this.player.parar();
+  }
 
   readonly blocos = input.required<Bloco[]>();
   readonly leitura = input(false);

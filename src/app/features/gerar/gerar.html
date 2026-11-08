@@ -56,8 +56,8 @@
     <div class="rodape-saida" [class.oculto]="preparando() || erro()" [attr.inert]="preparando() || erro() ? '' : null">
       <div class="rodape-criar aparecer-atrasado">
         <!-- Recolhe com o mesmo movimento do campo (altura + opacidade) quando o usuário começa a escrever. -->
-        <div class="recolhivel" [class.aberto]="!pedido().trim()" [attr.inert]="pedido().trim() ? '' : null">
-          <div class="recolhivel-interno">
+        <div class="sugestoes-saida" [class.aberto]="!pedido().trim()" [attr.inert]="pedido().trim() ? '' : null">
+          <div class="sugestoes-saida-interno">
             <div class="sugestoes-rapidas">
               @for (s of sugestoes; track s) {
                 <button type="button" class="sugestao-rapida" (click)="usarSugestao(s)">{{ s }}</button>

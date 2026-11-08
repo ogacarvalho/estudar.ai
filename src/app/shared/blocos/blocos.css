@@ -3,7 +3,7 @@
 
 /* Narração: o bloco lido fica nítido; o resto, levemente desfocado (mesmo desfoque leve do menu lateral). */
 .item { display: grid; min-width: 0; transition: filter var(--duracao-lenta) var(--curva-padrao), opacity var(--duracao-lenta) var(--curva-padrao); }
-:host(.lendo) .item:not(.em-foco) { filter: blur(1.5px); opacity: 0.45; }
+:host(.lendo) .item:not(.em-foco) { filter: blur(1.5px); opacity: 0.45; cursor: pointer; }   /* tocar aqui para de ouvir */
 
 /* Blocos de texto puro fluem como texto corrido (só recuo lateral); os coloridos são cartões com p-6. */
 .bloco { display: grid; gap: var(--esp-3); min-width: 0; padding: 0 var(--esp-6); border-radius: var(--raio-lg); background: var(--cor-superficie); }

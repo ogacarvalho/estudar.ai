@@ -110,7 +110,23 @@
 .rodape-saida.oculto { opacity: 0; transform: translateY(6px); pointer-events: none; }
 .erro ~ .rodape-saida.oculto { display: none; }
 .rodape-criar { display: grid; justify-items: center; gap: var(--esp-4); margin-top: var(--esp-12); }
-.sugestoes-rapidas { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); }
+/* Sugestões rápidas: ao começar a escrever, somem em fade (com um leve deslize) e só então a altura recolhe;
+   ao apagar o texto, a altura abre primeiro e elas reaparecem em seguida. O espaço interno fica dentro do conteúdo
+   para a altura chegar a zero sem salto no fim. */
+.sugestoes-saida {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: opacity var(--duracao-rapida) ease-out, grid-template-rows var(--duracao-padrao) var(--curva-padrao) var(--duracao-rapida);
+}
+.sugestoes-saida.aberto {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows var(--duracao-padrao) var(--curva-padrao), opacity var(--duracao-padrao) ease-out var(--duracao-rapida);
+}
+.sugestoes-saida-interno { min-height: 0; overflow: hidden; }
+.sugestoes-rapidas { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); padding: var(--esp-1); transform: translateY(-6px); transition: transform var(--duracao-padrao) var(--curva-padrao); }
+.sugestoes-saida.aberto .sugestoes-rapidas { transform: none; }
 .sugestao-rapida {
   padding: 6px 12px;
   border: 1px solid var(--cor-borda);

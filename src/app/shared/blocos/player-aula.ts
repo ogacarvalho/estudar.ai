@@ -48,7 +48,12 @@ export class PlayerAula {
 
   parar(): void {
     clearTimeout(this.espera);
-    this.audio?.pause();
+    if (this.audio) {
+      // pause() ainda dispara um último "timeupdate": sem desligar os eventos, ele recolocaria o foco num bloco.
+      this.audio.ontimeupdate = null;
+      this.audio.onended = null;
+      this.audio.pause();
+    }
     this.audio = null;
     this.voz.parar();
     this.aulaAtual = null;
@@ -86,6 +91,7 @@ export class PlayerAula {
     this.audio.playbackRate = this.velocidade();
     let marcas = marcasServidor;
     audio.ontimeupdate = () => {
+      if (this.audio !== audio) return;   // áudio de uma narração já interrompida
       if (!marcas && aula.conteudo && Number.isFinite(audio.duration)) marcas = marcasEstimadas(aula.titulo, aula.conteudo.blocos, audio.duration);
       if (!marcas) return;
       let atual: MarcaAudio | undefined;

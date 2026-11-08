@@ -50,6 +50,19 @@ export class AulaPagina {
     return indice < 0 ? null : { atual: indice + 1, total: todas.length };
   });
 
+  /**
+   * Botão do rodapé: "Continuar" no meio do módulo; "Concluir módulo" na última aula de um módulo; "Concluir curso"
+   * na última aula do curso. Aula já concluída só navega.
+   */
+  readonly rotuloAvancar = computed(() => {
+    const aula = this.estado.aula();
+    if (!aula) return '';
+    if (aula.concluida) return aula.proxima ? 'Próxima aula →' : 'Voltar ao curso';
+    if (!aula.proxima) return 'Concluir curso';
+    const modulo = this.moduloAtual();
+    return modulo && modulo.aulas[modulo.aulas.length - 1]?.id === aula.id ? 'Concluir módulo' : 'Continuar';
+  });
+
   readonly moduloAtual = computed(() =>
     this.curso()?.modulos.find((m) => m.aulas.some((a) => a.id === this.aulaId())) ?? null);
 
