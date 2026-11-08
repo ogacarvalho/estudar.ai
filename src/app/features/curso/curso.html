@@ -148,6 +148,19 @@
         </div>
       }
 
+      @if (c.arquivoPratica; as arquivo) {
+        <!-- Arquivo de prática: a mesma base que as aulas usam (os números das aulas vêm dela). -->
+        <div class="cartao cartao-interativo painel focavel" [class.desfocado]="moduloAberto()">
+          <div>
+            <p class="painel-titulo">Arquivo de prática</p>
+            <p class="texto-suave painel-texto">{{ arquivo.descricao || 'A planilha usada nas aulas, para você praticar junto.' }}</p>
+          </div>
+          <div class="downloads">
+            <a class="botao botao-md" [href]="arquivo.url" [attr.download]="arquivo.nome">Baixar {{ arquivo.nome }}</a>
+          </div>
+        </div>
+      }
+
       <div class="modulos">
         @for (modulo of c.modulos; track modulo.id) {
           <section

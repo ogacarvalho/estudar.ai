@@ -74,6 +74,8 @@ export interface CursoDetalhe {
   somenteLeitura: boolean;
   /** Aviso geral do curso (ex.: conteúdo educativo), definido uma vez pelo roteiro. */
   aviso: string | null;
+  /** Planilha de dados que o curso usa nas aulas (gerada com o roteiro); null se o curso não pratica num arquivo. */
+  arquivoPratica: { url: string; nome: string; descricao: string | null } | null;
 }
 
 export type ResultadoCriacao =
@@ -159,6 +161,8 @@ export interface Aula {
   /** Em que segundo começa cada bloco no áudio (bloco -1 = título). */
   audioMarcas: { inicio: number; bloco: number }[] | null;
   imagensPendentes: boolean;
+  /** Planilha de dados do curso, para o aluno praticar (null se o curso não tem). */
+  arquivoPraticaUrl: string | null;
 }
 
 export interface ResultadoConclusao {

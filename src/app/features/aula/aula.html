@@ -60,6 +60,13 @@
                   <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z" /><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5" /><line x1="9" y1="7" x2="15" y2="7" />
                 </svg>
               </a>
+              @if (aula.arquivoPraticaUrl) {
+                <a class="icone" [href]="aula.arquivoPraticaUrl" download aria-label="Baixar o arquivo de prática do curso" title="Arquivo de prática">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="3" y1="15" x2="21" y2="15" /><line x1="9" y1="9" x2="9" y2="21" />
+                  </svg>
+                </a>
+              }
               <button type="button" class="botao botao-neutro" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()">
                 @if (player.estado() === 'preparando') { <span class="carregando"></span> }
                 {{ player.rotulo() }}
