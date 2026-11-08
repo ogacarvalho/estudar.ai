@@ -85,6 +85,7 @@ public sealed class ServicoExperimentos(NpgsqlDataSource dataSource, ServicoTria
                         Palavras = a.PalavrasChave.ToArray(), Orcamento = OrcamentoExperimento, Config = config.Escrever(),
                         Experimento = d.Nome,
                     }, transacao);
+                await InscreverDono(conexao, cursoId, transacao);
                 await FilaJobs.Enfileirar(conexao, TiposJob.GerarRoteiro, cursoId, FilaJobs.ChaveRoteiro(cursoId, 1),
                     Prioridades.Lote, transacao: transacao);
                 await transacao.CommitAsync(ct);
@@ -116,6 +117,7 @@ public sealed class ServicoExperimentos(NpgsqlDataSource dataSource, ServicoTria
             FROM courseai.curso WHERE id = @OrigemId AND roteiro_json IS NOT NULL
             """, new { NovoId = novoId, OrigemId = origemId, Orcamento = OrcamentoExperimento, Config = config.Escrever() }, transacao);
         if (copiados == 0) throw new InvalidOperationException("Curso de origem não encontrado ou ainda sem roteiro.");
+        await InscreverDono(conexao, novoId, transacao);
 
         var modulos = await conexao.QueryAsync<(Guid Id, int Ordem, string Titulo, string Objetivo)>(
             "SELECT id, ordem, titulo, objetivo FROM courseai.modulo WHERE curso_id = @OrigemId ORDER BY ordem", new { OrigemId = origemId }, transacao);
@@ -148,6 +150,16 @@ public sealed class ServicoExperimentos(NpgsqlDataSource dataSource, ServicoTria
         await transacao.CommitAsync(ct);
         return novoId;
     }
+
+    /// <summary>
+    /// Inscreve o admin dono no curso de teste, como a criação pela tela faz: assim o curso aparece em "Meus cursos"
+    /// e na aba lateral, pronto para ser aberto e analisado.
+    /// </summary>
+    private static Task InscreverDono(System.Data.Common.DbConnection conexao, Guid cursoId, System.Data.Common.DbTransaction transacao) =>
+        conexao.ExecuteAsync("""
+            INSERT INTO courseai.inscricao (id, usuario_id, curso_id)
+            SELECT @Id, dono_id, id FROM courseai.curso WHERE id = @CursoId
+            """, new { Id = Guid.CreateVersion7(), CursoId = cursoId }, transacao);
 
     /// <summary>Uma variante sem modelo cairia em silêncio na configuração padrão: melhor recusar logo.</summary>
     private static void Validar(DefinicaoExperimento d)

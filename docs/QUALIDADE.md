@@ -26,12 +26,16 @@ correto, conseguiu aplicar e não sentiu que leu "texto de IA". O diagnóstico a
 
 - A definição fica em `backend/experimentos/*.json`: temas × variantes de modelo/esforço.
 - `dotnet run --project src/CourseAi --launch-profile http -- experimento criar <caminho absoluto do json>` cria um curso
-  privado da plataforma por variante (sem inscrever ninguém) e enfileira o roteiro e as N primeiras aulas.
+  privado da plataforma por variante, inscreve o admin dono (o curso aparece em "Meus cursos" e na aba lateral)
+  e enfileira o roteiro e as N primeiras aulas.
   A API em execução processa a fila.
 - `... -- experimento clonar <cursoId> <rotulo> <modeloAula> <esforcoAula> [aulas]` copia o roteiro de um curso para outro,
-  mudando só o modelo das aulas (isola o efeito do redator).
+  mudando só o modelo das aulas (isola o efeito do redator). O clone também inscreve o admin dono.
 - Cada curso guarda a variante em `curso.config_ia` e o nome do experimento em `curso.experimento`; o Inspecionar mostra
   pedidos, respostas, custos e diagnóstico de cada um.
+
+> **08/11/2026:** todos os cursos de teste anteriores foram apagados (cópia em `course.ai/.backups/antes-limpeza-2026-11-08/`).
+> Os experimentos listados abaixo são histórico; os IDs citados não existem mais.
 
 ## 4. Experimentos
 
