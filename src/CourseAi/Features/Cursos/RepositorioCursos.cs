@@ -22,12 +22,12 @@ public sealed record CursoDetalhe(
     Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
     int TotalAulas, int AulasGeradas, int MinutosEstimados, bool EhDono, string? CapaUrl, bool CapaPendente,
     string? PublicoAlvo, IReadOnlyList<string> Objetivos, IReadOnlyList<string> PreRequisitos,
-    InscricaoInfo? Inscricao, IReadOnlyList<ModuloItem> Modulos, IReadOnlyList<string> Acoes);
+    InscricaoInfo? Inscricao, IReadOnlyList<ModuloItem> Modulos, IReadOnlyList<string> Acoes, bool SomenteLeitura);
 
 public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 {
     private sealed record LinhaContexto(
-        Guid DonoId, string Status, string Visibilidade, int VersaoRoteiro, Guid? InscricaoId, bool TemOutrosInscritos);
+        Guid DonoId, string Status, string Visibilidade, string Origem, int VersaoRoteiro, Guid? InscricaoId, bool TemOutrosInscritos);
 
     /// <summary>Contexto de permissão de (usuário, curso). Null se o curso não existe.</summary>
     public async Task<(ContextoCurso Contexto, int VersaoRoteiro, Guid? InscricaoId)?> ObterContexto(
@@ -35,7 +35,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
     {
         await using var conexao = await dataSource.OpenConnectionAsync(ct);
         var linha = await conexao.QuerySingleOrDefaultAsync<LinhaContexto>("""
-            SELECT c.dono_id, c.status, c.visibilidade, c.versao_roteiro,
+            SELECT c.dono_id, c.status, c.visibilidade, c.origem, c.versao_roteiro,
                    (SELECT i.id FROM courseai.inscricao i
                     WHERE i.curso_id = c.id AND i.usuario_id = @UsuarioId AND i.cancelada_em IS NULL) AS inscricao_id,
                    EXISTS (SELECT 1 FROM courseai.inscricao i
@@ -46,7 +46,8 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 
         var contexto = new ContextoCurso(
             EhDono: linha.DonoId == usuarioId, EhAdmin: ehAdmin, Inscrito: linha.InscricaoId is not null,
-            TemOutrosInscritos: linha.TemOutrosInscritos, Status: linha.Status, Visibilidade: linha.Visibilidade);
+            TemOutrosInscritos: linha.TemOutrosInscritos, Status: linha.Status, Visibilidade: linha.Visibilidade,
+            DaPlataforma: linha.Origem == "plataforma");
         return (contexto, linha.VersaoRoteiro, linha.InscricaoId);
     }
 
@@ -323,7 +324,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
         return new CursoDetalhe(
             curso.Id, curso.Titulo, curso.Descricao, curso.Status, curso.Origem, curso.Visibilidade, curso.Genero,
             curso.TotalAulas, curso.AulasGeradas, curso.MinutosEstimados, contexto.EhDono, curso.CapaUrl, curso.CapaPendente,
-            publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto));
+            publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto), contexto.SomenteLeitura);
     }
 
     private sealed class LinhaResumo
@@ -364,7 +365,8 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
     {
         var contexto = new ContextoCurso(
             EhDono: l.DonoId == usuarioId, EhAdmin: ehAdmin, Inscrito: l.Inscrito,
-            TemOutrosInscritos: l.TemOutrosInscritos, Status: l.Status, Visibilidade: l.Visibilidade);
+            TemOutrosInscritos: l.TemOutrosInscritos, Status: l.Status, Visibilidade: l.Visibilidade,
+            DaPlataforma: l.Origem == "plataforma");
         return new CursoResumo(
             l.Id, l.Titulo, l.Descricao, l.Status, l.Origem, l.Visibilidade, l.Genero,
             l.TotalAulas, l.AulasGeradas, l.MinutosEstimados, l.Percentual, l.Inscrito, l.Concluido, l.CapaUrl,

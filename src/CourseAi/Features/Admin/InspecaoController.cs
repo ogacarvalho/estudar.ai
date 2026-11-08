@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using CourseAi.Features.Contas;
+using CourseAi.Features.Cursos;
 using CourseAi.Fila.Handlers;
 using CourseAi.Geracao;
 using CourseAi.Geracao.Aula;
@@ -27,8 +28,8 @@ namespace CourseAi.Features.Admin;
 [Route("api/admin")]
 [Authorize(Policy = Politicas.Admin)]
 public sealed class InspecaoController(
-    NpgsqlDataSource dataSource, RepositorioGeneros generos, IClienteIa ia,
-    IOptions<OpcoesIa> opcoesIa, IOptions<OpcoesImagem> opcoesImagem) : ControllerBase
+    NpgsqlDataSource dataSource, RepositorioGeneros generos, RepositorioCursos cursos, RegistroAcessoAdmin acessos,
+    IClienteIa ia, IOptions<OpcoesIa> opcoesIa, IOptions<OpcoesImagem> opcoesImagem) : ControllerBase
 {
     private sealed class LinhaCurso
     {
@@ -78,6 +79,7 @@ public sealed class InspecaoController(
     [HttpGet("cursos/{id:guid}/inspecao")]
     public async Task<IActionResult> Inspecionar(Guid id, CancellationToken ct)
     {
+        await RegistrarAcesso(id, RegistroAcessoAdmin.Acoes.Inspecionar, ct);
         var inspecao = await Montar(id, ct);
         return inspecao is null ? NotFound() : Ok(inspecao);
     }
@@ -138,6 +140,7 @@ public sealed class InspecaoController(
     [HttpGet("cursos/{id:guid}/exportar")]
     public async Task<IActionResult> Exportar(Guid id, CancellationToken ct)
     {
+        await RegistrarAcesso(id, RegistroAcessoAdmin.Acoes.Exportar, ct);
         var inspecao = await Montar(id, ct);
         if (inspecao is null) return NotFound();
 
@@ -150,6 +153,13 @@ public sealed class InspecaoController(
         var json = JsonSerializer.Serialize(new { inspecao, chamadasCompletas = JsonDocument.Parse(chamadas!).RootElement },
             new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true });
         return File(Encoding.UTF8.GetBytes(json), "application/json", $"curso-{id}.json");
+    }
+
+    /// <summary>Inspecionar o curso de outra pessoa fica registrado (privacidade e auditoria).</summary>
+    private async Task RegistrarAcesso(Guid cursoId, string acao, CancellationToken ct)
+    {
+        var dados = await cursos.ObterContexto(cursoId, User.IdUsuario(), ehAdmin: true, ct);
+        if (dados is { } d && RegistroAcessoAdmin.Precisa(d.Contexto)) await acessos.Registrar(User.IdUsuario(), cursoId, acao, ct);
     }
 
     private static object Pedido(ChamadaIa c) => new
@@ -266,9 +276,17 @@ public sealed class InspecaoController(
                 FROM courseai.uso_ia WHERE curso_id = @Id GROUP BY etapa, modelo) x
             """, new { Id = id });
 
+        var acessosAdmin = await conexao.ExecuteScalarAsync<string>("""
+            SELECT coalesce(jsonb_agg(jsonb_build_object(
+                'email', u.email, 'nome', u.nome_exibicao, 'acao', a.acao, 'criadoEm', a.criado_em) ORDER BY a.criado_em DESC), '[]')::text
+            FROM (SELECT * FROM courseai.acesso_admin WHERE curso_id = @Id ORDER BY criado_em DESC LIMIT 50) a
+            JOIN courseai.usuario u ON u.id = a.usuario_id
+            """, new { Id = id });
+
         return new
         {
             Curso = Json(curso.Info),
+            AcessosAdmin = Json(acessosAdmin!),
             Triagem = new { curso.PedidoOriginal, curso.TituloCanonico, curso.PalavrasChave },
             Configuracao = new
             {

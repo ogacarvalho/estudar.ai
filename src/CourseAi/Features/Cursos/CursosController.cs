@@ -1,3 +1,4 @@
+using CourseAi.Features.Admin;
 using CourseAi.Features.Contas;
 using CourseAi.Geracao.Ia;
 using CourseAi.Geracao.Triagem;
@@ -14,7 +15,7 @@ public sealed record CriarCursoRequest(string Pedido);
 [Route("api/cursos")]
 public sealed class CursosController(
     RepositorioCursos cursos, ServicoTriagem triagem, IOptions<OpcoesIa> opcoes, NpgsqlDataSource dataSource,
-    ILogger<CursosController> logger) : ControllerBase
+    RegistroAcessoAdmin acessosAdmin, ILogger<CursosController> logger) : ControllerBase
 {
     /// <summary>
     /// Triagem → (bloqueado | cursos parecidos | curso criado). O roteiro é gerado em segundo plano;
@@ -80,6 +81,7 @@ public sealed class CursosController(
     {
         var dados = await cursos.ObterContexto(id, User.IdUsuario(), User.EhAdmin(), ct);
         if (dados is not { } d || !PermissoesCurso.PodeVer(d.Contexto)) return NotFound();
+        if (d.Contexto.SomenteLeitura) await acessosAdmin.Registrar(User.IdUsuario(), id, RegistroAcessoAdmin.Acoes.VerCurso, ct);
         return Ok(await cursos.ObterDetalhe(id, d.Contexto, d.InscricaoId, ct));
     }
 
@@ -143,6 +145,8 @@ public sealed class CursosController(
             return Problema(StatusCodes.Status403Forbidden, "Esta ação não está disponível para este curso.");
 
         await operacao(d.VersaoRoteiro, usuarioId);
+        // Ação de admin no curso de outra pessoa (ex.: arquivar por moderação): fica registrada.
+        if (RegistroAcessoAdmin.Precisa(d.Contexto)) await acessosAdmin.Registrar(usuarioId, id, acao, ct);
         return NoContent();
     }
 

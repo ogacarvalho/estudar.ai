@@ -15,10 +15,18 @@ Princípio: **simplificar ao máximo** código, recursos e custo.
 |---|---|
 | **Free** | Ver e fazer cursos públicos da comunidade. Emitir certificado dos cursos concluídos. |
 | **Assinante** (R$ 99/mês) | Tudo do Free + gerar **5 cursos por mês**, escolher se cada curso é público ou privado, baixar PDF e áudio dos próprios cursos concluídos (pode compartilhar ou vender). |
-| **Administrador** | Tudo do Assinante + deletar cursos, re-gerar cursos, completar cursos, gerar cursos da plataforma. |
+| **Administrador** | Tudo do Assinante + gerar cursos da plataforma; re-gerar e completar cursos da plataforma ou próprios; arquivar qualquer curso (moderação); inspecionar qualquer curso. |
 
 - Plano (`free`/`assinante`) é um campo do usuário; `admin` é um papel.
 - **Cobrança fica para depois da validação**: no MVP o admin ativa o plano manualmente.
+
+### 2.1 Acesso do administrador aos cursos de outras pessoas
+Decisão de 08/11/2026: o admin **enxerga** todos os cursos (moderação, suporte, custo e qualidade), mas não tem acesso livre aos cursos dos usuários.
+- **Curso privado de outra pessoa** (ou publicado e ainda incompleto): **somente leitura**. O admin vê a página do curso e usa o Inspecionar, mas não abre aulas, não gera conteúdo e não se inscreve.
+- **Alterações** só onde é necessário: arquivar qualquer curso (moderação). Re-gerar, completar, publicar e gerar PDF/audiolivro ficam restritos aos cursos da plataforma e aos do próprio admin.
+- **Registro**: ver, inspecionar, exportar ou arquivar o curso de outra pessoa fica anotado em `acesso_admin` (quem, quando, o quê), visível no Inspecionar.
+- **Fora do caminho comum**: cursos privados de outros não aparecem na biblioteca nem na aba lateral do admin; ele só chega por link direto.
+- **Transparência**: os termos de uso, quando existirem, devem dizer que a equipe pode acessar os cursos para suporte, segurança e melhoria de qualidade.
 
 ## 3. Cursos
 
@@ -52,7 +60,7 @@ Princípio: **simplificar ao máximo** código, recursos e custo.
 - Todo curso guarda internamente **palavras-chave** e **título canônico**, usados no cálculo de similaridade por score.
 
 ### 3.7 Re-gerar
-Duas ações distintas, **só permitidas quando não há inscritos além do próprio administrador**:
+Duas ações distintas, **só em cursos da plataforma ou do próprio admin, e só quando não há inscritos além dele**:
 - **Re-gerar conteúdo**: mantém a estrutura (módulos/aulas) e refaz o texto das aulas.
 - **Re-gerar roteiro**: refaz a estrutura inteira (nova versão; conteúdo anterior descartado).
 
@@ -84,7 +92,7 @@ Duas ações distintas, **só permitidas quando não há inscritos além do pró
 5. Opções de gerenciamento conforme o papel em relação ao curso:
    - **Free**: desinscrever; baixar certificado (bloqueado até concluir).
    - **Assinante**: desinscrever; arquivar se for dono e não houver outros inscritos; baixar PDF e áudio (só curso completo); publicar/despublicar.
-   - **Admin**: desinscrever; re-gerar roteiro ou conteúdo; arquivar; completar curso.
+   - **Admin**: desinscrever; re-gerar roteiro ou conteúdo e completar (cursos da plataforma ou próprios); arquivar; inspecionar.
 6. **Iniciar / Continuar** curso.
 7. **Barra de progresso** do curso ao entrar.
 8. Cada **módulo só libera após concluir o anterior**.

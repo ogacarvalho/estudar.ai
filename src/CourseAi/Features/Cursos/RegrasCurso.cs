@@ -30,9 +30,20 @@ public static class Acoes
 
 /// <summary>Tudo o que é preciso saber sobre (usuário, curso) para decidir permissões.</summary>
 public sealed record ContextoCurso(
-    bool EhDono, bool EhAdmin, bool Inscrito, bool TemOutrosInscritos, string Status, string Visibilidade)
+    bool EhDono, bool EhAdmin, bool Inscrito, bool TemOutrosInscritos, string Status, string Visibilidade,
+    bool DaPlataforma = false)
 {
     public bool Publico => Visibilidade == "publico";
+
+    /// <summary>
+    /// Admin olhando o curso de outra pessoa que não está aberto à comunidade (privado, ou publicado mas ainda
+    /// incompleto). Ele vê e inspeciona, mas não abre aulas, não gera conteúdo nem se inscreve; o acesso é registrado.
+    /// </summary>
+    public bool SomenteLeitura =>
+        EhAdmin && !EhDono && !Inscrito && !DaPlataforma && !(Publico && Status == StatusCurso.Completo);
+
+    /// <summary>Quem administra o curso: o dono ou, em cursos da plataforma, qualquer admin.</summary>
+    public bool Gestor => EhDono || (EhAdmin && DaPlataforma);
 }
 
 /// <summary>Regra única de permissões por curso (docs/ARQUITETURA.md §3.5). O frontend recebe a lista pronta.</summary>
@@ -47,18 +58,20 @@ public static class PermissoesCurso
         if (!PodeVer(c)) return [];
 
         var acoes = new List<string>();
-        var gestor = c.EhDono || c.EhAdmin;
+        var gestor = c.Gestor;
         var estudavel = StatusCurso.Estudavel(c.Status);
 
-        if (!c.Inscrito && estudavel) acoes.Add(Acoes.Inscrever);
+        if (!c.Inscrito && estudavel && !c.SomenteLeitura) acoes.Add(Acoes.Inscrever);
         if (c.Inscrito && !c.EhDono) acoes.Add(Acoes.Desinscrever);
         if (gestor && !c.Publico && estudavel) acoes.Add(Acoes.Publicar);
         if (gestor && c.Publico && !c.TemOutrosInscritos) acoes.Add(Acoes.Despublicar);
+        // Arquivar: o admin pode em qualquer curso (moderação); o dono, se não houver outros inscritos.
         if (c.EhAdmin || (c.EhDono && !c.TemOutrosInscritos)) acoes.Add(Acoes.Arquivar);
-        if (c.EhAdmin && c.Status == StatusCurso.Pronto) acoes.Add(Acoes.Completar);
+        // Completar e re-gerar mudam o conteúdo e gastam o orçamento: só em cursos da plataforma ou do próprio admin.
+        if (c.EhAdmin && gestor && c.Status == StatusCurso.Pronto) acoes.Add(Acoes.Completar);
 
-        // Re-gerar: só o admin, e só quando ninguém além dele está inscrito (o progresso dos alunos seria afetado).
-        if (c.EhAdmin && !c.TemOutrosInscritos)
+        // Re-gerar: só quando ninguém além do admin está inscrito (o progresso dos alunos seria afetado).
+        if (c.EhAdmin && gestor && !c.TemOutrosInscritos)
         {
             if (c.Status is StatusCurso.Pronto or StatusCurso.Completo or StatusCurso.Falhou) acoes.Add(Acoes.RegerarRoteiro);
             if (c.Status is StatusCurso.Pronto or StatusCurso.Completo) acoes.Add(Acoes.RegerarConteudo);

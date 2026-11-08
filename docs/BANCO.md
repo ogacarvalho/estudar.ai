@@ -228,6 +228,17 @@ Pedido e resposta completos de cada chamada de IA de texto, para a ferramenta In
 | tokens_entrada / saida / cache_leitura / cache_escrita | int | |
 | custo_usd · duracao_ms · criado_em | | |
 
+### `acesso_admin`
+Quando um admin vê ou age sobre o curso de outra pessoa (migração `0005`, ver PRODUTO.md §2.1). No máximo um registro por (admin, curso, ação) a cada 30 minutos.
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| id | uuid PK | |
+| usuario_id | uuid FK usuario | o admin |
+| curso_id | uuid FK curso | cascade |
+| acao | text | `ver_curso` · `inspecionar` · `exportar` · `arquivar` |
+| criado_em | timestamptz | |
+
 ## Consultas-chave
 
 **Limite mensal do assinante**

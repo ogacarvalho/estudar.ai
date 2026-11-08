@@ -6,8 +6,8 @@ public class PermissoesCursoTestes
 {
     private static ContextoCurso Contexto(
         bool dono = false, bool admin = false, bool inscrito = false, bool outros = false,
-        string status = StatusCurso.Pronto, string visibilidade = "privado") =>
-        new(dono, admin, inscrito, outros, status, visibilidade);
+        string status = StatusCurso.Pronto, string visibilidade = "privado", bool plataforma = false) =>
+        new(dono, admin, inscrito, outros, status, visibilidade, plataforma);
 
     [Fact]
     public void Estranho_nao_ve_curso_privado()
@@ -43,10 +43,37 @@ public class PermissoesCursoTestes
     }
 
     [Fact]
-    public void Admin_arquiva_sempre_e_completa_curso_pronto()
+    public void Admin_arquiva_sempre_e_completa_curso_da_plataforma()
     {
-        var acoes = PermissoesCurso.Calcular(Contexto(admin: true, outros: true));
+        var acoes = PermissoesCurso.Calcular(Contexto(admin: true, outros: true, plataforma: true));
         Assert.Contains(Acoes.Arquivar, acoes);
+        Assert.Contains(Acoes.Completar, acoes);
+    }
+
+    [Fact]
+    public void Admin_so_le_curso_privado_de_outra_pessoa()
+    {
+        var c = Contexto(admin: true);
+        Assert.True(c.SomenteLeitura);
+        Assert.True(PermissoesCurso.PodeVer(c));
+        // Só moderação e depuração: nada que mude o conteúdo, gaste orçamento ou o inscreva.
+        Assert.Equal([Acoes.Arquivar, Acoes.Inspecionar], PermissoesCurso.Calcular(c));
+    }
+
+    [Fact]
+    public void Admin_estuda_curso_publico_completo_como_qualquer_usuario()
+    {
+        var c = Contexto(admin: true, visibilidade: "publico", status: StatusCurso.Completo);
+        Assert.False(c.SomenteLeitura);
+        Assert.Contains(Acoes.Inscrever, PermissoesCurso.Calcular(c));
+        Assert.DoesNotContain(Acoes.RegerarConteudo, PermissoesCurso.Calcular(c));
+    }
+
+    [Fact]
+    public void Admin_regera_o_proprio_curso()
+    {
+        var acoes = PermissoesCurso.Calcular(Contexto(admin: true, dono: true, inscrito: true));
+        Assert.Contains(Acoes.RegerarRoteiro, acoes);
         Assert.Contains(Acoes.Completar, acoes);
     }
 

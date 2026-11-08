@@ -105,6 +105,7 @@ builder.Services.AddSingleton<RepositorioGeneros>();
 builder.Services.AddSingleton<ServicoOrcamento>();
 builder.Services.AddSingleton<ServicoTriagem>();
 builder.Services.AddSingleton<RepositorioCursos>();
+builder.Services.AddSingleton<CourseAi.Features.Admin.RegistroAcessoAdmin>();
 
 // ── Arquivos, áudio, imagens e PDF ────────────────────────────────
 builder.Services.Configure<OpcoesArmazenamento>(builder.Configuration.GetSection(OpcoesArmazenamento.Secao));

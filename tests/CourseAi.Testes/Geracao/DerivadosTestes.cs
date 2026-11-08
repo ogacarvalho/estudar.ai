@@ -47,8 +47,10 @@ public class NarracaoTestes
 
 public class AcoesDerivadosTestes
 {
-    private static IReadOnlyList<string> Acoes(bool dono = false, bool admin = false, bool outros = false, string status = StatusCurso.Completo) =>
-        PermissoesCurso.Calcular(new ContextoCurso(dono, admin, Inscrito: true, outros, status, "privado"));
+    /// <summary>Por padrão, o admin age sobre um curso da plataforma (onde é gestor).</summary>
+    private static IReadOnlyList<string> Acoes(
+        bool dono = false, bool admin = false, bool outros = false, string status = StatusCurso.Completo, bool? plataforma = null) =>
+        PermissoesCurso.Calcular(new ContextoCurso(dono, admin, Inscrito: true, outros, status, "privado", plataforma ?? admin));
 
     [Fact]
     public void Pdf_e_audiolivro_so_para_dono_ou_admin_com_curso_completo()
@@ -66,6 +68,9 @@ public class AcoesDerivadosTestes
         Assert.Contains(CourseAi.Features.Cursos.Acoes.RegerarConteudo, Acoes(admin: true));
         Assert.DoesNotContain(CourseAi.Features.Cursos.Acoes.RegerarRoteiro, Acoes(admin: true, outros: true));
         Assert.DoesNotContain(CourseAi.Features.Cursos.Acoes.RegerarRoteiro, Acoes(dono: true));
+        // Curso de um assinante: o admin não re-gera nem gera derivados (mudaria o curso e o orçamento do dono).
+        Assert.DoesNotContain(CourseAi.Features.Cursos.Acoes.RegerarRoteiro, Acoes(admin: true, plataforma: false));
+        Assert.DoesNotContain(CourseAi.Features.Cursos.Acoes.BaixarPdf, Acoes(admin: true, plataforma: false));
     }
 
     [Fact]

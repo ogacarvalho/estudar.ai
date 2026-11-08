@@ -188,7 +188,12 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
 
         var dados = await cursos.ObterContexto(aula.CursoId, User.IdUsuario(), User.EhAdmin(), ct);
         if (dados is not { } d || !PermissoesCurso.PodeVer(d.Contexto)) return new Acesso(NotFound());
-        if (!d.Contexto.Inscrito && !d.Contexto.EhDono && !d.Contexto.EhAdmin)
+        // Revisor: admin no próprio curso ou num curso da plataforma (abre qualquer aula, sem inscrição nem cadeado).
+        var revisor = d.Contexto.EhAdmin && (d.Contexto.EhDono || d.Contexto.DaPlataforma);
+        if (d.Contexto.SomenteLeitura)
+            return new Acesso(Problema(StatusCodes.Status403Forbidden,
+                "Curso de outra pessoa: o administrador tem acesso somente de leitura. Use Inspecionar para ver o conteúdo."));
+        if (!d.Contexto.Inscrito && !d.Contexto.EhDono && !revisor)
             return new Acesso(Problema(StatusCodes.Status403Forbidden, "Inscreva-se no curso para acessar as aulas."));
 
         List<LinhaOrdem> ordem;
@@ -205,7 +210,7 @@ public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCurs
         var modulos = ordem.GroupBy(a => a.ModuloId).Select(g => (IReadOnlyList<Guid>)g.Select(a => a.Id).ToList()).ToList();
         var liberados = RegrasProgresso.ModulosLiberados(modulos, ordem.Where(a => a.Concluida).Select(a => a.Id).ToHashSet());
         var indiceModulo = modulos.FindIndex(m => m.Contains(aulaId));
-        if (!liberados[indiceModulo] && !d.Contexto.EhAdmin)
+        if (!liberados[indiceModulo] && !revisor)
             return new Acesso(Problema(StatusCodes.Status403Forbidden, "Conclua o módulo anterior para liberar esta aula."));
 
         return new Acesso(null, aula, ordem, d.Contexto, d.InscricaoId);
