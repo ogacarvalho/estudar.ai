@@ -138,3 +138,23 @@ escrito antes da estrutura) e a missão final prometida nas notas não existia. 
 passou a gerar ficha → módulos → missão final → objetivos, título e descrição; a missão final ganhou campo próprio e é
 sempre a última aula (conta no limite de 20). Validação: pão de queijo (6 aulas) e finanças (10 aulas) terminam com
 missão e têm títulos fiéis ao conteúdo. Os 20 templates de gênero foram reescritos na arquitetura nova.
+
+### 2026-11-08 — rodada 7 (ondas 2 e 3, templates reescritos)
+Cursos completos em 6 gêneros, sem nenhuma falha:
+
+| Tema | Gênero | Aulas | Custo |
+|---|---|---|---|
+| Python do zero para automatizar tarefas | programação | 12 | US$ 0,110 |
+| Falar em público sem travar | desenvolvimento pessoal | 7 | US$ 0,047 |
+| Dormir melhor | saúde e bem-estar | 7 | US$ 0,054 |
+| Direitos do consumidor na prática | direito | 10 | US$ 0,092 |
+| Porcentagem e regra de três | exatas | 7 | US$ 0,085 |
+| Violão para iniciantes | música | 7 | US$ 0,059 |
+
+Estrutura: personagem e ficha específicos do gênero (Python 3.12 + biblioteca padrão + projeto `resumo_pedidos.py`;
+afinação e numeração dos dedos no violão; caso da batedeira de R$ 480 no direito), formatos variados, missão final em
+todos, aviso só onde cabe (direito, saúde com CVV 188, Python com backup; nenhum em exatas e música).
+Precisão conferida nos pontos de maior risco: código Python correto (DictReader, newline='', conversões, erro clássico);
+CDC correto (arts. 6º, 18, 26 e 49; vício oculto); acordes e afinação corretos. Um deslize: uma resposta de exercício de
+direito sugere troca ou devolução imediatas por defeito, quando o CDC prevê primeiro o prazo de 30 dias para conserto
+(a aula 2.3 explica certo) — o revisor deixou passar.

@@ -1,0 +1,16 @@
+{
+  "nome": "2026-11-08-r7",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 20,
+  "temas": [
+    "Python do zero para automatizar tarefas do trabalho",
+    "Falar em público sem travar",
+    "Dormir melhor",
+    "Direitos do consumidor na prática",
+    "Porcentagem e regra de três para o dia a dia",
+    "Violão para iniciantes"
+  ],
+  "variantes": [
+    { "rotulo": "R7-haiku", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}
