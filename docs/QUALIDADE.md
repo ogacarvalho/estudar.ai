@@ -103,3 +103,11 @@ algumas aulas sem resumo, "Módulo 1: Módulo 1:", título prometendo "5 aulas" 
 
 **Decisão:** roteiro Haiku `medium` + aulas Haiku `low` (≈ US$ 0,03–0,06 de texto por curso), imagens em até metade das
 aulas (máx. 6, ~US$ 0,01 cada) + capa; correções aplicadas (fórmulas proibidas, pronúncia, numeração removida no código).
+
+### 2026-11-08 — rodada 4 (qualidade na arquitetura)
+Remendos determinísticos removidos (regex de numeração, reordenação do resumo, listas de aberturas proibidas). No lugar:
+abertura planejada pelo roteiro, resposta da aula em três partes (abertura → blocos → resumo com gancho), contrato dos
+campos no schema, bloco `pronuncia` e `aviso` do curso. Pão de queijo (6 aulas, US$ 0,048) e inglês (9 aulas, US$ 0,045):
+aberturas variadas e fiéis ao plano, resumo com gancho em 100% das aulas, aviso só onde cabe, títulos sem numeração
+duplicada. A pseudofonética migrou para o campo `silabas`; descrever o campo no schema ("a mesma palavra, com a grafia
+original, dividida") resolveu (va-CA-tion, PASS-port). Alertas de segurança ainda frequentes na culinária (5 de 6 aulas).

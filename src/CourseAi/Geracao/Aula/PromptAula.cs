@@ -234,9 +234,12 @@ public static class PromptAula
             $"\"alt\": {Texto}, \"legenda\": {Texto}",
             "prompt, estilo, alt, legenda"),
         ["resumo"] = ($"\"pontos\": {ListaTexto}, \"gancho\": {TextoOpcional}", "pontos"),
+        // O contrato de cada campo vai no próprio schema: "silabas" é a grafia original dividida, não uma transcrição.
         ["pronuncia"] = (
             "\"itens\": " + ListaDe(Objeto(
-                $"\"palavra\": {Texto}, \"silabas\": {Texto}, \"observacao\": {TextoOpcional}",
+                "\"palavra\": { \"type\": \"string\", \"description\": \"A palavra ou expressão no idioma do curso.\" }, " +
+                "\"silabas\": { \"type\": \"string\", \"description\": \"A MESMA palavra, com a grafia original, dividida em sílabas por hífen e com a sílaba tônica em MAIÚSCULAS (ex.: va-CA-tion, PASS-port, re-ser-VA-tion). Não é uma transcrição de como se lê.\" }, " +
+                "\"observacao\": { \"type\": [\"string\", \"null\"], \"description\": \"Como articular o som, descrito em palavras (ex.: língua entre os dentes; vogal longa), ou null.\" }",
                 "\"palavra\", \"silabas\", \"observacao\"")),
             "itens"),
         ["checklist"] = ($"\"itens\": {ListaTexto}", "itens"),
