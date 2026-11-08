@@ -68,7 +68,7 @@ aulas em Sonnet `medium`. 12 cursos, 36 aulas, custo total de texto US$ 2,40.
 Mudanças testadas: campo `ficha_do_curso` no roteiro (personagens, valores de referência, versão, termos, decisões),
 regras novas no redator (respeitar a ficha, não adivinhar atalhos/comandos, avisos no máximo uma vez, alertas só do
 risco da aula) e resumo sempre no fim (garantido no código). Variantes: Opus `medium` × `high` no roteiro; Haiku
-`medium` × `low` nas aulas. Custo: US$ 1,35 (3 roteiros + 12 aulas).
+`medium` × `low` nas aulas. Custo: US$ 1,29 (3 roteiros + 12 aulas).
 
 | Achado | Resultado |
 |---|---|
