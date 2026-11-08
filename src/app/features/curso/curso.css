@@ -19,6 +19,8 @@ h1 { font-size: var(--texto-2xl); line-height: 1.2; }
 .somente-leitura strong { color: var(--cor-texto); font-weight: var(--peso-medio); }
 .menu-ancora { position: relative; }
 .menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; display: grid; min-width: 230px; padding: var(--esp-1); box-shadow: var(--sombra-hover); }
+.menu.fechando { pointer-events: none; animation: menu-sumir var(--duracao-rapida) ease-out forwards; }
+@keyframes menu-sumir { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
 .menu button { padding: 8px 12px; border: 0; border-radius: var(--raio-sm); background: none; color: var(--cor-texto-2); font: inherit; font-size: var(--texto-sm); text-align: left; cursor: pointer; }
 .menu button:hover { background: var(--cor-superficie-2); color: var(--cor-texto); }
 .menu button.perigo { color: #b91c1c; }

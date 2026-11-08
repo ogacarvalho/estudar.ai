@@ -33,10 +33,10 @@
                poder gerenciar (e inspecionar) também cursos com falha ou com o roteiro em geração. -->
           <div class="acoes">
             @if (acoesMenu().length > 0) {
-              <div class="menu-ancora">
-                <button class="botao botao-neutro botao-md" type="button" [attr.aria-expanded]="menuAberto()" (click)="menuAberto.set(!menuAberto())">Gerenciar</button>
+              <div class="menu-ancora" #ancoraMenu>
+                <button class="botao botao-neutro botao-md" type="button" [attr.aria-expanded]="menuAberto() && !menuFechando()" (click)="alternarMenu()">Gerenciar</button>
                 @if (menuAberto()) {
-                  <div class="menu cartao aparecer">
+                  <div class="menu cartao aparecer" [class.fechando]="menuFechando()">
                     @for (acao of acoesMenu(); track acao) {
                       <button type="button" [class.perigo]="acao === 'arquivar'" [class.ferramenta]="acao === 'inspecionar'" (click)="pedirAcao(acao)">{{ ACOES[acao].rotulo }}</button>
                     }

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -58,6 +58,9 @@ const ACOES_MENU = new Set<Acao>([
   'desinscrever', 'publicar', 'despublicar', 'completar', 'arquivar', 'regerar_roteiro', 'regerar_conteudo', 'inspecionar',
 ]);
 
+/** Mesma duração do esmaecer de saída (--duracao-rapida). */
+const DURACAO_FECHAR_MENU = 200;
+
 const STATUS_EM_ANDAMENTO = new Set(['gerando_roteiro', 'completando']);
 
 @Component({
@@ -78,6 +81,10 @@ export class Curso {
   readonly erro = signal<string | null>(null);
   readonly ocupado = signal(false);
   readonly menuAberto = signal(false);
+  /** O menu continua na tela enquanto esmaece ao fechar (nada some de uma vez). */
+  readonly menuFechando = signal(false);
+  private readonly ancoraMenu = viewChild<ElementRef<HTMLElement>>('ancoraMenu');
+  private temporizadorMenu: ReturnType<typeof setTimeout> | undefined;
   readonly confirmando = signal<Acao | null>(null);
   readonly ACOES = ACOES;
 
@@ -139,17 +146,51 @@ export class Curso {
       clearTimeout(this.temporizador);
       clearTimeout(this.temporizadorExtras);
       clearTimeout(this.animacaoProgresso);
+      clearTimeout(this.temporizadorMenu);
     });
   }
 
   alternarModulo(id: string): void {
     this.moduloAberto.update((atual) => (atual === id ? null : id));
-    this.menuAberto.set(false);
+    this.fecharMenu();
+  }
+
+  alternarMenu(): void {
+    if (this.menuAberto() && !this.menuFechando()) this.fecharMenu();
+    else {
+      clearTimeout(this.temporizadorMenu);
+      this.menuFechando.set(false);
+      this.menuAberto.set(true);
+    }
+  }
+
+  fecharMenu(): void {
+    if (!this.menuAberto() || this.menuFechando()) return;
+    this.menuFechando.set(true);
+    this.temporizadorMenu = setTimeout(() => {
+      this.menuAberto.set(false);
+      this.menuFechando.set(false);
+    }, DURACAO_FECHAR_MENU);
+  }
+
+  /** Clique fora do Gerenciar fecha o menu. */
+  @HostListener('document:pointerdown', ['$event'])
+  clicouFora(evento: PointerEvent): void {
+    if (!this.menuAberto()) return;
+    const ancora = this.ancoraMenu()?.nativeElement;
+    if (ancora && !ancora.contains(evento.target as Node)) this.fecharMenu();
   }
 
   @HostListener('document:keydown.escape', ['$event'])
   fecharModulo(evento: Event): void {
-    if (this.confirmando() || this.pedindoNome() || !this.moduloAberto()) return;
+    if (this.confirmando() || this.pedindoNome()) return;
+    // O Esc fecha primeiro o menu, depois o módulo aberto; só então volta de tela.
+    if (this.menuAberto() && !this.menuFechando()) {
+      evento.preventDefault();
+      this.fecharMenu();
+      return;
+    }
+    if (!this.moduloAberto()) return;
     evento.preventDefault();   // o Esc fechou o módulo: o próximo é que volta de tela
     this.moduloAberto.set(null);
   }
@@ -217,7 +258,7 @@ export class Curso {
   }
 
   pedirAcao(acao: Acao): void {
-    this.menuAberto.set(false);
+    this.fecharMenu();
     if (acao === 'inspecionar') {
       void this.router.navigate(['/curso', this.id(), 'inspecionar']);
       return;
