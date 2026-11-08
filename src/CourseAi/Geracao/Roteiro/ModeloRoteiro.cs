@@ -28,7 +28,8 @@ public sealed record AulaRoteiro(
     List<string> ConceitosChave,
     List<string> BlocosPlanejados,
     List<string> ExemplosSugeridos,
-    MidiaRoteiro Midia,
+    // Roteiros antigos: uma mídia só por aula. Os novos usam "Visuais" (ver VisuaisPlanejados).
+    MidiaRoteiro? Midia,
     string NotasParaRedator,
     int MinutosEstimados,
     // cena · passo_a_passo · desafio · mito_verdade · comparacao · caso_real · explicacao. Nulo em roteiros antigos.
@@ -36,7 +37,14 @@ public sealed record AulaRoteiro(
     // Como a aula começa, planejado pelo roteiro (que vê o curso inteiro) para as aberturas variarem. Nulo em antigos.
     string? Abertura = null,
     // O que o aluno faz para fixar: a prática desta aula e o que ela retoma de aulas anteriores (prática espaçada).
-    string? Pratica = null);
+    string? Pratica = null,
+    // O que o aluno precisa ver na aula, na ordem: imagens e diagramas (desde 08/11/2026). Nulo em roteiros antigos.
+    List<MidiaRoteiro>? Visuais = null)
+{
+    /// <summary>Imagens e diagramas planejados, nos roteiros novos (Visuais) e nos antigos (Midia).</summary>
+    public IReadOnlyList<MidiaRoteiro> VisuaisPlanejados =>
+        Visuais ?? (Midia is { Tipo: "imagem" or "diagrama" } m ? [m] : []);
+}
 
 public sealed record MidiaRoteiro(string Tipo, string Descricao);
 
@@ -49,7 +57,26 @@ public static class LimitesRoteiro
     public const int MaxAulasPorModulo = 6;
     public const int MinAulas = 3;
     public const int MaxAulas = 20;
-    public const int MaxImagens = 6;   // capa à parte; ~US$ 0,01 cada: o aluno precisa ver o que aprende
+    public const int MaxImagens = 12;          // capa à parte; ~US$ 0,01 cada: o aluno precisa ver o que aprende
+    public const int MaxImagensPorAula = 2;
+    public const int MaxVisuaisPorAula = 3;
+
+    /// <summary>
+    /// Imagens além do teto (por aula e no curso) viram diagrama: o aluno continua tendo um visual, sem custo.
+    /// Roteiros antigos (uma mídia só) passam para a lista de visuais.
+    /// </summary>
+    private static AulaRoteiro LimitarVisuais(AulaRoteiro aula, ref int imagensNoCurso)
+    {
+        var visuais = new List<MidiaRoteiro>();
+        var imagensNaAula = 0;
+        foreach (var v in aula.VisuaisPlanejados.Take(MaxVisuaisPorAula))
+        {
+            var imagem = v.Tipo == "imagem" && imagensNaAula < MaxImagensPorAula && imagensNoCurso < MaxImagens;
+            if (imagem) { imagensNaAula++; imagensNoCurso++; }
+            visuais.Add(v.Tipo == "imagem" && !imagem ? v with { Tipo = "diagrama" } : v);
+        }
+        return aula with { Visuais = visuais, Midia = null };
+    }
 
     /// <summary>
     /// Garante os limites mesmo se o modelo os ignorar: corta módulos/aulas excedentes,
@@ -69,13 +96,7 @@ public static class LimitesRoteiro
         {
             var aulas = new List<AulaRoteiro>();
             foreach (var aula in modulo.Aulas.Take(Math.Min(MaxAulasPorModulo, restantes)))
-            {
-                var midia = aula.Midia;
-                if (midia.Tipo == "imagem" && ++imagens > MaxImagens)
-                    midia = midia with { Tipo = "diagrama" };
-
-                aulas.Add(aula with { Midia = midia, MinutosEstimados = Math.Clamp(aula.MinutosEstimados, 3, 30) });
-            }
+                aulas.Add(LimitarVisuais(aula, ref imagens) with { MinutosEstimados = Math.Clamp(aula.MinutosEstimados, 3, 30) });
 
             if (aulas.Count == 0) break;
             restantes -= aulas.Count;
@@ -85,8 +106,7 @@ public static class LimitesRoteiro
         // Missão final: parte fixa do curso, sempre a última aula (no último módulo, ou num módulo próprio se ele estiver cheio).
         if (roteiro.MissaoFinal is { } missao)
         {
-            var aulaMissao = missao with { MinutosEstimados = Math.Clamp(missao.MinutosEstimados, 3, 30) };
-            if (aulaMissao.Midia.Tipo == "imagem" && ++imagens > MaxImagens) aulaMissao = aulaMissao with { Midia = aulaMissao.Midia with { Tipo = "diagrama" } };
+            var aulaMissao = LimitarVisuais(missao, ref imagens) with { MinutosEstimados = Math.Clamp(missao.MinutosEstimados, 3, 30) };
             var ultimo = modulos[^1];
             if (ultimo.Aulas.Count < MaxAulasPorModulo || modulos.Count >= MaxModulos)
                 modulos[^1] = ultimo with { Aulas = [.. ultimo.Aulas, aulaMissao] };

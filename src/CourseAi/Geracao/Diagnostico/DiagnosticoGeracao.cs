@@ -15,7 +15,7 @@ public sealed record DiagnosticoAula(
     int Palavras, IReadOnlyDictionary<string, int> Blocos, int? BlocosNaResposta, IReadOnlyList<Aviso> Avisos);
 
 public sealed record DiagnosticoRoteiro(
-    int Modulos, int Aulas, int MinutosTotais, int AulasComImagem, int AulasComDiagrama, IReadOnlyList<Aviso> Avisos);
+    int Modulos, int Aulas, int MinutosTotais, int Imagens, int Diagramas, IReadOnlyList<Aviso> Avisos);
 
 /// <summary>
 /// Verificações automáticas e determinísticas do que a IA entregou contra as regras dos prompts
@@ -77,8 +77,9 @@ public static partial class DiagnosticoGeracao
         var ausentes = plano.BlocosPlanejados.Distinct().Where(b => !contagem.ContainsKey(b)).ToList();
         if (ausentes.Count > 0) avisos.Add(Aviso.Atencao($"Planejado no roteiro, mas ausente: {string.Join(", ", ausentes)}."));
 
-        if (plano.Midia.Tipo is "diagrama" or "imagem" && !contagem.ContainsKey(plano.Midia.Tipo))
-            avisos.Add(Aviso.Atencao($"O roteiro pediu {plano.Midia.Tipo}, mas a aula não tem."));
+        foreach (var visual in plano.VisuaisPlanejados.GroupBy(v => v.Tipo))
+            if (contagem.GetValueOrDefault(visual.Key) < visual.Count())
+                avisos.Add(Aviso.Atencao($"O roteiro pediu {visual.Count()} {visual.Key}(s), mas a aula tem {contagem.GetValueOrDefault(visual.Key)}."));
 
         if (contagem.GetValueOrDefault("alerta") >= 3) avisos.Add(Aviso.Info($"{contagem["alerta"]} alertas numa só aula."));
 
@@ -104,9 +105,9 @@ public static partial class DiagnosticoGeracao
         foreach (var m in referencia.Modulos.Where(m => m.Aulas.Count is < LimitesRoteiro.MinAulasPorModulo or > LimitesRoteiro.MaxAulasPorModulo))
             avisos.Add(Aviso.Atencao($"Módulo \"{m.Titulo}\" com {m.Aulas.Count} aulas (regra: {LimitesRoteiro.MinAulasPorModulo} a {LimitesRoteiro.MaxAulasPorModulo})."));
 
-        var imagens = aulasBrutas.Count(a => a.Midia.Tipo == "imagem");
+        var imagens = aulasBrutas.Sum(a => a.VisuaisPlanejados.Count(v => v.Tipo == "imagem"));
         if (imagens > LimitesRoteiro.MaxImagens)
-            avisos.Add(Aviso.Atencao($"{imagens} aulas com imagem: o máximo é {LimitesRoteiro.MaxImagens} (as excedentes viraram diagrama)."));
+            avisos.Add(Aviso.Atencao($"{imagens} imagens planejadas: o máximo é {LimitesRoteiro.MaxImagens} (as excedentes viraram diagrama)."));
 
         if (bruto is not null && aulasBrutas.Count > aulas.Count)
             avisos.Add(Aviso.Atencao($"{aulasBrutas.Count - aulas.Count} aula(s) cortadas pelos limites do sistema."));
@@ -129,7 +130,8 @@ public static partial class DiagnosticoGeracao
 
         return new DiagnosticoRoteiro(
             salvo.Modulos.Count, aulas.Count, aulas.Sum(a => a.MinutosEstimados),
-            aulas.Count(a => a.Midia.Tipo == "imagem"), aulas.Count(a => a.Midia.Tipo == "diagrama"), avisos);
+            aulas.Sum(a => a.VisuaisPlanejados.Count(v => v.Tipo == "imagem")),
+            aulas.Sum(a => a.VisuaisPlanejados.Count(v => v.Tipo == "diagrama")), avisos);
     }
 
     [GeneratedRegex(@"[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*")]

@@ -55,7 +55,7 @@ Referência medida com o roteiro em Opus (esforço `high`), num curso de 24 aula
 | Triagem | US$ 0,01 | < US$ 0,005 |
 | Roteiro | US$ 0,35 | US$ 0,15 – 0,30 |
 | Aulas (texto) | US$ 0,25 | ~US$ 0,05 com Haiku |
-| Imagens | US$ 0,35 | capa + até 6 imagens |
+| Imagens | US$ 0,35 | capa + até 12 imagens (até 2 por aula, ~US$ 0,01 cada) |
 | Reserva (re-tentativas) | US$ 0,04 | |
 
 - Toda chamada registra tokens e custo real em `uso_ia` (a API devolve `usage`).

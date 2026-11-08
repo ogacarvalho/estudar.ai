@@ -138,6 +138,9 @@ Selecionar texto numa aula (tela normal ou modo leitura) abre um menu discreto, 
 ### 6.5 Mais visual sem custo
 - Mais tipos de diagrama (Mermaid): além de fluxograma, sequência, mapa mental e linha do tempo, também pizza,
   gráfico de barras/linhas e quadrante.
+- **Mais imagens** (08/11/2026): cada aula do roteiro planeja uma lista de visuais (1 a 3: imagens e diagramas, na
+  ordem em que aparecem). Quase toda aula tem pelo menos uma imagem; até 2 por aula e 12 por curso (antes: uma mídia
+  por aula, imagem em até metade das aulas, máximo 6). Custo extra: cerca de US$ 0,06 a 0,10 por curso.
 - **Mapa do curso**: o curso inteiro numa tela (um módulo por coluna, aulas com estado: feita, atual, bloqueada),
   aberto pelo botão "Mapa" na página do curso. Montado da estrutura, sem IA. (Um mapa mental em Mermaid foi testado
   e descartado: layout imprevisível e títulos cortados.)

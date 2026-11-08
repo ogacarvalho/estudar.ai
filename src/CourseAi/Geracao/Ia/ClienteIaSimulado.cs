@@ -92,7 +92,7 @@ public sealed class ClienteIaSimulado : IClienteIa
                     conceitos_chave = new[] { "conceito A", "conceito B" },
                     blocos_planejados = new[] { "texto", "dica", "resumo" },
                     exemplos_sugeridos = new[] { "exemplo do cotidiano" },
-                    midia = new { tipo = a == 2 ? "diagrama" : "nenhuma", descricao = "Fluxo do processo" },
+                    visuais = a == 2 ? new[] { new { tipo = "diagrama", descricao = "Fluxo do processo" } } : [],
                     notas_para_redator = "Tom leve e direto.",
                     minutos_estimados = 10,
                 }).ToArray(),

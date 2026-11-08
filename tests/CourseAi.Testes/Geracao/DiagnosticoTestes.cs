@@ -34,7 +34,7 @@ public class DiagnosticoTestes
 
         Assert.Contains(d.Avisos, a => a.Texto.Contains("Não termina com o resumo"));
         Assert.Contains(d.Avisos, a => a.Texto.Contains("passo_a_passo"));
-        Assert.Contains(d.Avisos, a => a.Texto.Contains("pediu diagrama"));
+        Assert.Contains(d.Avisos, a => a.Texto.Contains("pediu 1 diagrama"));
         Assert.Contains(d.Avisos, a => a.Texto.Contains("descartados"));
         Assert.Contains(d.Avisos, a => a.Texto.Contains("abaixo da meta"));
         Assert.Equal(1, d.Blocos["resumo"]);

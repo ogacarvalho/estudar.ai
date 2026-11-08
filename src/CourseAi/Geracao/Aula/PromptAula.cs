@@ -36,12 +36,14 @@ public static class PromptAula
           Atalhos, menus e comandos: só os que você tem certeza; se não souber o equivalente no Mac, deixe null.
         - Pronúncia (cursos de idiomas): use o bloco "pronuncia" (sílabas com a tônica em MAIÚSCULAS); não descreva
           pronúncia em texto corrido.
-        - Se o plano pede "diagrama", inclua um bloco "diagrama" com Mermaid válido, no tipo que mostra o que o aluno
+        - "visuais" do plano: inclua um bloco para cada item, no ponto da aula em que ele ajuda (não todos juntos).
+        - Cada "diagrama": um bloco "diagrama" com Mermaid válido, no tipo que mostra o que o aluno
           precisa ver: flowchart (processo, decisão), sequenceDiagram (quem faz o quê, em ordem), timeline (etapas no
           tempo), mindmap (partes de um tema), pie (proporções, ex.: para onde vai o dinheiro), xychart-beta
           (evolução no tempo ou comparação de valores, com bar ou line) ou quadrantChart (priorizar, ex.: esforço ×
-          impacto, pontos entre 0 e 1). Rótulos curtos em português, sem estilos, números iguais aos do texto. Se pede "imagem", inclua um bloco "imagem" com
-          "prompt" em inglês, detalhado e sem texto na imagem.
+          impacto, pontos entre 0 e 1). Rótulos curtos em português, sem estilos, números iguais aos do texto.
+        - Cada "imagem": um bloco "imagem" com "prompt" em inglês, detalhado (quem, onde, o quê, enquadramento),
+          fiel à descrição do plano e aos personagens da ficha, sem texto na imagem.
         - "calculadora": as fórmulas usam só os "nome" das variáveis, números, + - * / ^, parênteses e as funções
           min, max, round, abs e sqrt. Porcentagens entram como o número que o aluno digita (1 = 1%): divida por 100
           na fórmula. Os valores iniciais são os do exemplo da aula, e o resultado com eles bate com o texto.
@@ -164,7 +166,7 @@ public static class PromptAula
         var permitidos = permitidosGenero.ToHashSet();
         // "resumo" e "exercicio" não são blocos do corpo: são partes fixas da resposta (ver Schema).
         var essenciais = new List<string> { "texto", "dica", "alerta" };
-        if (plano.Midia.Tipo is "diagrama" or "imagem") essenciais.Insert(1, plano.Midia.Tipo);
+        essenciais.InsertRange(1, plano.VisuaisPlanejados.Select(v => v.Tipo).Distinct());
 
         return essenciais.Concat(plano.BlocosPlanejados)
             .Where(permitidos.Contains)

@@ -33,13 +33,35 @@ public class LimitesRoteiroTestes
         Assert.Equal(LimitesRoteiro.MaxModulos, poucasAulas.Modulos.Count);
     }
 
+    private static AulaRoteiro AulaComVisuais(params string[] tipos) =>
+        new("Aula", "Obj", [], [], [], null, "", 10, Visuais: tipos.Select(t => new MidiaRoteiro(t, "")).ToList());
+
+    private static int Contar(RoteiroCurso r, string tipo) =>
+        r.Modulos.SelectMany(m => m.Aulas).Sum(a => a.VisuaisPlanejados.Count(v => v.Tipo == tipo));
+
     [Fact]
-    public void Imagens_alem_do_limite_viram_diagrama()
+    public void Imagens_alem_do_limite_do_curso_viram_diagrama()
     {
-        var r = LimitesRoteiro.Aplicar(Roteiro(modulos: 4, aulasPorModulo: 3, midia: "imagem"));
-        var aulas = r.Modulos.SelectMany(m => m.Aulas).ToList();
-        Assert.Equal(LimitesRoteiro.MaxImagens, aulas.Count(a => a.Midia.Tipo == "imagem"));
-        Assert.Equal(aulas.Count - LimitesRoteiro.MaxImagens, aulas.Count(a => a.Midia.Tipo == "diagrama"));
+        // Roteiro antigo (uma mídia por aula): 16 aulas com imagem → 12 imagens e 4 diagramas.
+        var r = LimitesRoteiro.Aplicar(Roteiro(modulos: 4, aulasPorModulo: 4, midia: "imagem"));
+        Assert.Equal(LimitesRoteiro.MaxImagens, Contar(r, "imagem"));
+        Assert.Equal(16 - LimitesRoteiro.MaxImagens, Contar(r, "diagrama"));
+    }
+
+    [Fact]
+    public void Cada_aula_tem_no_maximo_duas_imagens_e_tres_visuais()
+    {
+        var roteiro = new RoteiroCurso("T", "D", "P", [], [], new CapaRoteiro("p", "a"),
+            [new ModuloRoteiro("M", "O", [AulaComVisuais("imagem", "imagem", "imagem", "diagrama")])]);
+        var aula = LimitesRoteiro.Aplicar(roteiro).Modulos[0].Aulas[0];
+        Assert.Equal(["imagem", "imagem", "diagrama"], aula.VisuaisPlanejados.Select(v => v.Tipo));
+    }
+
+    [Fact]
+    public void Roteiro_antigo_sem_midia_visual_fica_sem_visuais()
+    {
+        var r = LimitesRoteiro.Aplicar(Roteiro(modulos: 1, aulasPorModulo: 3));
+        Assert.All(r.Modulos[0].Aulas, a => Assert.Empty(a.VisuaisPlanejados));
     }
 
     [Fact]
@@ -101,6 +123,14 @@ public class SchemaAulaTestes
 
     private static AulaRoteiro Plano(string midia, params string[] planejados) =>
         new("Aula", "Obj", [], planejados.ToList(), [], new MidiaRoteiro(midia, ""), "", 10);
+
+    [Fact]
+    public void Aula_com_imagem_e_diagrama_pede_os_dois_blocos()
+    {
+        var plano = new AulaRoteiro("Aula", "Obj", [], ["passo_a_passo"], [], null, "", 10,
+            Visuais: [new MidiaRoteiro("imagem", "a cena"), new MidiaRoteiro("diagrama", "o fluxo"), new MidiaRoteiro("imagem", "o resultado")]);
+        Assert.Equal(["texto", "imagem", "diagrama", "dica", "alerta", "passo_a_passo"], PromptAula.BlocosDaAula(plano, CatalogoBlocos.Todos));
+    }
 
     [Fact]
     public void Aula_pede_so_os_blocos_planejados_mais_os_essenciais()

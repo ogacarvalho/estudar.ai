@@ -47,9 +47,11 @@ public static class PromptRoteiro
         - "notas_para_redator": até 50 palavras: a ideia central, o momento "aha" (curiosidade, erro comum ou
           contraste) e o gancho para a próxima aula. Não repita o que já está na ficha.
         - "blocos_planejados": 2 a 4 blocos, só entre os permitidos, escolhidos para servir ao formato.
-        - "midia.tipo": o aluno precisa VER o que aprende. Use "imagem" quando ver faz diferença (o prato pronto,
-          o objeto, a cena, a tela, o resultado), em até metade das aulas e no máximo 6 no curso; "diagrama" para
-          processos, fluxos e comparações; "nenhuma" só quando nada visual ajudar.
+        - "visuais": o aluno precisa VER o que aprende. Quase toda aula tem pelo menos uma "imagem" (a cena com o
+          personagem, o objeto, a tela, o prato, o resultado); aulas mais longas ou muito visuais podem ter duas.
+          Some um "diagrama" quando houver processo, fluxo, comparação ou números para enxergar (pizza, barras,
+          linha do tempo). Até 3 visuais por aula, no máximo 2 imagens por aula e 12 no curso. Cada "descricao" diz
+          exatamente o que aparece e é diferente das outras: nada de imagem genérica repetida.
         - "minutos_estimados": tempo realista de estudo, entre 5 e 15.
         - "ficha_do_curso": 5 a 10 itens curtos com os fatos que TODAS as aulas respeitam: o personagem ou cenário
           fixo (nome, situação, números), valores de referência (ex.: a receita base), a versão da ferramenta,
@@ -106,7 +108,7 @@ public static class PromptRoteiro
           "type": "object",
           "additionalProperties": false,
           "required": ["titulo", "formato", "abertura", "objetivo", "conceitos_chave", "blocos_planejados",
-                       "exemplos_sugeridos", "midia", "pratica", "notas_para_redator", "minutos_estimados"],
+                       "exemplos_sugeridos", "visuais", "pratica", "notas_para_redator", "minutos_estimados"],
           "properties": {
             "titulo": { "type": "string", "description": "Só o nome da aula; a plataforma escreve o número." },
             "formato": { "type": "string", "enum": ["cena", "passo_a_passo", "desafio", "mito_verdade", "comparacao", "caso_real", "explicacao"] },
@@ -115,13 +117,17 @@ public static class PromptRoteiro
             "conceitos_chave": { "type": "array", "items": { "type": "string" } },
             "blocos_planejados": { "type": "array", "items": { "type": "string" } },
             "exemplos_sugeridos": { "type": "array", "items": { "type": "string" } },
-            "midia": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["tipo", "descricao"],
-              "properties": {
-                "tipo": { "type": "string", "enum": ["nenhuma", "diagrama", "imagem"] },
-                "descricao": { "type": "string" }
+            "visuais": {
+              "type": "array",
+              "description": "O que o aluno vê nesta aula, na ordem em que aparece (1 a 3 itens).",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["tipo", "descricao"],
+                "properties": {
+                  "tipo": { "type": "string", "enum": ["imagem", "diagrama"] },
+                  "descricao": { "type": "string" }
+                }
               }
             },
             "pratica": { "type": "string", "description": "O que o aluno faz para fixar e o que retoma de aulas anteriores." },
