@@ -111,3 +111,22 @@ campos no schema, bloco `pronuncia` e `aviso` do curso. Pão de queijo (6 aulas,
 aberturas variadas e fiéis ao plano, resumo com gancho em 100% das aulas, aviso só onde cabe, títulos sem numeração
 duplicada. A pseudofonética migrou para o campo `silabas`; descrever o campo no schema ("a mesma palavra, com a grafia
 original, dividida") resolveu (va-CA-tion, PASS-port). Alertas de segurança ainda frequentes na culinária (5 de 6 aulas).
+
+### 2026-11-08 — rodada 5 (estrutura de aprendizagem)
+Prática como parte fixa da aula (1 a 3 questões, planejadas no roteiro, com retomada de aulas anteriores), revisor
+(Haiku `medium`) antes de salvar, áudio no idioma ensinado e templates da onda 1 reescritos. Cursos completos:
+
+| Tema | Aulas | Custo (texto + imagens) |
+|---|---|---|
+| Excel para o trabalho | 10 | US$ 0,120 |
+| Organizar as finanças pessoais | 7 | US$ 0,056 |
+| Gestão de um pequeno restaurante | 14 | US$ 0,137 |
+| Marketing no Instagram | 12 | US$ 0,083 |
+| Inglês para viagens | 12 | US$ 0,089 |
+
+Revisor: corrigiu em média ~2 itens por aula, quase sempre reais: contas que não fechavam, alternativas "erradas" que
+estavam certas, explicações que contradiziam a aula, sintaxe de PROCV, sílaba tônica ("EL-e-va-tor"), transcrição
+fonética fora do formato, e itens do plano esquecidos (imagem, prática). Custa ~US$ 0,0035 por aula (um pouco mais que
+o redator). Efeito colateral: regras colocadas na ficha ("toda aula com conversa deve incluir…") viraram repetição;
+contrato da ficha passou a dizer que ela guarda fatos, não regras. Áudio: falas e termos em inglês na voz americana,
+tradução em português (35 trechos, sem erro).
