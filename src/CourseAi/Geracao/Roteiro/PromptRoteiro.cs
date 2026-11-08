@@ -20,8 +20,10 @@ public static class PromptRoteiro
         - Tamanho proporcional ao tema: de 3 a 20 aulas no total, em 1 a 6 módulos (1 a 6 aulas por módulo).
           Um tema pontual (uma receita, uma técnica, um recurso de uma ferramenta) pede 3 a 6 aulas, às vezes num
           único módulo; um tema amplo pede mais. Nunca encha o curso: cada aula ensina algo novo e útil.
-        - Progressão do simples ao complexo, sem repetir conteúdo entre aulas. A última aula é uma missão ou um
-          pequeno projeto que junta o curso.
+        - Progressão do simples ao complexo, sem repetir conteúdo entre aulas.
+        - "missao_final": a aula de fechamento, com campo próprio (não a repita nos módulos): uma missão ou um pequeno
+          projeto em que o aluno aplica o curso inteiro ao seu caso real. A plataforma a coloca como última aula.
+          Ela conta no total de aulas.
         - Se o pedido citar um contexto (setor, país, público), o curso inteiro é desse contexto.
         - "titulo": curto e atraente, promete um resultado concreto, sem exagero nem clickbait.
           A plataforma numera módulos e aulas e mostra a quantidade de aulas na tela.
@@ -96,31 +98,55 @@ public static class PromptRoteiro
         Escreva o roteiro completo.
         """;
 
-    public static readonly JsonElement Schema = JsonIa.Schema("""
+    /// <summary>Plano de uma aula (usado nos módulos e na missão final).</summary>
+    private const string SchemaAula = """
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["titulo", "descricao", "publico_alvo", "pre_requisitos", "objetivos", "ficha_do_curso", "aviso", "idioma_alvo", "capa", "modulos"],
+          "required": ["titulo", "formato", "abertura", "objetivo", "conceitos_chave", "blocos_planejados",
+                       "exemplos_sugeridos", "midia", "pratica", "notas_para_redator", "minutos_estimados"],
           "properties": {
-            "titulo": { "type": "string", "description": "Título do curso, sem numeração nem quantidade de aulas." },
-            "descricao": { "type": "string" },
-            "publico_alvo": { "type": "string" },
-            "pre_requisitos": { "type": "array", "items": { "type": "string" } },
-            "objetivos": { "type": "array", "items": { "type": "string" } },
-            "ficha_do_curso": { "type": "array", "items": { "type": "string" }, "description": "Fatos de referência do curso (personagens, valores, versão, termos); não regras para as aulas." },
-            "aviso": { "type": ["string", "null"], "description": "Aviso geral do curso, uma vez; null se não houver." },
-            "idioma_alvo": { "type": ["string", "null"], "description": "Só em cursos de idiomas: o idioma ensinado (ex.: en-US). null nos demais." },
-            "capa": {
+            "titulo": { "type": "string", "description": "Só o nome da aula; a plataforma escreve o número." },
+            "formato": { "type": "string", "enum": ["cena", "passo_a_passo", "desafio", "mito_verdade", "comparacao", "caso_real", "explicacao"] },
+            "abertura": { "type": "string", "description": "Como a aula começa; diferente das aberturas das outras aulas." },
+            "objetivo": { "type": "string" },
+            "conceitos_chave": { "type": "array", "items": { "type": "string" } },
+            "blocos_planejados": { "type": "array", "items": { "type": "string" } },
+            "exemplos_sugeridos": { "type": "array", "items": { "type": "string" } },
+            "midia": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["prompt_imagem", "alt"],
+              "required": ["tipo", "descricao"],
               "properties": {
-                "prompt_imagem": { "type": "string" },
-                "alt": { "type": "string" }
+                "tipo": { "type": "string", "enum": ["nenhuma", "diagrama", "imagem"] },
+                "descricao": { "type": "string" }
               }
             },
+            "pratica": { "type": "string", "description": "O que o aluno faz para fixar e o que retoma de aulas anteriores." },
+            "notas_para_redator": { "type": "string" },
+            "minutos_estimados": { "type": "integer" }
+          }
+        }
+        """;
+
+    /// <summary>
+    /// A ordem das propriedades é a ordem em que o modelo escreve: primeiro os fatos (ficha) e a estrutura (módulos e
+    /// missão final); só depois título, descrição e objetivos, que assim descrevem o curso que de fato foi planejado.
+    /// </summary>
+    public static readonly JsonElement Schema = JsonIa.Schema($$"""
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["publico_alvo", "pre_requisitos", "ficha_do_curso", "idioma_alvo", "modulos", "missao_final",
+                       "objetivos", "titulo", "descricao", "aviso", "capa"],
+          "properties": {
+            "publico_alvo": { "type": "string" },
+            "pre_requisitos": { "type": "array", "items": { "type": "string" } },
+            "ficha_do_curso": { "type": "array", "items": { "type": "string" }, "description": "Fatos de referência do curso (personagens, valores, versão, termos); não regras para as aulas." },
+            "idioma_alvo": { "type": ["string", "null"], "description": "Só em cursos de idiomas: o idioma ensinado (ex.: en-US). null nos demais." },
             "modulos": {
               "type": "array",
+              "description": "As aulas de conteúdo. A missão final não entra aqui: ela tem campo próprio.",
               "items": {
                 "type": "object",
                 "additionalProperties": false,
@@ -128,37 +154,22 @@ public static class PromptRoteiro
                 "properties": {
                   "titulo": { "type": "string", "description": "Só o nome do módulo; a plataforma escreve 'Módulo N'." },
                   "objetivo": { "type": "string" },
-                  "aulas": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": ["titulo", "formato", "abertura", "objetivo", "conceitos_chave", "blocos_planejados",
-                                   "exemplos_sugeridos", "midia", "pratica", "notas_para_redator", "minutos_estimados"],
-                      "properties": {
-                        "titulo": { "type": "string", "description": "Só o nome da aula; a plataforma escreve o número." },
-                        "abertura": { "type": "string", "description": "Como a aula começa; diferente das aberturas das outras aulas." },
-                        "pratica": { "type": "string", "description": "O que o aluno faz para fixar e o que retoma de aulas anteriores." },
-                        "formato": { "type": "string", "enum": ["cena", "passo_a_passo", "desafio", "mito_verdade", "comparacao", "caso_real", "explicacao"] },
-                        "objetivo": { "type": "string" },
-                        "conceitos_chave": { "type": "array", "items": { "type": "string" } },
-                        "blocos_planejados": { "type": "array", "items": { "type": "string" } },
-                        "exemplos_sugeridos": { "type": "array", "items": { "type": "string" } },
-                        "midia": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "required": ["tipo", "descricao"],
-                          "properties": {
-                            "tipo": { "type": "string", "enum": ["nenhuma", "diagrama", "imagem"] },
-                            "descricao": { "type": "string" }
-                          }
-                        },
-                        "notas_para_redator": { "type": "string" },
-                        "minutos_estimados": { "type": "integer" }
-                      }
-                    }
-                  }
+                  "aulas": { "type": "array", "items": {{SchemaAula}} }
                 }
+              }
+            },
+            "missao_final": {{SchemaAula}},
+            "objetivos": { "type": "array", "items": { "type": "string" }, "description": "O que o aluno saberá fazer, de acordo com as aulas planejadas acima." },
+            "titulo": { "type": "string", "description": "Título do curso, escrito depois de planejar as aulas; sem numeração nem quantidade de aulas." },
+            "descricao": { "type": "string" },
+            "aviso": { "type": ["string", "null"], "description": "Aviso geral do curso, uma vez; null se não houver." },
+            "capa": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["prompt_imagem", "alt"],
+              "properties": {
+                "prompt_imagem": { "type": "string" },
+                "alt": { "type": "string" }
               }
             }
           }

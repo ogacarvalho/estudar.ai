@@ -130,3 +130,11 @@ fonética fora do formato, e itens do plano esquecidos (imagem, prática). Custa
 o redator). Efeito colateral: regras colocadas na ficha ("toda aula com conversa deve incluir…") viraram repetição;
 contrato da ficha passou a dizer que ela guarda fatos, não regras. Áudio: falas e termos em inglês na voz americana,
 tradução em português (35 trechos, sem erro).
+
+### 2026-11-08 — rodada 6 (ordem de geração e missão final)
+Leitura completa do curso de finanças da rodada 5: contas corretas, prática que pede aplicação com "o erro mais comum"
+explicado, formatos variados. Dois defeitos de arquitetura: o título prometia "8 aulas" num curso de 7 (o título era
+escrito antes da estrutura) e a missão final prometida nas notas não existia. Soluções estruturais: o schema do roteiro
+passou a gerar ficha → módulos → missão final → objetivos, título e descrição; a missão final ganhou campo próprio e é
+sempre a última aula (conta no limite de 20). Validação: pão de queijo (6 aulas) e finanças (10 aulas) terminam com
+missão e têm títulos fiéis ao conteúdo. Os 20 templates de gênero foram reescritos na arquitetura nova.

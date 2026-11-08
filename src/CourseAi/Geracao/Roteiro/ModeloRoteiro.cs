@@ -14,7 +14,9 @@ public sealed record RoteiroCurso(
     // Aviso único do curso (ex.: conteúdo educativo, valores ilustrativos), mostrado pela plataforma. Nulo se não houver.
     string? Aviso = null,
     // Idioma ensinado em cursos de idiomas (ex.: "en-US"); a narração usa a voz desse idioma no conteúdo estrangeiro.
-    string? IdiomaAlvo = null);
+    string? IdiomaAlvo = null,
+    // Aula de fechamento com campo próprio: a estrutura garante que todo curso termina com uma missão.
+    AulaRoteiro? MissaoFinal = null);
 
 public sealed record CapaRoteiro(string PromptImagem, string Alt);
 
@@ -58,7 +60,8 @@ public static class LimitesRoteiro
         if (roteiro.Modulos.Count == 0)
             throw new InvalidOperationException("Roteiro sem módulos.");
 
-        var restantes = MaxAulas;
+        // A missão final ocupa uma das vagas do total de aulas.
+        var restantes = MaxAulas - (roteiro.MissaoFinal is null ? 0 : 1);
         var imagens = 0;
         var modulos = new List<ModuloRoteiro>();
 
@@ -79,6 +82,19 @@ public static class LimitesRoteiro
             modulos.Add(modulo with { Aulas = aulas });
         }
 
-        return roteiro with { Modulos = modulos };
+        // Missão final: parte fixa do curso, sempre a última aula (no último módulo, ou num módulo próprio se ele estiver cheio).
+        if (roteiro.MissaoFinal is { } missao)
+        {
+            var aulaMissao = missao with { MinutosEstimados = Math.Clamp(missao.MinutosEstimados, 3, 30) };
+            if (aulaMissao.Midia.Tipo == "imagem" && ++imagens > MaxImagens) aulaMissao = aulaMissao with { Midia = aulaMissao.Midia with { Tipo = "diagrama" } };
+            var ultimo = modulos[^1];
+            if (ultimo.Aulas.Count < MaxAulasPorModulo || modulos.Count >= MaxModulos)
+                modulos[^1] = ultimo with { Aulas = [.. ultimo.Aulas, aulaMissao] };
+            else
+                modulos.Add(new ModuloRoteiro(missao.Titulo, missao.Objetivo, [aulaMissao]));
+        }
+
+        // A missão passa a existir só dentro dos módulos (o redator vê o roteiro salvo: nada duplicado).
+        return roteiro with { Modulos = modulos, MissaoFinal = null };
     }
 }

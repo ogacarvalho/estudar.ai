@@ -212,3 +212,25 @@ public class ClienteSimuladoTestes
         Etapa = etapa, Modelo = "m", System = [], Mensagem = "", Schema = default, Metadados = metadados,
     };
 }
+
+public class MissaoFinalTestes
+{
+    private static AulaRoteiro Aula(string titulo) => new(titulo, "Obj", [], [], [], new MidiaRoteiro("nenhuma", ""), "", 10);
+
+    [Fact]
+    public void Missao_final_vira_a_ultima_aula_e_conta_no_limite()
+    {
+        var roteiro = new RoteiroCurso("T", "D", "P", [], [], new CapaRoteiro("p", "a"),
+            [new ModuloRoteiro("M1", "O", [Aula("a1"), Aula("a2")])], MissaoFinal: Aula("Missão"));
+        var r = LimitesRoteiro.Aplicar(roteiro);
+        Assert.Equal("Missão", r.Modulos[^1].Aulas[^1].Titulo);
+        Assert.Null(r.MissaoFinal);
+
+        // 4 módulos × 6 aulas = 24: com a missão, o total fica no teto de 20.
+        var grande = roteiro with { Modulos = Enumerable.Range(0, 4).Select(i => new ModuloRoteiro($"M{i}", "O",
+            Enumerable.Range(0, 6).Select(j => Aula($"a{i}{j}")).ToList())).ToList() };
+        var g = LimitesRoteiro.Aplicar(grande);
+        Assert.Equal(LimitesRoteiro.MaxAulas, g.Modulos.Sum(m => m.Aulas.Count));
+        Assert.Equal("Missão", g.Modulos[^1].Aulas[^1].Titulo);
+    }
+}
