@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { CursosApi } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { LimiteMensal } from '../../core/api/modelos';
+import { AcompanhamentoGeracaoService } from '../../core/geracao/acompanhamento.service';
+import { NotificacaoService } from '../../shared/ui/notificacao';
 import { Modal } from '../../shared/ui/modal';
 
 interface CursoSugerido {
@@ -25,6 +27,8 @@ const SUGESTOES = ['Excel para o trabalho', 'Pão caseiro de fermentação natur
 export class Gerar implements OnInit {
   private readonly api = inject(CursosApi);
   private readonly router = inject(Router);
+  private readonly acompanhamento = inject(AcompanhamentoGeracaoService);
+  private readonly notificacao = inject(NotificacaoService);
   private progresso: ReturnType<typeof setInterval> | undefined;
 
   readonly pedido = signal('');
@@ -67,11 +71,14 @@ export class Gerar implements OnInit {
         this.similares.set(resultado.cursos);
         return;
       }
-      // Completa a barra e sai com a mesma transição do original antes de abrir o curso.
+      // O roteiro leva alguns minutos e roda em segundo plano: o usuário vai para a biblioteca
+      // (o curso aparece lá "em preparo") e é avisado quando ficar pronto, em qualquer tela.
+      this.acompanhamento.acompanhar(resultado.cursoId);
       this.percentual.set(100);
       this.saindo.set(true);
       await new Promise((resolve) => setTimeout(resolve, 320));
-      await this.router.navigate(['/curso', resultado.cursoId]);
+      await this.router.navigate(['/biblioteca']);
+      this.notificacao.mostrar('Estamos preparando seu curso. Avisaremos quando estiver pronto.', { tipo: 'info', duracaoMs: 5500 });
     } catch (e) {
       this.pararProgresso();
       this.erro.set(mensagensDeErro(e)[0]);

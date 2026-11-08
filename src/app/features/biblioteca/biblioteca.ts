@@ -1,10 +1,11 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CursosApi, pluralCursos } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { CursoResumo } from '../../core/api/modelos';
 import { SessaoService } from '../../core/auth/sessao.service';
+import { AcompanhamentoGeracaoService } from '../../core/geracao/acompanhamento.service';
 import { CartaoCurso } from '../../shared/ui/cartao-curso';
 
 type Secao = 'meus' | 'comunidade';
@@ -23,6 +24,7 @@ const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms)
 export class Biblioteca {
   private readonly api = inject(CursosApi);
   protected readonly sessao = inject(SessaoService);
+  private readonly acompanhamento = inject(AcompanhamentoGeracaoService);
   private buscaPendente: ReturnType<typeof setTimeout> | undefined;
 
   /** Aba escolhida (o indicador desliza na hora)... */
@@ -40,14 +42,25 @@ export class Biblioteca {
   private requisicao = 0;
 
   constructor() {
-    effect(() => void this.carregar(this.secao()));
+    // untracked: carregar() lê outros sinais da tela; o efeito só deve reagir à troca de aba.
+    effect(() => {
+      const secao = this.secao();
+      untracked(() => void this.carregar(secao));
+    });
+    // Um curso em preparo ficou pronto (ou falhou): atualiza a lista sem piscar.
+    let primeira = true;
+    effect(() => {
+      this.acompanhamento.mudancas();
+      if (primeira) { primeira = false; return; }
+      untracked(() => void this.carregar(this.secao(), 'silencioso'));
+    });
   }
 
   /**
    * Carrega a lista sem "piscar": o conteúdo atual esmaece (troca de aba) ou fica translúcido (busca)
    * enquanto a resposta chega; o novo conteúdo entra com o mesmo movimento.
    */
-  async carregar(secao: Secao, motivo: 'aba' | 'busca' = 'aba'): Promise<void> {
+  async carregar(secao: Secao, motivo: 'aba' | 'busca' | 'silencioso' = 'aba'): Promise<void> {
     const id = ++this.requisicao;
     const temConteudo = this.cursos() !== null || this.erro() !== null;
     const mudouDeAba = secao !== this.exibida();

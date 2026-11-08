@@ -121,6 +121,11 @@ Os valores acima são o ponto de partida e serão ajustados visualmente.
 - **Botões**: um único botão primário (verde) por tela; o resto é secundário ou texto.
 - **Acessibilidade**: contraste AA nos dois temas, foco visível, respeito a `prefers-reduced-motion`.
 
+## 5.1 Geração em segundo plano
+- O roteiro leva alguns minutos (Opus). Depois de **Gerar**, o usuário vai para a **Biblioteca** com o aviso "Estamos preparando seu curso"; o cartão aparece "Em preparo" com a capa respirando.
+- `AcompanhamentoGeracaoService` (core/geracao) consulta os cursos do usuário a cada 6 s enquanto houver algum em preparo, inclusive depois de recarregar a página. Quando fica pronto, mostra um aviso com o botão **Abrir curso** (em qualquer tela; não avisa quem já está na página do curso) e sinaliza para as listas se atualizarem sem piscar.
+- Avisos (`NotificacaoService`) têm tipo (sucesso, info, erro), ação opcional e saída suave.
+
 ## 6. Modo leitura
 - Tela cheia, fundo liso, coluna de texto com no máximo ~68 caracteres por linha, `--fonte-leitura` em `--texto-leitura`.
 - Controles mínimos que somem após alguns segundos sem movimento: sair, ouvir/pausar, velocidade do áudio, próxima aula.

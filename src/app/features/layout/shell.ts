@@ -6,6 +6,7 @@ import { CursosApi } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { Acao, CursoResumo } from '../../core/api/modelos';
 import { SessaoService } from '../../core/auth/sessao.service';
+import { AcompanhamentoGeracaoService } from '../../core/geracao/acompanhamento.service';
 import { rotaAcima } from '../../core/interacao/voltar-com-esc';
 import { TemaService } from '../../core/tema/tema.service';
 
@@ -37,6 +38,7 @@ export class Shell {
   protected readonly tema = inject(TemaService);
   private readonly api = inject(CursosApi);
   private readonly router = inject(Router);
+  private readonly acompanhamento = inject(AcompanhamentoGeracaoService);
   private limparConfirmacao: ReturnType<typeof setTimeout> | undefined;
 
   readonly abaAberta = signal(false);
@@ -55,6 +57,8 @@ export class Shell {
   });
 
   constructor() {
+    // Cursos em preparo (roteiro em segundo plano): avisa quando ficarem prontos, em qualquer tela.
+    this.acompanhamento.iniciar();
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => this.abaAberta.set(false));
@@ -128,6 +132,7 @@ export class Shell {
   }
 
   async sair(): Promise<void> {
+    this.acompanhamento.parar();
     await this.sessao.sair();
     await this.router.navigate(['/entrar']);
   }

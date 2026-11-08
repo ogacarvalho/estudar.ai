@@ -13,11 +13,11 @@ import { CursoResumo } from '../../core/api/modelos';
         <img class="capa" [src]="curso().capaUrl" alt="" loading="lazy" />
       } @else {
         <!-- Sem capa (ainda gerando ou curso antigo): capa neutra, para a grade ficar alinhada. -->
-        <div class="capa capa-neutra" aria-hidden="true"><span>{{ curso().titulo.charAt(0) }}</span></div>
+        <div class="capa capa-neutra" [class.em-preparo]="emPreparo()" aria-hidden="true"><span>{{ curso().titulo.charAt(0) }}</span></div>
       }
       <p class="sobretitulo">{{ curso().genero }} • {{ origem() }}</p>
       <h2>{{ curso().titulo }}</h2>
-      <p class="descricao">{{ curso().descricao || 'Preparando o roteiro do curso...' }}</p>
+      <p class="descricao">{{ emPreparo() ? 'Estamos preparando este curso. Avisaremos quando estiver pronto.' : curso().descricao }}</p>
       <div class="rodape">
         @if (curso().inscrito && curso().status !== 'gerando_roteiro') {
           <div class="progresso">
@@ -42,6 +42,8 @@ import { CursoResumo } from '../../core/api/modelos';
         radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--cor-superficie) 70%, transparent), transparent 45%),
         linear-gradient(135deg, var(--cor-superficie-3), var(--cor-acao-fundo));
     }
+    /* Em preparo: a capa respira devagar até o curso ficar pronto. */
+    .capa-neutra.em-preparo { animation: pulsar 2.4s ease-in-out infinite; }
     .capa-neutra span { font-size: 2.5rem; font-weight: var(--peso-forte); color: color-mix(in srgb, var(--cor-acao-texto) 45%, transparent); }
     h2 {
       margin-top: var(--esp-1);
@@ -71,10 +73,11 @@ import { CursoResumo } from '../../core/api/modelos';
 export class CartaoCurso {
   readonly curso = input.required<CursoResumo>();
   readonly origem = computed(() => rotuloOrigem(this.curso()));
+  readonly emPreparo = computed(() => this.curso().status === 'gerando_roteiro');
 
   readonly meta = computed(() => {
     const c = this.curso();
-    if (c.status === 'gerando_roteiro') return 'Gerando roteiro...';
+    if (c.status === 'gerando_roteiro') return 'Em preparo';
     if (c.concluido) return 'Concluído';
     const partes = [`${c.totalAulas} aulas`, formatarDuracao(c.minutosEstimados)];
     if (c.inscrito && c.percentual) partes.unshift(`${c.percentual}%`);
