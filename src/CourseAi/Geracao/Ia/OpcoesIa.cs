@@ -25,6 +25,9 @@ public sealed class OpcoesIa
     public decimal LimiarSimilaridade { get; set; } = 0.35m;
     public int CursosPorMes { get; set; } = 5;
     public decimal OrcamentoPorCurso { get; set; } = 1.00m;
+
+    /// <summary>Dúvidas ao professor por dia, por plano (admin não tem limite). Plano ausente = 0.</summary>
+    public Dictionary<string, int> DuvidasPorDia { get; set; } = new() { ["free"] = 10, ["assinante"] = 40 };
 }
 
 public sealed class ModelosIa
@@ -33,6 +36,8 @@ public sealed class ModelosIa
     public string Roteiro { get; set; } = "claude-opus-5-5";
     public string Aula { get; set; } = "claude-haiku-5-5";
     public string Revisao { get; set; } = "claude-haiku-5-5";
+    public string Professor { get; set; } = "claude-haiku-5-5";
+    public string Locutor { get; set; } = "claude-haiku-5-5";
 }
 
 /// <summary>Esforço por etapa (<c>low</c>, <c>medium</c>, <c>high</c>, <c>max</c>): mais esforço = mais raciocínio e mais custo.</summary>
@@ -42,6 +47,8 @@ public sealed class EsforcosIa
     public string Roteiro { get; set; } = "high";
     public string Aula { get; set; } = "low";
     public string Revisao { get; set; } = "medium";
+    public string Professor { get; set; } = "low";
+    public string Locutor { get; set; } = "low";
 }
 
 /// <summary>Preço em US$ por milhão de tokens.</summary>

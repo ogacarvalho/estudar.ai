@@ -25,13 +25,15 @@ public static class OpcoesIaExtensoes
     {
         Provedor = o.Provedor, ChaveApi = o.ChaveApi, MaxTokensRoteiro = o.MaxTokensRoteiro, Precos = o.Precos,
         EstimativaPorEtapa = o.EstimativaPorEtapa, LimiarSimilaridade = o.LimiarSimilaridade,
-        CursosPorMes = o.CursosPorMes, OrcamentoPorCurso = o.OrcamentoPorCurso,
+        CursosPorMes = o.CursosPorMes, OrcamentoPorCurso = o.OrcamentoPorCurso, DuvidasPorDia = o.DuvidasPorDia,
         Modelos = new ModelosIa
         {
             Triagem = o.Modelos.Triagem,
             Roteiro = c.ModeloRoteiro ?? o.Modelos.Roteiro,
             Aula = c.ModeloAula ?? o.Modelos.Aula,
             Revisao = o.Modelos.Revisao,
+            Professor = o.Modelos.Professor,
+            Locutor = o.Modelos.Locutor,
         },
         Esforcos = new EsforcosIa
         {
@@ -39,6 +41,8 @@ public static class OpcoesIaExtensoes
             Roteiro = c.EsforcoRoteiro ?? o.Esforcos.Roteiro,
             Aula = c.EsforcoAula ?? o.Esforcos.Aula,
             Revisao = o.Esforcos.Revisao,
+            Professor = o.Esforcos.Professor,
+            Locutor = o.Esforcos.Locutor,
         },
     };
 }

@@ -1,7 +1,9 @@
 using System.Text.Json;
+using CourseAi.Features.Caderno;
 using CourseAi.Features.Contas;
 using CourseAi.Features.Cursos;
 using CourseAi.Fila;
+using CourseAi.Geracao.Professor;
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
@@ -17,7 +19,9 @@ public sealed record AulaResponse(
 
 [ApiController]
 [Route("api/aulas")]
-public sealed class AulasController(NpgsqlDataSource dataSource, RepositorioCursos cursos) : ControllerBase
+public sealed partial class AulasController(
+    NpgsqlDataSource dataSource, RepositorioCursos cursos, RepositorioCaderno caderno, ServicoProfessor professor,
+    ILogger<AulasController> logger) : ControllerBase
 {
     private sealed record LinhaAula(
         Guid Id, string Titulo, string Status, string? Conteudo, int MinutosEstimados, int VersaoConteudo,

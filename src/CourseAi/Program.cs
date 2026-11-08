@@ -106,6 +106,8 @@ builder.Services.AddSingleton<ServicoOrcamento>();
 builder.Services.AddSingleton<ServicoTriagem>();
 builder.Services.AddSingleton<CourseAi.Geracao.Experimentos.ServicoExperimentos>();
 builder.Services.AddSingleton<RepositorioCursos>();
+builder.Services.AddSingleton<CourseAi.Features.Caderno.RepositorioCaderno>();
+builder.Services.AddSingleton<CourseAi.Geracao.Professor.ServicoProfessor>();
 builder.Services.AddSingleton<CourseAi.Features.Admin.RegistroAcessoAdmin>();
 
 // ── Arquivos, áudio, imagens e PDF ────────────────────────────────

@@ -28,6 +28,7 @@ public sealed class ClienteIaSimulado : IClienteIa
             Etapas.Aula => Aula(
                 chamada.Metadados.GetValueOrDefault("titulo", "Aula"),
                 chamada.Metadados.GetValueOrDefault("blocos", "texto,resumo").Split(',').ToHashSet()),
+            Etapas.Professor => new { resposta = "**(simulado)** Boa pergunta! Pense no exemplo da aula: a ideia central é a mesma, só muda o contexto. Se quiser, peça um exemplo." },
             _ => throw new ErroIaException($"Etapa desconhecida no simulado: {chamada.Etapa}", permanente: true),
         };
 

@@ -10,6 +10,8 @@ public static class Etapas
     public const string Aula = "aula";
     public const string Revisao = "revisao";
     public const string Imagem = "imagem";
+    public const string Professor = "professor";
+    public const string Locutor = "locutor";
 
     /// <summary>Etapa gravada em <c>uso_ia.etapa</c> (o juiz conta como triagem).</summary>
     public static string ParaRegistro(string etapa) => etapa == JuizSimilaridade ? Triagem : etapa;
