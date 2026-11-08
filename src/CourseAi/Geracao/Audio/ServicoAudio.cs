@@ -1,5 +1,8 @@
 using System.Text.Json;
 using CourseAi.Geracao.Blocos;
+using CourseAi.Geracao.Ia;
+using CourseAi.Geracao.Orcamento;
+using Microsoft.Extensions.Options;
 using CourseAi.Infra.Armazenamento;
 using CourseAi.Infra.Tts;
 using Dapper;
@@ -38,7 +41,8 @@ public static class DuracaoWav
 
 /// <summary>Áudio das aulas (Kokoro → WAV por trecho → Opus) e audiolivro (junção das aulas).</summary>
 public sealed class ServicoAudio(
-    NpgsqlDataSource dataSource, ClienteKokoro kokoro, Ffmpeg ffmpeg, RepositorioArquivos arquivos, ILogger<ServicoAudio> logger)
+    NpgsqlDataSource dataSource, ClienteKokoro kokoro, Ffmpeg ffmpeg, RepositorioArquivos arquivos,
+    IClienteIa ia, ServicoOrcamento orcamento, IOptions<OpcoesIa> opcoes, ILogger<ServicoAudio> logger)
 {
     private sealed record AulaAudio(Guid Id, string Titulo, string? Conteudo, Guid? AudioArquivoId, Guid CursoId, string? IdiomaAlvo);
 
@@ -61,8 +65,7 @@ public sealed class ServicoAudio(
         if (aula.Conteudo is null)
             throw new InvalidOperationException("A aula ainda não tem conteúdo para narrar.");
 
-        using var documento = JsonDocument.Parse(aula.Conteudo);
-        var trechos = Narracao.TrechosPorBloco(aula.Titulo, documento.RootElement, aula.IdiomaAlvo);
+        var trechos = await RoteiroFalado(aula, ct);
 
         var pasta = Directory.CreateTempSubdirectory("courseai-audio-");
         try
@@ -104,6 +107,31 @@ public sealed class ServicoAudio(
         {
             pasta.Delete(recursive: true);
         }
+    }
+
+    /// <summary>
+    /// O que a voz vai ler. O locutor (IA barata) reescreve a aula para ser ouvida; se ele falhar, a aula não fica
+    /// sem áudio: usa a narração derivada dos blocos, como antes. O custo entra no curso, mas não é barrado pelo
+    /// orçamento (é um centésimo de centavo e o áudio é gerado uma vez só por aula).
+    /// </summary>
+    private async Task<IReadOnlyList<(string Texto, int Bloco, string? Idioma)>> RoteiroFalado(AulaAudio aula, CancellationToken ct)
+    {
+        using var documento = JsonDocument.Parse(aula.Conteudo!);
+        var blocos = documento.RootElement.GetProperty("blocos");
+        try
+        {
+            var resposta = await ia.GerarJson(PromptLocutor.Chamada(
+                aula.CursoId, aula.Id, aula.Titulo, blocos.GetRawText(), aula.IdiomaAlvo, opcoes.Value), ct);
+            await orcamento.Registrar(aula.CursoId, Etapas.Locutor, resposta, ct);
+            var falado = PromptLocutor.Ler(resposta.Json, blocos.GetArrayLength());
+            if (falado.Count > 0)
+                return falado.Select(t => (t.Texto, t.Bloco, t.Estrangeiro && aula.IdiomaAlvo is not null ? aula.IdiomaAlvo : (string?)null)).ToList();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Locutor falhou na aula {Aula}; usando a narração dos blocos", aula.Id);
+        }
+        return Narracao.TrechosPorBloco(aula.Titulo, documento.RootElement, aula.IdiomaAlvo);
     }
 
     /// <summary>Junta os áudios de todas as aulas (gerando os que faltam) num único arquivo.</summary>

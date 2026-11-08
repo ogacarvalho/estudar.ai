@@ -181,7 +181,11 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
 | `calculadora` | `titulo`, `variaveis[{nome, rotulo, unidade (reais/porcentagem/numero), valor, sufixo?}]`, `resultados[{rotulo, formula, unidade, sufixo?}]`, `explicacao` | "Calculadora na tela: …" + `explicacao` |
 | `modelo` | `titulo`, `descricao`, `formato` (`planilha`/`texto`), `colunas?`, `linhas?`, `texto?` | "Modelo para baixar: …" + `descricao` |
 
-- O texto da narração é **derivado dos blocos pelo backend**, de forma determinística (coluna "Narração"). Nenhuma chamada de IA para isso.
+- **Locutor** (PRODUTO.md §6.6, desde 08/11/2026): na primeira vez que alguém pede o áudio de uma aula, um papel
+  próprio (Haiku, esforço baixo, ~US$ 0,0015 por aula) reescreve a aula para ser ouvida: números, siglas e símbolos
+  por extenso, código e tabelas descritos, listas em frases. Devolve trechos com o índice do bloco de origem (para o
+  destaque acompanhar o áudio) e, em cursos de idiomas, marca as falas no idioma estudado. O custo entra no curso,
+  sem ser barrado pelo orçamento. Se o locutor falhar, vale a narração derivada dos blocos (coluna "Narração").
 - **Interativos** (PRODUTO.md §6.4): na `calculadora` a IA define as variáveis e as fórmulas (só nomes de variáveis,
   números, `+ - * / ^`, parênteses e `min`, `max`, `round`, `abs`, `sqrt`) e o navegador calcula, sem `eval`. O `modelo`
   vira um arquivo para baixar (planilha CSV que abre no Excel, ou texto). A página do curso reúne os modelos no
