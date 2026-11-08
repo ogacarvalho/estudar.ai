@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   Acao, Aula, CertificadoVerificado, CursoDetalhe, CursoResumo, Derivados, EstadoAudio, EstadoCertificado, LimiteMensal,
-  ResultadoConclusao, ResultadoCriacao,
+  ItemKit, ResultadoConclusao, ResultadoCriacao,
 } from './modelos';
 
 const ROTA_ACAO: Partial<Record<Acao, string>> = {
@@ -69,6 +69,11 @@ export class CursosApi {
   audio(aulaId: string, tentarDeNovo = false): Promise<EstadoAudio> {
     const params: Record<string, string> = tentarDeNovo ? { tentarDeNovo: 'true' } : {};
     return firstValueFrom(this.http.get<EstadoAudio>(`/api/aulas/${aulaId}/audio`, { params }));
+  }
+
+  /** Modelos para baixar das aulas já escritas (kit do curso). */
+  kit(cursoId: string): Promise<ItemKit[]> {
+    return firstValueFrom(this.http.get<ItemKit[]>(`/api/cursos/${cursoId}/kit`));
   }
 
   derivados(cursoId: string): Promise<Derivados> {

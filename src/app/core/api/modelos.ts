@@ -109,7 +109,37 @@ export type Bloco =
   | { tipo: 'imagem'; prompt: string; estilo: string; alt: string; legenda: string; url?: string | null }
   | { tipo: 'resumo'; pontos: string[]; gancho?: string | null }
   | { tipo: 'pronuncia'; itens: { palavra: string; silabas: string; observacao: string | null }[] }
-  | { tipo: 'checklist'; itens: string[] };
+  | { tipo: 'checklist'; itens: string[] }
+  | BlocoCalculadora
+  | BlocoModelo;
+
+export type UnidadeCalculo = 'reais' | 'porcentagem' | 'numero';
+
+/** Calculadora interativa: a IA define variáveis e fórmulas; o navegador calcula. */
+export interface BlocoCalculadora {
+  tipo: 'calculadora';
+  titulo: string;
+  variaveis: { nome: string; rotulo: string; unidade: UnidadeCalculo; valor: number; sufixo: string | null }[];
+  resultados: { rotulo: string; formula: string; unidade: UnidadeCalculo; sufixo: string | null }[];
+  explicacao: string;
+}
+
+/** Modelo para baixar: planilha (CSV) ou texto. */
+export interface BlocoModelo {
+  tipo: 'modelo';
+  titulo: string;
+  descricao: string;
+  formato: 'planilha' | 'texto';
+  colunas: string[] | null;
+  linhas: string[][] | null;
+  texto: string | null;
+}
+
+export interface ItemKit {
+  aulaId: string;
+  aulaTitulo: string;
+  modelo: BlocoModelo;
+}
 
 export interface Aula {
   id: string;

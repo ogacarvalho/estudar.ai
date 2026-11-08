@@ -98,3 +98,10 @@ h1 { font-size: var(--texto-2xl); line-height: 1.2; }
 .sobre-texto { margin-top: var(--esp-1); font-size: var(--texto-sm); color: var(--cor-texto-2); }
 
 .form-nome { display: grid; gap: var(--esp-3); }
+
+/* Kit do curso: lista de modelos para baixar */
+.painel-kit { display: grid; justify-content: stretch; }
+.kit { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.kit li { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); padding: var(--esp-2) 0; border-top: 1px solid var(--cor-borda); }
+.kit-texto { display: grid; gap: 2px; min-width: 0; font-size: var(--texto-sm); }
+.kit-texto span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--texto-xs); }

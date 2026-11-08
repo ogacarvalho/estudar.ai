@@ -147,6 +147,28 @@
         </div>
       }
 
+      @if (kit().length > 0) {
+        <div class="cartao painel painel-kit focavel aparecer" [class.desfocado]="moduloAberto()">
+          <div>
+            <p class="painel-titulo">Kit do curso</p>
+            <p class="texto-suave painel-texto">Modelos prontos das aulas para baixar e usar no dia a dia.</p>
+          </div>
+          <ul class="kit">
+            @for (item of kit(); track $index) {
+              <li>
+                <div class="kit-texto">
+                  <strong>{{ item.modelo.titulo }}</strong>
+                  <span class="texto-suave">{{ item.aulaTitulo }}</span>
+                </div>
+                <button class="botao botao-neutro botao-md" type="button" (click)="baixarModelo(item.modelo)">
+                  {{ item.modelo.formato === 'planilha' ? 'Baixar .csv' : 'Baixar .txt' }}
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
       <div class="modulos">
         @for (modulo of c.modulos; track modulo.id) {
           <section

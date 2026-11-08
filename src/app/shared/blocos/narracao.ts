@@ -39,6 +39,8 @@ export function narracaoPorBloco(blocos: Bloco[]): string[][] {
       case 'resumo': return [`Resumo: ${b.pontos.join('. ')}`, ...(b.gancho ? [b.gancho] : [])];
       case 'pronuncia': return [`Pronúncia na tela: ${b.itens.map((i) => i.palavra).join(', ')}.`];
       case 'checklist': return [`Checklist: ${b.itens.join('; ')}.`];
+      case 'calculadora': return [`Calculadora na tela: ${b.titulo}. ${textoPuro(b.explicacao)}`];
+      case 'modelo': return [`Modelo para baixar: ${b.titulo}. ${textoPuro(b.descricao)}`];
     }
   }).map((trechos) => trechos.filter((t) => t.length > 0));
 }

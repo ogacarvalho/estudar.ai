@@ -179,6 +179,14 @@
       </section>
     }
 
+    @case ('calculadora') {
+      <section class="bloco bloco-interativo"><app-calculadora [bloco]="bloco" /></section>
+    }
+
+    @case ('modelo') {
+      <section class="bloco bloco-interativo"><app-modelo [bloco]="bloco" /></section>
+    }
+
     @case ('checklist') {
       <section class="bloco">
         <h4 class="titulo-bloco">Checklist</h4>

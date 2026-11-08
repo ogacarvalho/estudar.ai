@@ -1,5 +1,6 @@
 import { Component, ElementRef, effect, inject, input, signal } from '@angular/core';
 import { Bloco } from '../../core/api/modelos';
+import { Calculadora, Modelo } from './interativos';
 import { Diagrama, Formula, ImagemAula, Markdown } from './renderizadores';
 
 type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
@@ -99,7 +100,7 @@ export class Exercicio {
  */
 @Component({
   selector: 'app-blocos',
-  imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio],
+  imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio, Calculadora, Modelo],
   templateUrl: './blocos.html',
   styleUrl: './blocos.css',
   host: { '[class.leitura]': 'leitura()', '[class.lendo]': 'ativo() !== null' },
