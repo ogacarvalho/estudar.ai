@@ -178,6 +178,12 @@
                     <dt>Público-alvo</dt><dd>{{ r.json.publico_alvo }}</dd>
                     <dt>Pré-requisitos</dt><dd>{{ r.json.pre_requisitos.join(' • ') || '—' }}</dd>
                     <dt>Objetivos</dt><dd><ul class="lista">@for (o of r.json.objetivos; track $index) { <li>{{ o }}</li> }</ul></dd>
+                    <dt>Ficha do curso</dt>
+                    <dd>
+                      @if (r.json.ficha_do_curso?.length) {
+                        <ul class="lista">@for (f of r.json.ficha_do_curso; track $index) { <li>{{ f }}</li> }</ul>
+                      } @else { <span class="texto-suave">— (roteiro anterior à ficha)</span> }
+                    </dd>
                     <dt>Capa</dt><dd>{{ r.json.capa.prompt_imagem }} <span class="texto-suave">(alt: {{ r.json.capa.alt }})</span></dd>
                   </dl>
                 </section>

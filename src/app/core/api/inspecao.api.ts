@@ -173,6 +173,7 @@ export interface RoteiroJson {
   publico_alvo: string;
   pre_requisitos: string[];
   objetivos: string[];
+  ficha_do_curso?: string[] | null;
   capa: { prompt_imagem: string; alt: string };
   modulos: { titulo: string; objetivo: string; aulas: PlanoAula[] }[];
 }
