@@ -1,6 +1,6 @@
 # Produto — CourseAI (MVP fase 2)
 
-Atualizado em: 2026-11-07
+Atualizado em: 2026-11-08
 Origem: planejamento do dono + decisões tomadas em revisão.
 
 ## 1. Proposta
@@ -99,7 +99,56 @@ Duas ações distintas, **só em cursos da plataforma ou do próprio admin, e s�
 9. **Modo leitura**: tela cheia, sem distrações, texto grande e agradável, com opção de ouvir.
 10. Ao concluir: **certificado**.
 
-## 6. Fora do escopo do MVP fase 2
+## 6. Recursos de experiência (decisão de 08/11/2026)
+
+Princípio: **enriquecer o estudo, nunca pressionar**. Nada de sequência de dias, metas, pontos, ranking, revisão
+espaçada ou flashcards. Cada recurso precisa ajudar quem estuda a entender, guardar ou aplicar o conteúdo.
+Custo baixo: o que puder sai do schema do roteiro e da aula (sem chamada extra) ou roda só no navegador.
+
+### 6.1 Selecionar um trecho
+Selecionar texto numa aula (tela normal ou modo leitura) abre um menu discreto, com fade:
+- **Marcar**: marca-texto pessoal, que fica visível ao voltar à aula.
+- **Anotar**: uma nota sua presa ao trecho.
+- **Perguntar ao professor**: abre o professor com o trecho como contexto.
+- **Explicar de outro jeito**: mais simples, com um exemplo ou com uma analogia, em um toque.
+
+### 6.2 Professor
+- Responde dúvidas sobre a aula enquanto a pessoa estuda, com a voz do curso. Conhece o roteiro e a aula aberta.
+  Fora do tema, redireciona com gentileza.
+- Disponível para **todos**, inclusive Free. **Dúvidas limitadas por dia** para controlar o custo
+  (configurável: Free 10, assinante 40, admin sem limite). "Explicar de outro jeito" também conta como dúvida.
+- Modelo barato (Haiku, esforço baixo), com o roteiro e a aula em cache. O custo vai para `uso_ia` (etapa
+  `professor`) e **não** entra no orçamento de geração do curso.
+- O histórico de dúvidas fica salvo por aula; qualquer resposta pode ser guardada no caderno.
+
+### 6.3 Caderno
+- Por curso: os trechos marcados, as notas e as respostas guardadas do professor, na ordem das aulas.
+  Dá para editar e apagar, e cada item leva de volta à aula.
+- Depois: exportar junto com o PDF estilizado.
+
+### 6.4 Ferramentas práticas por gênero (novos blocos)
+- **Calculadora**: a IA define as variáveis e a fórmula; o aluno troca os valores e vê o resultado na hora.
+  Finanças, negócios, exatas.
+- **Kit do curso**: modelos para baixar (planilha CSV, checklist, roteiro de texto) para usar no dia a dia.
+  Software/Excel, negócios, marketing.
+- Depois: **modo mãos livres** (passo a passo em tela cheia com cronômetro, para culinária e artesanato) e
+  **antes × depois** (design, fotografia).
+
+### 6.5 Mais visual sem custo
+- Mais tipos de diagrama (Mermaid): além de fluxograma, sequência, mapa mental e linha do tempo, também pizza,
+  gráfico de barras/linhas e quadrante.
+- **Mapa do curso**: mapa mental do curso montado a partir do roteiro, na página do curso.
+
+### 6.6 Locutor (narração natural)
+Quando alguém pede o áudio de uma aula pela primeira vez, um papel de **locutor** (Haiku, barato) reescreve a
+aula para ser ouvida: números, siglas e símbolos por extenso, código descrito, tabelas narradas. O Kokoro lê
+esse roteiro falado. Resolve a leitura errada sem regras de texto e destrava, depois, o **modo podcast**.
+
+### 6.7 Depois
+Cartão de conclusão compartilhável, PDF estilizado, modo podcast, preferências de leitura (tamanho da letra,
+espaçamento), busca no curso e no caderno, glossário inline.
+
+## 7. Fora do escopo do MVP fase 2
 - Cobrança automática (gateway de pagamento).
 - Login social e 2FA (a base técnica já fica pronta).
 - SEO / páginas públicas sem login.
