@@ -310,8 +310,29 @@
   </section>
 </ng-template>
 
-@if (mapaAberto() && mapa(); as codigo) {
-  <app-modal titulo="Mapa do curso" [largura]="960" (fechar)="mapaAberto.set(false)">
-    <div class="mapa"><app-diagrama [codigo]="codigo" /></div>
+@if (mapaAberto() && curso(); as c) {
+  <app-modal titulo="Mapa do curso" [largura]="1040" (fechar)="mapaAberto.set(false)">
+    <p class="texto-suave mapa-sub">{{ c.titulo }}</p>
+    <div class="mapa">
+      @for (m of c.modulos; track m.id) {
+        <section class="mapa-modulo" [class.bloqueado]="!m.liberado">
+          <p class="sobretitulo">Módulo {{ m.ordem }}</p>
+          <h3>{{ m.titulo }}</h3>
+          <ol>
+            @for (a of m.aulas; track a.id) {
+              <li [class.feita]="a.concluida" [class.atual]="a.id === proximaAula()?.id">
+                @if (m.liberado && !c.somenteLeitura && !c.acoes.includes('inscrever')) {
+                  <a [routerLink]="['/curso', c.id, 'aula', a.id]" (click)="mapaAberto.set(false)">
+                    <span class="ponto">{{ a.concluida ? '✓' : '' }}</span><span>{{ a.titulo }}</span>
+                  </a>
+                } @else {
+                  <span class="item"><span class="ponto"></span><span>{{ a.titulo }}</span></span>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
   </app-modal>
 }

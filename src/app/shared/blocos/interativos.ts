@@ -5,6 +5,12 @@ import { Markdown } from './renderizadores';
 
 const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const NUMERO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const CENTAVOS = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+
+/** Valor inicial no campo, como o aluno escreveria: 1,50 (reais sempre com centavos) · 30 · 12. */
+function textoInicial(valor: number, unidade: UnidadeCalculo): string {
+  return unidade === 'reais' ? CENTAVOS.format(valor) : NUMERO.format(valor).replace(/\./g, '');
+}
 
 /** Valor formatado para leitura: R$ 1.268,25 · 1,5% · 12 meses. */
 export function formatarValor(valor: number, unidade: UnidadeCalculo, sufixo: string | null): string {
@@ -75,7 +81,7 @@ export class Calculadora {
   readonly bloco = input.required<BlocoCalculadora>();
 
   /** O que está escrito em cada campo (o aluno pode digitar "1.500,00"). */
-  readonly textos = linkedSignal(() => this.bloco().variaveis.map((v) => NUMERO.format(v.valor).replace(/\./g, '')));
+  readonly textos = linkedSignal(() => this.bloco().variaveis.map((v) => textoInicial(v.valor, v.unidade)));
   readonly alterada = signal(false);
 
   readonly resultados = computed(() => {
@@ -97,7 +103,7 @@ export class Calculadora {
   }
 
   restaurar(): void {
-    this.textos.set(this.bloco().variaveis.map((v) => NUMERO.format(v.valor).replace(/\./g, '')));
+    this.textos.set(this.bloco().variaveis.map((v) => textoInicial(v.valor, v.unidade)));
     this.alterada.set(false);
   }
 }
