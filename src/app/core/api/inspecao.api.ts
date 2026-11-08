@@ -16,8 +16,8 @@ export interface DiagnosticoRoteiro {
   modulos: number;
   aulas: number;
   minutosTotais: number;
-  aulasComImagem: number;
-  aulasComDiagrama: number;
+  imagens: number;
+  diagramas: number;
   avisos: Aviso[];
 }
 
@@ -27,7 +27,10 @@ export interface PlanoAula {
   conceitos_chave: string[];
   blocos_planejados: string[];
   exemplos_sugeridos: string[];
-  midia: { tipo: string; descricao: string };
+  /** Roteiros antigos: uma mídia por aula. */
+  midia?: { tipo: string; descricao: string } | null;
+  /** Roteiros novos: imagens e diagramas da aula, na ordem. */
+  visuais?: { tipo: string; descricao: string }[] | null;
   notas_para_redator: string;
   minutos_estimados: number;
 }

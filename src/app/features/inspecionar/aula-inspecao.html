@@ -42,7 +42,13 @@
             <dd class="fichas">@for (b of aula().plano.blocos_planejados; track $index) { <span class="ficha">{{ b }}</span> }</dd>
             <dt>Exemplos sugeridos</dt>
             <dd><ul class="lista">@for (e of aula().plano.exemplos_sugeridos; track $index) { <li>{{ e }}</li> }</ul></dd>
-            <dt>Mídia</dt><dd><strong>{{ aula().plano.midia.tipo }}</strong>@if (aula().plano.midia.descricao) { — {{ aula().plano.midia.descricao }} }</dd>
+            <dt>Visuais</dt><dd>
+              @if (aula().plano.visuais; as visuais) {
+                @for (v of visuais; track $index) { <div><strong>{{ v.tipo }}</strong> — {{ v.descricao }}</div> } @empty { nenhum }
+              } @else if (aula().plano.midia; as m) {
+                <strong>{{ m.tipo }}</strong>@if (m.descricao) { — {{ m.descricao }} }
+              }
+            </dd>
             <dt>Notas para o redator</dt><dd>{{ aula().plano.notas_para_redator }}</dd>
             <dt>Minutos</dt><dd>{{ aula().plano.minutos_estimados }}</dd>
           </dl>

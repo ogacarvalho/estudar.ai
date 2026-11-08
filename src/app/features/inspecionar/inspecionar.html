@@ -151,7 +151,7 @@
                   <h3>Diagnóstico do roteiro</h3>
                   <p class="texto-suave nota">
                     {{ r.diagnostico.modulos }} módulos · {{ r.diagnostico.aulas }} aulas · {{ r.diagnostico.minutosTotais }} min
-                    · {{ r.diagnostico.aulasComImagem }} com imagem · {{ r.diagnostico.aulasComDiagrama }} com diagrama
+                    · {{ r.diagnostico.imagens }} imagens · {{ r.diagnostico.diagramas }} diagramas
                     @if (!r.temRespostaBruta) { · sem resposta bruta registrada (comparação só com o salvo) }
                   </p>
                   <app-avisos [avisos]="r.diagnostico.avisos" />
@@ -203,7 +203,7 @@
                         <div class="recolhivel-interno">
                           @for (a of m.aulas; track $index; let j = $index) {
                             <div class="aula-roteiro">
-                              <p class="aula-roteiro-titulo">{{ i + 1 }}.{{ j + 1 }} {{ a.titulo }} <span class="texto-suave">· {{ a.minutos_estimados }} min · mídia: {{ a.midia.tipo }}</span></p>
+                              <p class="aula-roteiro-titulo">{{ i + 1 }}.{{ j + 1 }} {{ a.titulo }} <span class="texto-suave">· {{ a.minutos_estimados }} min · visuais: {{ a.visuais ? (a.visuais.length ? a.visuais.map(v => v.tipo).join(', ') : 'nenhum') : a.midia?.tipo }}</span></p>
                               <p class="nota">{{ a.objetivo }}</p>
                               <div class="fichas">@for (b of a.blocos_planejados; track $index) { <span class="ficha">{{ b }}</span> }</div>
                               <p class="nota"><strong>Notas para o redator:</strong> {{ a.notas_para_redator }}</p>
