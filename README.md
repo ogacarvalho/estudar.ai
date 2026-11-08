@@ -44,7 +44,7 @@ Para usar o Claude de verdade:
    Alternativa: variável de ambiente `ANTHROPIC_API_KEY`.
 3. Reinicie a API. O log passa a mostrar `IA: Claude (triagem …, roteiro …, aula …)`.
 
-Modelos, esforço, preços e limites ficam na seção `Ia` do `appsettings.json`. **Hoje todas as etapas usam o modelo mais barato (Haiku, esforço `low`)** para testar a usabilidade gastando pouco; a qualidade será ajustada depois, etapa por etapa (o roteiro é o primeiro candidato a subir para Sonnet/Opus). Cada chamada registra tokens e custo em `uso_ia`:
+Modelos, esforço, preços e limites ficam na seção `Ia` do `appsettings.json`. **Desde 08/11/2026 o roteiro usa Opus (esforço `high`) e as aulas e a triagem usam Haiku (`low`)**: o roteiro é a alavanca de qualidade do curso inteiro (ver `docs/QUALIDADE.md`). Custo de texto por curso ≈ US$ 0,50. Cada chamada registra tokens e custo em `uso_ia`:
 
 ```bash
 docker exec courseai-banco psql -U courseai -d courseai \

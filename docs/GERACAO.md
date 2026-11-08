@@ -34,13 +34,13 @@ Pedido do usuário
 
 ### 2.1 Modelos (Claude)
 
-| Etapa | Configuração atual (fase de usabilidade) | Alvo de qualidade (depois) |
+| Etapa | Configuração atual | Motivo |
 |---|---|---|
-| Triagem | `claude-haiku-5-5`, esforço `low` | igual: classificação simples, volume alto |
-| Roteiro | `claude-haiku-5-5`, esforço `low` | `claude-opus-5-5` ou `claude-sonnet-5-5`: define a qualidade do curso inteiro |
-| Aula | `claude-haiku-5-5`, esforço `low` | Haiku ou Sonnet, conforme a avaliação da seção 9 |
+| Triagem | `claude-haiku-5-5`, esforço `low` | Classificação simples, volume alto |
+| Roteiro | `claude-opus-5-5`, esforço `high` | Define a qualidade do curso inteiro (coerência, contexto, progressão) |
+| Aula | `claude-haiku-5-5`, esforço `low` | Sobre um roteiro do Opus, fica perto do Sonnet a 1/20 do custo |
 
-**Decisão (07/11/2026):** enquanto o produto é testado em usabilidade, todas as etapas usam o modelo mais barato. A qualidade será ajustada de baixo para cima depois.
+**Decisão (08/11/2026):** depois do experimento de modelos (`docs/QUALIDADE.md` §4), o roteiro passou para Opus `high`; aulas continuam em Haiku. O roteiro leva 2,5–3 min e roda em segundo plano: o usuário é levado à biblioteca e avisado quando o curso fica pronto.
 
 Referência medida com o roteiro em Opus (esforço `high`), num curso de 24 aulas: roteiro US$ 0,38 e ~3 min (18,4 mil tokens de saída); aula em Haiku US$ 0,004 e 12–17 s; triagem < US$ 0,001.
 
