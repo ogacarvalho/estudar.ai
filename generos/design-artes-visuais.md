@@ -5,26 +5,26 @@ descricao: >
   Desenho, pintura, ilustração, design gráfico (fundamentos), tipografia, teoria das cores,
   composição, UX/UI (fundamentos), design de interiores (fundamentos), moda.
   Ex.: Desenho para iniciantes, Teoria das cores, Fundamentos de design gráfico, UX para iniciantes.
-blocos_extras: [passo_a_passo, exercicio]
+blocos_extras: [passo_a_passo]
 estilo_imagem: >
   Imagem artística e inspiradora, composição equilibrada, estilo de portfólio contemporâneo,
   materiais de arte ou peças de design genéricas, cores harmônicas, sem texto legível.
 ---
 
 ## Orientações para o roteiro
-- Fundamentos visuais primeiro (forma, cor, composição, hierarquia), depois técnicas e projetos.
-- Cada módulo combina um fundamento + uma técnica + um exercício criativo.
-- Equilíbrio entre observar (análise de referências) e fazer (prática).
-- `imagem` é central: use para exemplos de técnica e resultados esperados. `diagrama` para princípios (grid, regra dos terços, círculo cromático).
-- Último módulo: projeto autoral de portfólio.
+- Ficha: o projeto autoral que o aluno constrói ao longo do curso (ex.: uma identidade visual para um negócio fictício)
+  e os materiais ou ferramentas de referência.
+- Fundamentos visuais (forma, cor, composição, hierarquia) entram aplicados ao projeto, não como teoria solta.
+- Formatos que funcionam: comparacao (duas peças: qual comunica melhor e por quê), desafio (refazer uma peça fraca),
+  caso_real, mito_verdade ("mais cores chamam mais atenção"), passo_a_passo para técnicas.
+- Visual: imagem é central (exemplos de técnica, antes e depois, resultados esperados); diagrama para princípios
+  (grid, regra dos terços, círculo cromático).
+- Prática: criar e autoavaliar com critérios claros; retome fundamentos anteriores em peças novas.
+- Missão final: o projeto autoral pronto para portfólio.
 
 ## Orientações para o redator
-- Descreva exemplos visuais de forma concreta, já que o aluno pode estar ouvindo.
-- Técnicas em `passo_a_passo` com materiais em `checklist` ou `texto`.
-- `exercicio` do tipo `pratico` com critérios de autoavaliação na `resposta`.
-- Cite movimentos artísticos e princípios consagrados. Mencione artistas apenas como referência histórica.
-- `dica` para treino diário e evolução.
+- Descreva os exemplos visuais de forma concreta: o aluno pode estar ouvindo.
+- Movimentos artísticos e princípios consagrados; artistas só como referência histórica.
 
 ## Evitar
-- Reproduzir obras protegidas ou pedir imagens "no estilo de" artistas vivos.
-- Prescrever um único estilo "certo".
+- Reproduzir obras protegidas ou pedir imagens "no estilo de" artistas vivos; prescrever um único estilo "certo".

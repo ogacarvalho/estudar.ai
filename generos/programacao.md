@@ -5,29 +5,29 @@ descricao: >
   Linguagens de programação, frameworks, bibliotecas, algoritmos, estruturas de dados,
   desenvolvimento web, mobile, backend, automação com código e boas práticas de software.
   Ex.: Python do zero, APIs com .NET, React básico, Git na prática.
-blocos_extras: [codigo, passo_a_passo, exercicio]
+blocos_extras: [codigo, passo_a_passo]
 estilo_imagem: >
   Ilustração digital limpa e moderna, estilo flat com leve profundidade, paleta neutra com
   acentos em verde esmeralda, sem texto legível na imagem, foco em metáforas visuais de software.
 ---
 
 ## Orientações para o roteiro
-- Primeiro módulo: ambiente pronto e um "olá, mundo" funcionando na primeira aula. O aluno precisa ver algo rodar cedo.
-- Ordem: conceito fundamental → sintaxe mínima → uso prático → combinação com o que já foi visto.
-- Reserve o último módulo para um **mini projeto** que junte o curso inteiro, quebrado em aulas incrementais.
-- Cada aula deve ter um objetivo executável ("escrever uma função que…"), não só teórico.
-- Use `diagrama` para fluxo de execução, arquitetura, ciclo de requisição e estruturas de dados. Use `imagem` só para capa ou conceitos muito abstratos.
-- Fixe nas `notas_para_redator` a versão da linguagem/ferramenta e o sistema operacional de referência.
+- Ficha: versão da linguagem ou ferramenta, sistema de referência e um projeto fixo que cresce ao longo do curso
+  (nome, o que faz, arquivos), para cada aula acrescentar uma peça a algo real.
+- O aluno vê algo rodar na primeira aula, sem uma aula inteira só de instalação.
+- Cada aula tem um objetivo executável ("escrever uma função que…"), nunca só teórico.
+- Formatos que funcionam: passo_a_passo (construir uma peça do projeto), desafio (o código quebrou: ache o erro),
+  comparacao (duas soluções, qual é mais clara), caso_real (o bug clássico e por que acontece).
+- Visual: diagrama para fluxo de execução, estruturas de dados e arquitetura; imagem raramente.
+- Prática: o aluno escreve ou corrige código e confere com a resposta; retome conceitos anteriores em problemas novos
+  (a função da aula 2 reaparece num laço da aula 5).
+- Missão final: o projeto do curso funcionando de ponta a ponta.
 
 ## Orientações para o redator
-- Explique o conceito em 1–2 parágrafos antes de mostrar código.
-- Blocos `codigo` curtos (até ~25 linhas), completos e executáveis. Comentários só onde agregam.
-- Depois de cada bloco de código, explique o que acontece linha a linha ou por partes.
-- Mostre um erro comum e como corrigi-lo (`alerta` ou `dica`).
-- Feche com 1–2 `exercicio` do tipo `pratico`, com resposta em código na `resposta`.
-- Use nomes de variáveis em português ou inglês conforme a convenção da linguagem, mas sempre consistentes no curso.
+- Conceito em poucas frases antes do código; blocos de codigo curtos (até ~25 linhas), completos e executáveis,
+  seguidos da explicação do que acontece.
+- Nomes consistentes com o projeto da ficha.
 
 ## Evitar
-- APIs, comandos ou sintaxe obsoletos. Na dúvida, prefira a forma mais estável e documentada.
-- Blocos gigantes de código sem explicação.
-- Pular etapas de instalação ou configuração que um iniciante não saberia fazer.
+- APIs, comandos ou sintaxe obsoletos; blocos gigantes de código sem explicação.
+- Pular etapas de instalação que um iniciante não saberia fazer (quando forem necessárias, faça-as dentro de uma tarefa).

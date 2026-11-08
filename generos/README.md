@@ -27,6 +27,15 @@ estilo_imagem: >                    # sufixo anexado a todo prompt de imagem do 
 (entra nos dois prompts)
 ```
 
+## Como escrever um template (arquitetura de 08/11/2026)
+- O template orienta **o que** é bom para o gênero (cenário típico, formatos que combinam, o que o aluno precisa ver,
+  como praticar, armadilhas de precisão), nunca um esqueleto fixo de aula: a variedade vem do roteiro.
+- Prática, revisão de aulas anteriores, abertura e resumo com gancho são **partes fixas** da arquitetura: não é preciso
+  pedir exercícios nem resumo no template.
+- Avisos gerais (conteúdo educativo, não substitui profissional) vão no campo `aviso` do curso, dito uma vez;
+  alertas de risco só na aula em que o risco aparece.
+- Pronúncia (idiomas) só no bloco `pronuncia`; nunca peça "aproximação em português".
+
 ## Blocos base (permitidos em todos os gêneros)
 
 `texto`, `dica`, `alerta`, `tabela`, `diagrama`, `imagem`, `resumo`, `checklist`

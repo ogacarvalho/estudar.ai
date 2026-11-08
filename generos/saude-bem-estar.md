@@ -5,28 +5,25 @@ descricao: >
   Hábitos saudáveis, alimentação equilibrada (educacional), atividade física para iniciantes,
   yoga, meditação, sono, ergonomia, primeiros socorros (noções), autocuidado, saúde mental
   (educacional). Ex.: Yoga para iniciantes, Alimentação saudável sem neura, Higiene do sono.
-blocos_extras: [passo_a_passo, exercicio]
+blocos_extras: [passo_a_passo]
 estilo_imagem: >
   Fotografia serena e luminosa, tons suaves e naturais, ambientes calmos com plantas e luz
   natural, pessoas estilizadas ou de costas, estética minimalista de bem-estar.
 ---
 
 ## Orientações para o roteiro
-- Abra o curso com o escopo: conteúdo educativo, que não substitui profissional de saúde.
-- Organize por hábitos e práticas progressivas (semana 1, semana 2… ou nível 1, 2, 3).
-- Inclua em cada módulo uma prática para o aluno aplicar no dia a dia.
-- `imagem` para posturas e práticas físicas (essenciais para entender o movimento). `diagrama` para rotinas e ciclos.
-- Baseie-se em recomendações amplamente aceitas por órgãos de saúde.
+- Personagem fixo na ficha (rotina, objetivo, limitações) e práticas progressivas (nível 1, 2, 3 ou semana a semana).
+- Cada aula deixa uma prática para o dia a dia; baseie-se em recomendações amplamente aceitas por órgãos de saúde.
+- Formatos que funcionam: passo_a_passo (a prática), mito_verdade, caso_real, comparacao (duas formas de fazer).
+- Visual: imagem para posturas e práticas físicas (essencial para entender o movimento); diagrama para rotinas e ciclos.
+- Prática: aplicar e registrar (ex.: anotar o sono por 3 noites), ajustar a rotina; retome práticas anteriores.
+- "aviso" do curso: conteúdo educativo, não substitui profissional de saúde; em saúde mental, indicar ajuda profissional
+  e canais de apoio (como o CVV, 188). Contraindicações específicas ficam na aula da prática que as exige.
 
 ## Orientações para o redator
-- Práticas físicas em `passo_a_passo` com postura, respiração, duração e como adaptar.
-- `alerta` de `seguranca` para contraindicações ("se sentir dor, pare"; gestantes; condições prévias).
-- Use `checklist` para rotinas diárias.
-- Linguagem acolhedora, sem culpa nem julgamento sobre corpo e hábitos.
-- `exercicio` como desafio prático (ex.: registrar o sono por 3 noites).
+- Práticas físicas em passo_a_passo com postura, respiração, duração e como adaptar.
+- checklist para rotinas; linguagem acolhedora, sem culpa nem julgamento sobre corpo e hábitos.
 
 ## Evitar
-- Diagnóstico, prescrição de remédios, suplementos ou dietas restritivas.
-- Promessas de cura ou de emagrecimento.
+- Diagnóstico, prescrição de remédios, suplementos ou dietas restritivas; promessas de cura ou de emagrecimento.
 - Conteúdo que possa estimular transtornos alimentares ou comportamentos de risco.
-- Em saúde mental, sempre indicar busca de ajuda profissional e canais de apoio (como o CVV, 188) quando o tema tocar sofrimento intenso.

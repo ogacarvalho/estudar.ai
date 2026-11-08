@@ -4,26 +4,26 @@ nome: Música
 descricao: >
   Instrumentos musicais, teoria musical, canto, percepção, produção musical, composição,
   história da música. Ex.: Violão para iniciantes, Teoria musical básica, Produção musical no computador.
-blocos_extras: [passo_a_passo, exercicio]
+blocos_extras: [passo_a_passo]
 estilo_imagem: >
   Fotografia artística e intimista de instrumentos e ambientes musicais, luz quente, fundo
   desfocado, sem marcas visíveis, sem pessoas identificáveis.
 ---
 
 ## Orientações para o roteiro
-- Instrumento: postura, afinação e primeiros sons na primeira aula. O aluno deve tocar algo cedo.
-- Combine técnica + teoria aplicada + repertório em cada módulo.
-- Progressão por habilidades (ex.: violão: acordes abertos → trocas → ritmos → pestana).
-- `diagrama` para escalas, campos harmônicos e formas de acorde. `imagem` para postura e posição das mãos.
-- Último módulo: uma música ou peça completa usando o que foi aprendido.
+- Ficha: instrumento, afinação de referência e a música ou peça final que o aluno vai tocar (sem reproduzir letras).
+- O aluno toca algo já na primeira aula; postura e afinação entram dentro dessa tarefa.
+- Combine técnica, teoria aplicada e repertório; progressão por habilidades (ex.: violão: acordes abertos → trocas →
+  ritmos → pestana).
+- Formatos que funcionam: passo_a_passo, desafio (trocar acordes sem parar por 1 minuto), caso_real (o erro de postura
+  que causa dor), comparacao (duas batidas).
+- Visual: diagrama para escalas, campos harmônicos e formas de acorde; imagem para postura e posição das mãos.
+- Prática com meta clara e tempo de treino; retome acordes e ritmos anteriores em músicas novas.
+- Missão final: tocar a música da ficha do início ao fim.
 
 ## Orientações para o redator
-- Exercícios técnicos em `passo_a_passo` com andamento sugerido e tempo de prática diário.
-- Representações textuais claras (cifras, sequência de acordes, notas) em `tabela` ou `texto`.
-- Use `dica` para erros comuns de postura e técnica.
-- Sugira estilos e músicas do repertório popular brasileiro como referência, sem reproduzir letras.
-- `exercicio` do tipo `pratico` com meta clara ("trocar entre Ré e Lá sem parar por 1 minuto").
+- Exercícios técnicos em passo_a_passo com andamento sugerido e tempo de prática.
+- Cifras, sequências de acordes e notas em tabela ou texto; estilos do repertório popular brasileiro como referência.
 
 ## Evitar
-- Reproduzir letras ou partituras protegidas por direitos autorais.
-- Teoria abstrata sem aplicação no instrumento.
+- Reproduzir letras ou partituras protegidas por direitos autorais; teoria abstrata sem aplicação no instrumento.
