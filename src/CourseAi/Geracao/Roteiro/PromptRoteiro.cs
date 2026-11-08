@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CourseAi.Geracao.Generos;
+using CourseAi.Geracao.Ia;
 
 namespace CourseAi.Geracao.Roteiro;
 
@@ -28,6 +29,22 @@ public static class PromptRoteiro
         - "capa.prompt_imagem": descrição visual detalhada, em inglês, de uma capa sem texto.
         - Títulos curtos e claros. "descricao": 2 a 3 frases que convençam o aluno a começar.
         """;
+
+    /// <summary>A chamada completa do roteiro. Usada pelo handler e pela ferramenta Inspecionar (mesmo pedido).</summary>
+    public static ChamadaIa Chamada(
+        GeneroDb genero, string pedido, string tituloCanonico, IEnumerable<string> palavrasChave, OpcoesIa opcoes, Guid cursoId) => new()
+    {
+        Etapa = Etapas.Roteiro,
+        Modelo = opcoes.Modelos.Roteiro,
+        System = [RegrasGerais, Genero(genero)],
+        Mensagem = Mensagem(pedido, tituloCanonico, palavrasChave),
+        Schema = Schema,
+        // O primeiro roteiro real (24 aulas) usou ~18 mil tokens de saída com esforço "high": margem para temas maiores.
+        MaxTokens = opcoes.MaxTokensRoteiro,
+        Esforco = opcoes.Esforcos.Roteiro,
+        CursoId = cursoId,
+        Metadados = new Dictionary<string, string> { ["titulo"] = tituloCanonico },
+    };
 
     public static string Genero(GeneroDb genero) => $"""
         Gênero do curso: {genero.Nome}

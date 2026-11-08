@@ -51,6 +51,13 @@ public class PermissoesCursoTestes
     }
 
     [Fact]
+    public void So_admin_inspeciona()
+    {
+        Assert.Contains(Acoes.Inspecionar, PermissoesCurso.Calcular(Contexto(admin: true, status: StatusCurso.Falhou)));
+        Assert.DoesNotContain(Acoes.Inspecionar, PermissoesCurso.Calcular(Contexto(dono: true, inscrito: true)));
+    }
+
+    [Fact]
     public void Aluno_inscrito_pode_se_desinscrever()
     {
         var acoes = PermissoesCurso.Calcular(Contexto(inscrito: true, visibilidade: "publico", status: StatusCurso.Completo));

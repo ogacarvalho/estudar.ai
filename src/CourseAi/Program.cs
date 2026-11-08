@@ -71,7 +71,12 @@ builder.Services.AddAuthorizationBuilder()
 
 // ── Geração (IA) ──────────────────────────────────────────────────
 builder.Services.Configure<OpcoesIa>(builder.Configuration.GetSection(OpcoesIa.Secao));
-builder.Services.AddSingleton<IClienteIa>(sp =>
+// Toda chamada passa pelo ClienteIaRegistrado, que grava pedido e resposta em chamada_ia (ferramenta Inspecionar).
+builder.Services.AddSingleton<IClienteIa>(sp => new ClienteIaRegistrado(
+    CriarClienteIa(sp), sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ServicoOrcamento>(),
+    sp.GetRequiredService<ILogger<ClienteIaRegistrado>>()));
+
+IClienteIa CriarClienteIa(IServiceProvider sp)
 {
     var opcoes = sp.GetRequiredService<IOptions<OpcoesIa>>().Value;
     var logger = sp.GetRequiredService<ILogger<Program>>();
@@ -94,7 +99,8 @@ builder.Services.AddSingleton<IClienteIa>(sp =>
     logger.LogInformation("IA: Claude (triagem {Triagem}, roteiro {Roteiro}, aula {Aula})",
         opcoes.Modelos.Triagem, opcoes.Modelos.Roteiro, opcoes.Modelos.Aula);
     return new ClienteClaude(new AnthropicClient { ApiKey = chave });
-});
+}
+
 builder.Services.AddSingleton<RepositorioGeneros>();
 builder.Services.AddSingleton<ServicoOrcamento>();
 builder.Services.AddSingleton<ServicoTriagem>();

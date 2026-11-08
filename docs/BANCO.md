@@ -211,6 +211,23 @@ Registro de cada chamada paga (texto e imagem). Base do orçamento e da auditori
 | duracao_ms | int | |
 | criado_em | timestamptz | |
 
+### `chamada_ia`
+Pedido e resposta completos de cada chamada de IA de texto, para a ferramenta Inspecionar (migração `0004`).
+
+| Coluna | Tipo | Observação |
+|---|---|---|
+| id | uuid PK | |
+| curso_id | uuid FK curso null | a triagem é vinculada depois que o curso é criado |
+| aula_id | uuid null | sem FK: o histórico sobrevive a re-gerar roteiro |
+| etapa · provedor · modelo · esforco · max_tokens | | |
+| system | jsonb | lista de blocos de system, na ordem enviada |
+| mensagem | text | |
+| schema | jsonb | saída estruturada pedida |
+| resposta | jsonb null | JSON devolvido, antes de filtros e limites |
+| sucesso · erro | bool · text | |
+| tokens_entrada / saida / cache_leitura / cache_escrita | int | |
+| custo_usd · duracao_ms · criado_em | | |
+
 ## Consultas-chave
 
 **Limite mensal do assinante**

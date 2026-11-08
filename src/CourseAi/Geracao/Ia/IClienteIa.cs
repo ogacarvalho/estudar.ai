@@ -32,6 +32,10 @@ public sealed record ChamadaIa
     /// <summary><c>low</c>, <c>medium</c>, <c>high</c>, <c>xhigh</c> ou <c>max</c>.</summary>
     public string Esforco { get; init; } = "medium";
 
+    /// <summary>Curso e aula a que a chamada pertence (registro para a ferramenta Inspecionar).</summary>
+    public Guid? CursoId { get; init; }
+    public Guid? AulaId { get; init; }
+
     /// <summary>Dados auxiliares usados só pelo cliente simulado para montar um exemplo coerente.</summary>
     public IReadOnlyDictionary<string, string> Metadados { get; init; } = new Dictionary<string, string>();
 }
@@ -45,6 +49,9 @@ public sealed record RespostaIa
     public long TokensCacheLeitura { get; init; }
     public long TokensCacheEscrita { get; init; }
     public int DuracaoMs { get; init; }
+
+    /// <summary>Id em <c>chamada_ia</c>, quando a chamada foi registrada.</summary>
+    public Guid? RegistroId { get; init; }
 }
 
 /// <summary>Falha da IA que não adianta repetir (recusa, saída truncada, JSON inválido).</summary>

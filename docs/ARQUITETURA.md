@@ -139,6 +139,15 @@ Política central `PermissoesCurso` que responde, para `(usuário, curso)`, o qu
 | GET | `/api/certificados/{id}` (download) | dono do certificado |
 | GET | `/api/certificados/verificar/{codigo}` | público |
 | GET | `/api/arquivos/{id}` (imagens, áudios, PDFs) | conforme permissão |
+| GET | `/api/admin/cursos/{id}/inspecao` · `/exportar` · `/pedido-roteiro` | admin (Inspecionar) |
+| GET | `/api/admin/chamadas-ia/{id}` · `/api/admin/aulas/{id}/pedido` | admin (Inspecionar) |
+
+### 3.7 Inspecionar (depuração, só admin)
+
+- Todo `IClienteIa` é envolvido pelo `ClienteIaRegistrado`, que grava cada chamada completa em `chamada_ia` (system, mensagem, schema, resposta bruta, tokens, custo, erro), inclusive as que falham. Gravar nunca derruba a geração.
+- Os pedidos são montados por `PromptRoteiro.Chamada` e `PromptAula.Chamada`, usados pelos handlers **e** pela inspeção: o "pedido montado agora" é idêntico ao que seria enviado.
+- `DiagnosticoGeracao` verifica, de forma determinística, as regras dos prompts (tamanho do curso, palavras por aula, resumo no fim, blocos planejados ausentes, mídia, blocos descartados…).
+- A tela fica em `/curso/:id/inspecionar` (menu Gerenciar → Inspecionar).
 
 O frontend acompanha jobs fazendo polling leve no próprio recurso (ex.: `GET /api/aulas/{id}` até sair de `gerando`). Não é preciso WebSocket no MVP.
 

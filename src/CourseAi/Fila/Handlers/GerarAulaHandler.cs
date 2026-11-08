@@ -79,22 +79,9 @@ public sealed class GerarAulaHandler(
     private Task<RespostaIa> Gerar(
         AulaParaGerar aula, GeneroDb genero, AulaRoteiro plano, string? anterior, string? proxima,
         IReadOnlyList<string> blocos, CancellationToken ct) =>
-        ia.GerarJson(new ChamadaIa
-        {
-            Etapa = Etapas.Aula,
-            Modelo = opcoes.Value.Modelos.Aula,
-            // Ordem pensada para o cache: regras e gênero (estáveis) → roteiro (estável no curso) → aula (variável).
-            System = [PromptAula.RegrasGerais, PromptAula.Genero(genero), PromptAula.Roteiro(aula.RoteiroJson)],
-            Mensagem = PromptAula.Mensagem(plano, aula.ModuloTitulo, anterior, proxima),
-            Schema = PromptAula.Schema(blocos),
-            MaxTokens = 12000,
-            Esforco = opcoes.Value.Esforcos.Aula,
-            Metadados = new Dictionary<string, string>
-            {
-                ["titulo"] = aula.Titulo,
-                ["blocos"] = string.Join(',', blocos),
-            },
-        }, ct);
+        ia.GerarJson(PromptAula.Chamada(genero,
+            new PromptAula.ContextoAula(aula.CursoId, aula.Id, aula.Titulo, aula.RoteiroJson, plano, aula.ModuloTitulo, anterior, proxima),
+            blocos, opcoes.Value), ct);
 
     /// <summary>Descarta blocos de tipo não permitido (defesa extra além do schema).</summary>
     public static string FiltrarBlocos(JsonElement json, HashSet<string> permitidos)

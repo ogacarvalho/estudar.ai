@@ -19,6 +19,13 @@ public sealed class GerarAudioAulaHandler(ServicoAudio audio) : IHandlerJob
     public Task AoFalharDefinitivamente(JobDb job, string erro, CancellationToken ct) => Task.CompletedTask;
 }
 
+/// <summary>Prompt enviado ao gerador de imagem: prompt do roteiro/aula + estilo do gênero.</summary>
+public static class PromptImagem
+{
+    public static string Final(string prompt, string estiloGenero) =>
+        $"{prompt}\n\nStyle: {estiloGenero}\nNo text, letters or logos in the image.";
+}
+
 /// <summary>Gera uma imagem (capa ou de aula). Alvo = arquivo, que já guarda o prompt e o curso.</summary>
 public sealed class GerarImagemHandler(
     NpgsqlDataSource dataSource, IGeradorImagem gerador, RepositorioArquivos arquivos,
@@ -45,7 +52,7 @@ public sealed class GerarImagemHandler(
         }
 
         await arquivos.MarcarStatus(arquivo.Id, "processando", ct: ct);
-        var prompt = $"{arquivo.Prompt}\n\nStyle: {estilo}\nNo text, letters or logos in the image.";
+        var prompt = PromptImagem.Final(arquivo.Prompt ?? "", estilo);
         var imagem = await gerador.Gerar(prompt, paisagem: arquivo.Tipo == TiposArquivo.Capa, ct);
 
         using var conteudo = new MemoryStream(imagem.Bytes);

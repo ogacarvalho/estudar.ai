@@ -25,6 +25,7 @@ public static class Acoes
     public const string RegerarConteudo = "regerar_conteudo";
     public const string BaixarPdf = "baixar_pdf";
     public const string BaixarAudiolivro = "baixar_audiolivro";
+    public const string Inspecionar = "inspecionar";
 }
 
 /// <summary>Tudo o que é preciso saber sobre (usuário, curso) para decidir permissões.</summary>
@@ -69,6 +70,9 @@ public static class PermissoesCurso
             acoes.Add(Acoes.BaixarPdf);
             acoes.Add(Acoes.BaixarAudiolivro);
         }
+
+        // Ferramenta de depuração: pedidos e respostas da IA, estruturas e fila (só admin).
+        if (c.EhAdmin) acoes.Add(Acoes.Inspecionar);
 
         return acoes;
     }

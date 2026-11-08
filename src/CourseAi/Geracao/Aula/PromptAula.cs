@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using CourseAi.Geracao.Generos;
+using CourseAi.Geracao.Ia;
 using CourseAi.Geracao.Roteiro;
 
 namespace CourseAi.Geracao.Aula;
@@ -24,6 +25,33 @@ public static class PromptAula
         - Use apenas os blocos permitidos. Precisão acima de tudo: na dúvida, generalize em vez de inventar
           números, datas, leis ou citações.
         """;
+
+    /// <summary>Contexto de uma aula dentro do curso, para montar a chamada.</summary>
+    public sealed record ContextoAula(
+        Guid CursoId, Guid AulaId, string Titulo, string RoteiroJson, AulaRoteiro Plano, string Modulo,
+        string? Anterior, string? Proxima);
+
+    /// <summary>
+    /// A chamada completa de uma aula. Usada pelo handler e pela ferramenta Inspecionar (mesmo pedido).
+    /// Ordem pensada para o cache: regras e gênero (estáveis) → roteiro (estável no curso) → aula (variável).
+    /// </summary>
+    public static ChamadaIa Chamada(GeneroDb genero, ContextoAula aula, IReadOnlyList<string> blocos, OpcoesIa opcoes) => new()
+    {
+        Etapa = Etapas.Aula,
+        Modelo = opcoes.Modelos.Aula,
+        System = [RegrasGerais, Genero(genero), Roteiro(aula.RoteiroJson)],
+        Mensagem = Mensagem(aula.Plano, aula.Modulo, aula.Anterior, aula.Proxima),
+        Schema = Schema(blocos),
+        MaxTokens = 12000,
+        Esforco = opcoes.Esforcos.Aula,
+        CursoId = aula.CursoId,
+        AulaId = aula.AulaId,
+        Metadados = new Dictionary<string, string>
+        {
+            ["titulo"] = aula.Titulo,
+            ["blocos"] = string.Join(',', blocos),
+        },
+    };
 
     public static string Genero(GeneroDb genero) => $"""
         Gênero do curso: {genero.Nome}

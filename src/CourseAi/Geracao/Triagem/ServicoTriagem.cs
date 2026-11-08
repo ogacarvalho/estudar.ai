@@ -18,7 +18,11 @@ public abstract record ResultadoTriagem
 {
     public sealed record Bloqueado(string Motivo) : ResultadoTriagem;
     public sealed record Similares(IReadOnlyList<CursoSimilar> Cursos) : ResultadoTriagem;
-    public sealed record Aprovado(GeneroDb Genero, string TituloCanonico, IReadOnlyList<string> PalavrasChave) : ResultadoTriagem;
+    public sealed record Aprovado(GeneroDb Genero, string TituloCanonico, IReadOnlyList<string> PalavrasChave) : ResultadoTriagem
+    {
+        /// <summary>Chamadas de IA da triagem (registro), vinculadas ao curso depois que ele é criado.</summary>
+        public IReadOnlyList<Guid> RegistrosIa { get; init; } = [];
+    }
 }
 
 /// <summary>
@@ -32,6 +36,7 @@ public sealed class ServicoTriagem(
     public async Task<ResultadoTriagem> Executar(string pedido, Guid usuarioId, CancellationToken ct)
     {
         var listaGeneros = await generos.ListarAtivos(ct);
+        var registros = new List<Guid>();
         var resposta = await ia.GerarJson(new ChamadaIa
         {
             Etapa = Etapas.Triagem,
@@ -44,6 +49,7 @@ public sealed class ServicoTriagem(
             Metadados = new Dictionary<string, string> { ["pedido"] = pedido },
         }, ct);
         await orcamento.Registrar(null, Etapas.Triagem, resposta, ct);
+        if (resposta.RegistroId is { } r1) registros.Add(r1);
 
         var triagem = JsonIa.Ler<ResultadoTriagemIa>(resposta.Json);
         if (!triagem.Permitido)
@@ -56,11 +62,11 @@ public sealed class ServicoTriagem(
         var candidatos = await BuscarCandidatos(triagem.TituloCanonico, palavras, usuarioId, ct);
         if (candidatos.Count > 0)
         {
-            var iguais = await JulgarSimilares(pedido, triagem.TituloCanonico, candidatos, ct);
+            var iguais = await JulgarSimilares(pedido, triagem.TituloCanonico, candidatos, registros, ct);
             if (iguais.Count > 0) return new ResultadoTriagem.Similares(iguais);
         }
 
-        return new ResultadoTriagem.Aprovado(genero, triagem.TituloCanonico.Trim(), palavras);
+        return new ResultadoTriagem.Aprovado(genero, triagem.TituloCanonico.Trim(), palavras) { RegistrosIa = registros };
     }
 
     private async Task<List<CursoSimilar>> BuscarCandidatos(string titulo, List<string> palavras, Guid usuarioId, CancellationToken ct)
@@ -88,7 +94,7 @@ public sealed class ServicoTriagem(
     }
 
     private async Task<List<CursoSimilar>> JulgarSimilares(
-        string pedido, string titulo, List<CursoSimilar> candidatos, CancellationToken ct)
+        string pedido, string titulo, List<CursoSimilar> candidatos, List<Guid> registros, CancellationToken ct)
     {
         var lista = new StringBuilder();
         foreach (var c in candidatos) lista.AppendLine($"- id: {c.Id} | {c.Titulo} — {c.Descricao}");
@@ -114,6 +120,7 @@ public sealed class ServicoTriagem(
             Esforco = opcoes.Value.Esforcos.Triagem,
         }, ct);
         await orcamento.Registrar(null, Etapas.JuizSimilaridade, resposta, ct);
+        if (resposta.RegistroId is { } r2) registros.Add(r2);
 
         var ids = resposta.Json.GetProperty("ids_iguais").EnumerateArray()
             .Select(e => Guid.TryParse(e.GetString(), out var id) ? id : Guid.Empty)

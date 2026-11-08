@@ -4,6 +4,7 @@ using CourseAi.Geracao.Triagem;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace CourseAi.Features.Cursos;
 
@@ -12,7 +13,8 @@ public sealed record CriarCursoRequest(string Pedido);
 [ApiController]
 [Route("api/cursos")]
 public sealed class CursosController(
-    RepositorioCursos cursos, ServicoTriagem triagem, IOptions<OpcoesIa> opcoes, ILogger<CursosController> logger) : ControllerBase
+    RepositorioCursos cursos, ServicoTriagem triagem, IOptions<OpcoesIa> opcoes, NpgsqlDataSource dataSource,
+    ILogger<CursosController> logger) : ControllerBase
 {
     /// <summary>
     /// Triagem → (bloqueado | cursos parecidos | curso criado). O roteiro é gerado em segundo plano;
@@ -54,6 +56,7 @@ public sealed class CursosController(
             case ResultadoTriagem.Aprovado a:
                 var cursoId = await cursos.Criar(usuarioId, ehAdmin, pedido, a.Genero, a.TituloCanonico, a.PalavrasChave,
                     opcoes.Value.OrcamentoPorCurso, ct);
+                await ClienteIaRegistrado.VincularCurso(dataSource, a.RegistrosIa, cursoId, ct);
                 return CreatedAtAction(nameof(Obter), new { id = cursoId }, new { resultado = "criado", cursoId });
 
             default:

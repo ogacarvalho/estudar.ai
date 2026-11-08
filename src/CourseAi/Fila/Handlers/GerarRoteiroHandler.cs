@@ -45,18 +45,8 @@ public sealed class GerarRoteiroHandler(
             throw new ErroIaException("Orçamento do curso insuficiente para gerar o roteiro.", permanente: true);
 
         var genero = await generos.Obter(curso.GeneroId, ct);
-        var resposta = await ia.GerarJson(new ChamadaIa
-        {
-            Etapa = Etapas.Roteiro,
-            Modelo = opcoes.Value.Modelos.Roteiro,
-            System = [PromptRoteiro.RegrasGerais, PromptRoteiro.Genero(genero)],
-            Mensagem = PromptRoteiro.Mensagem(curso.PedidoOriginal, curso.TituloCanonico, curso.PalavrasChave),
-            Schema = PromptRoteiro.Schema,
-            // O primeiro roteiro real (24 aulas) usou ~18 mil tokens de saída com esforço "high": margem para temas maiores.
-            MaxTokens = opcoes.Value.MaxTokensRoteiro,
-            Esforco = opcoes.Value.Esforcos.Roteiro,
-            Metadados = new Dictionary<string, string> { ["titulo"] = curso.TituloCanonico },
-        }, ct);
+        var resposta = await ia.GerarJson(
+            PromptRoteiro.Chamada(genero, curso.PedidoOriginal, curso.TituloCanonico, curso.PalavrasChave, opcoes.Value, curso.Id), ct);
         await orcamento.Registrar(curso.Id, Etapas.Roteiro, resposta, ct);
 
         var roteiro = LimitesRoteiro.Aplicar(JsonIa.Ler<RoteiroCurso>(resposta.Json));
