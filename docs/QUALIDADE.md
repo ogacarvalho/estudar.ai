@@ -1,0 +1,65 @@
+# Qualidade dos cursos — rubrica e experimentos
+
+Atualizado em: 2026-11-08
+
+## 1. A meta
+
+Um curso é **bom o suficiente** quando alguém que o termina recomendaria a plataforma: aprendeu algo útil e
+correto, conseguiu aplicar e não sentiu que leu "texto de IA". O diagnóstico automático do Inspecionar cobre a
+**forma** (regras dos prompts); esta rubrica cobre o **conteúdo**.
+
+## 2. Rubrica (nota de 1 a 5 por critério)
+
+| Critério | 1 — ruim | 3 — aceitável | 5 — recomendável |
+|---|---|---|---|
+| **Precisão** | Erros factuais ou conselhos perigosos | Correto, mas genérico ou com imprecisões menores | Correto e específico; números, termos e passos conferem |
+| **Profundidade** | Só "faça isso" | Explica o quê e o como | Explica o porquê, como saber se deu certo e o erro comum |
+| **Prática** | Nada para fazer | Exemplos soltos | Exercício ou tarefa realista que o aluno consegue executar |
+| **Progressão** | Aulas repetidas ou fora de ordem | Ordem razoável, alguma repetição | Cada aula se apoia na anterior, sem repetir |
+| **Coerência** | Aulas se contradizem | Pequenas inconsistências | Mesmos números, termos e decisões no curso inteiro |
+| **Adequação** | Ignora o público e o contexto (Brasil, iniciante) | Parcialmente adaptado | Feito para o público do pedido (moeda, leis, ferramentas e exemplos brasileiros) |
+| **Texto** | Enrolado, repetitivo, "cara de IA" | Claro, mas burocrático | Claro, próximo e agradável de ler (e de ouvir na narração) |
+
+**Barra para lançar um gênero:** média ≥ 4 e nenhum critério abaixo de 3 nos cursos de teste.
+
+## 3. Como os experimentos rodam
+
+- A definição fica em `backend/experimentos/*.json`: temas × variantes de modelo/esforço.
+- `dotnet run --project src/CourseAi --launch-profile http -- experimento criar <caminho absoluto do json>` cria um curso
+  privado da plataforma por variante (sem inscrever ninguém) e enfileira o roteiro e as N primeiras aulas.
+  A API em execução processa a fila.
+- `... -- experimento clonar <cursoId> <rotulo> <modeloAula> <esforcoAula> [aulas]` copia o roteiro de um curso para outro,
+  mudando só o modelo das aulas (isola o efeito do redator).
+- Cada curso guarda a variante em `curso.config_ia` e o nome do experimento em `curso.experimento`; o Inspecionar mostra
+  pedidos, respostas, custos e diagnóstico de cada um.
+
+## 4. Experimentos
+
+### 2026-11-08 — modelos (onda 1)
+Temas: "Excel para o trabalho", "Organizar as finanças pessoais", "Marketing no Instagram para pequenos negócios".
+Roteiro: Haiku `low` × Sonnet `medium` × Opus `high` (aulas em Haiku `low`). Depois, o roteiro do Opus clonado com
+aulas em Sonnet `medium`. 12 cursos, 36 aulas, custo total de texto US$ 2,40.
+
+**Roteiro (1 chamada por curso)**
+
+| Modelo | Tempo | Custo | Aulas | Leitura |
+|---|---|---|---|---|
+| Haiku `low` | 25–40 s | US$ 0,003–0,005 | 16–18 | Correto e genérico; cauteloso demais (evita até conceitos básicos para "não indicar produto") |
+| Sonnet `medium` | 52–61 s | US$ 0,08–0,10 | 20–27 | Sólido e completo, mas exemplos soltos entre as aulas |
+| Opus `high` | 147–191 s | US$ 0,32–0,43 | 22–27 | Muito superior: personagens fixos com os mesmos números do início ao fim, contexto brasileiro (13º, IPVA, Pix, FGC, golpes), armadilha de cada aula, fronteiras claras entre aulas |
+
+**Aula (mesmo plano, redator diferente)**
+
+| Redator | Custo/aula | Leitura |
+|---|---|---|
+| Haiku `low` sobre roteiro do Haiku | US$ 0,002–0,003 | Correto e útil, sem fio condutor entre aulas |
+| Haiku `low` sobre roteiro do Opus | US$ 0,004–0,005 | 50–70% mais conteúdo; bom (≈ 4/5); deslizes de coerência e de detalhes técnicos (3 atalhos de Mac errados no Excel) |
+| Sonnet `medium` sobre roteiro do Opus | US$ 0,076–0,095 | Um pouco melhor: amarra exemplos, acerta os detalhes técnicos; custa ~20× o Haiku |
+
+**Conclusões**
+1. O roteiro é a alavanca: o salto de qualidade do curso vem do Opus, e o roteiro dele melhora também as aulas do Haiku.
+2. Aulas em Sonnet não cabem no teto (20 aulas ≈ US$ 1,80); a diferença para o Haiku é pequena por aula.
+3. Configuração candidata: roteiro Opus `high` + aulas Haiku `low` ≈ US$ 0,40 + 20 × 0,005 ≈ **US$ 0,50 de texto por curso**.
+4. A testar: Opus `medium` no roteiro (tempo e custo), Haiku `medium` nas aulas (precisão de detalhes), e as correções de
+   estrutura (fatos do curso, revisão de detalhes técnicos).
+5. O tempo do roteiro no Opus (2,5–3 min) exige mudança de UX: estrutura primeiro e detalhamento em paralelo, ou streaming.

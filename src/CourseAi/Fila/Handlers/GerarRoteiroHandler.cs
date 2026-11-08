@@ -27,6 +27,7 @@ public sealed class GerarRoteiroHandler(
         public string[] PalavrasChave { get; set; } = [];
         public Guid GeneroId { get; set; }
         public int VersaoRoteiro { get; set; }
+        public string? ConfigIa { get; set; }
     }
 
     public async Task Executar(JobDb job, CancellationToken ct)
@@ -35,7 +36,7 @@ public sealed class GerarRoteiroHandler(
         await using (var conexao = await dataSource.OpenConnectionAsync(ct))
         {
             curso = await conexao.QuerySingleOrDefaultAsync<CursoParaRoteiro>("""
-                SELECT id, status, pedido_original, titulo_canonico, palavras_chave, genero_id, versao_roteiro
+                SELECT id, status, pedido_original, titulo_canonico, palavras_chave, genero_id, versao_roteiro, config_ia::text AS config_ia
                 FROM courseai.curso WHERE id = @AlvoId
                 """, new { job.AlvoId });
         }
@@ -46,7 +47,8 @@ public sealed class GerarRoteiroHandler(
 
         var genero = await generos.Obter(curso.GeneroId, ct);
         var resposta = await ia.GerarJson(
-            PromptRoteiro.Chamada(genero, curso.PedidoOriginal, curso.TituloCanonico, curso.PalavrasChave, opcoes.Value, curso.Id), ct);
+            PromptRoteiro.Chamada(genero, curso.PedidoOriginal, curso.TituloCanonico, curso.PalavrasChave,
+                opcoes.Value.Com(ConfigIaCurso.Ler(curso.ConfigIa)), curso.Id), ct);
         await orcamento.Registrar(curso.Id, Etapas.Roteiro, resposta, ct);
 
         var roteiro = LimitesRoteiro.Aplicar(JsonIa.Ler<RoteiroCurso>(resposta.Json));
@@ -60,10 +62,15 @@ public sealed class GerarRoteiroHandler(
         await using var conexao = await dataSource.OpenConnectionAsync(ct);
         await using var transacao = await conexao.BeginTransactionAsync(ct);
 
+        // O curso pode ter sido arquivado enquanto a IA escrevia: nesse caso, descarta o roteiro (não desarquiva).
+        var statusAtual = await conexao.ExecuteScalarAsync<string?>(
+            "SELECT status FROM courseai.curso WHERE id = @Id FOR UPDATE", new { curso.Id }, transacao);
+        if (statusAtual != "gerando_roteiro") return;
+
         // Re-gerar roteiro: a estrutura anterior é descartada.
         await conexao.ExecuteAsync("DELETE FROM courseai.modulo WHERE curso_id = @Id", new { curso.Id }, transacao);
 
-        Guid? primeiraAula = null;
+        var aulasCriadas = new List<Guid>();
         var ordemModulo = 0;
         foreach (var modulo in roteiro.Modulos)
         {
@@ -76,7 +83,7 @@ public sealed class GerarRoteiroHandler(
             foreach (var aula in modulo.Aulas)
             {
                 var aulaId = Guid.CreateVersion7();
-                primeiraAula ??= aulaId;
+                aulasCriadas.Add(aulaId);
                 await conexao.ExecuteAsync("""
                     INSERT INTO courseai.aula (id, modulo_id, ordem, titulo, plano_json, minutos_estimados)
                     VALUES (@Id, @ModuloId, @Ordem, @Titulo, @Plano::jsonb, @Minutos)
@@ -107,8 +114,10 @@ public sealed class GerarRoteiroHandler(
             Prioridades.PreCarga, transacao: transacao);
 
         // Pré-carga: a primeira aula começa a ser escrita antes de o aluno abrir.
-        if (primeiraAula is { } aulaId1)
-            await FilaJobs.Enfileirar(conexao, TiposJob.GerarAula, aulaId1, FilaJobs.ChaveAula(aulaId1, 1), Prioridades.PreCarga, transacao: transacao);
+        // Experimentos podem pedir as N primeiras (config_ia.aulasIniciais) para comparar variantes.
+        var iniciais = Math.Max(1, ConfigIaCurso.Ler(curso.ConfigIa)?.AulasIniciais ?? 1);
+        foreach (var aulaId in aulasCriadas.Take(iniciais))
+            await FilaJobs.Enfileirar(conexao, TiposJob.GerarAula, aulaId, FilaJobs.ChaveAula(aulaId, 1), Prioridades.PreCarga, transacao: transacao);
 
         await transacao.CommitAsync(ct);
     }

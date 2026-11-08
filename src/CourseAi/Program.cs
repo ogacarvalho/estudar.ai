@@ -104,6 +104,7 @@ IClienteIa CriarClienteIa(IServiceProvider sp)
 builder.Services.AddSingleton<RepositorioGeneros>();
 builder.Services.AddSingleton<ServicoOrcamento>();
 builder.Services.AddSingleton<ServicoTriagem>();
+builder.Services.AddSingleton<CourseAi.Geracao.Experimentos.ServicoExperimentos>();
 builder.Services.AddSingleton<RepositorioCursos>();
 builder.Services.AddSingleton<CourseAi.Features.Admin.RegistroAcessoAdmin>();
 
@@ -171,6 +172,13 @@ var app = builder.Build();
 var pastaBase = AppContext.BaseDirectory;
 await app.Services.GetRequiredService<ExecutorMigracoes>().Executar(Path.Combine(pastaBase, "db", "migracoes"));
 await app.Services.GetRequiredService<SeedGeneros>().Executar(Path.Combine(pastaBase, "generos"));
+
+// Modo linha de comando dos experimentos de qualidade: só enfileira; a API em execução processa a fila.
+if (args.FirstOrDefault() == "experimento")
+{
+    await app.Services.GetRequiredService<CourseAi.Geracao.Experimentos.ServicoExperimentos>().ExecutarCli(args[1..]);
+    return;
+}
 
 app.UseExceptionHandler();
 app.UseAuthentication();

@@ -21,7 +21,7 @@ public sealed class GerarAulaHandler(
 
     private sealed record AulaParaGerar(
         Guid Id, string Titulo, string Status, string PlanoJson, int OrdemGlobal,
-        Guid CursoId, string CursoStatus, string RoteiroJson, Guid GeneroId, string ModuloTitulo);
+        Guid CursoId, string CursoStatus, string RoteiroJson, Guid GeneroId, string ModuloTitulo, string? ConfigIa);
 
     public async Task Executar(JobDb job, CancellationToken ct)
     {
@@ -34,7 +34,7 @@ public sealed class GerarAulaHandler(
                        (SELECT count(*) FROM courseai.aula a2 JOIN courseai.modulo m2 ON m2.id = a2.modulo_id
                         WHERE m2.curso_id = m.curso_id AND (m2.ordem, a2.ordem) < (m.ordem, a.ordem))::int AS ordem_global,
                        c.id AS curso_id, c.status AS curso_status, c.roteiro_json::text AS roteiro_json, c.genero_id,
-                       m.titulo AS modulo_titulo
+                       m.titulo AS modulo_titulo, c.config_ia::text AS config_ia
                 FROM courseai.aula a
                 JOIN courseai.modulo m ON m.id = a.modulo_id
                 JOIN courseai.curso c ON c.id = m.curso_id
@@ -81,7 +81,7 @@ public sealed class GerarAulaHandler(
         IReadOnlyList<string> blocos, CancellationToken ct) =>
         ia.GerarJson(PromptAula.Chamada(genero,
             new PromptAula.ContextoAula(aula.CursoId, aula.Id, aula.Titulo, aula.RoteiroJson, plano, aula.ModuloTitulo, anterior, proxima),
-            blocos, opcoes.Value), ct);
+            blocos, opcoes.Value.Com(ConfigIaCurso.Ler(aula.ConfigIa))), ct);
 
     /// <summary>Descarta blocos de tipo não permitido (defesa extra além do schema).</summary>
     public static string FiltrarBlocos(JsonElement json, HashSet<string> permitidos)

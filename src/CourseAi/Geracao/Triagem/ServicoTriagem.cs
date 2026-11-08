@@ -33,7 +33,8 @@ public sealed class ServicoTriagem(
     IClienteIa ia, RepositorioGeneros generos, ServicoOrcamento orcamento,
     NpgsqlDataSource dataSource, IOptions<OpcoesIa> opcoes)
 {
-    public async Task<ResultadoTriagem> Executar(string pedido, Guid usuarioId, CancellationToken ct)
+    /// <param name="verificarSimilares">Falso nos experimentos: o tema é gerado mesmo que já exista curso parecido.</param>
+    public async Task<ResultadoTriagem> Executar(string pedido, Guid usuarioId, CancellationToken ct, bool verificarSimilares = true)
     {
         var listaGeneros = await generos.ListarAtivos(ct);
         var registros = new List<Guid>();
@@ -59,7 +60,7 @@ public sealed class ServicoTriagem(
                      ?? listaGeneros.First(g => g.Slug == "geral");
         var palavras = triagem.PalavrasChave.Select(p => p.Trim().ToLowerInvariant()).Where(p => p.Length > 0).Distinct().ToList();
 
-        var candidatos = await BuscarCandidatos(triagem.TituloCanonico, palavras, usuarioId, ct);
+        var candidatos = verificarSimilares ? await BuscarCandidatos(triagem.TituloCanonico, palavras, usuarioId, ct) : [];
         if (candidatos.Count > 0)
         {
             var iguais = await JulgarSimilares(pedido, triagem.TituloCanonico, candidatos, registros, ct);

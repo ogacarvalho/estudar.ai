@@ -189,6 +189,7 @@ public sealed class InspecaoController(
                 'aulasGeradas', c.aulas_geradas, 'minutosEstimados', c.minutos_estimados, 'custoUsd', c.custo_usd,
                 'orcamentoUsd', c.orcamento_usd, 'capaArquivoId', c.capa_arquivo_id, 'publicadoEm', c.publicado_em,
                 'criadoEm', c.criado_em, 'atualizadoEm', c.atualizado_em,
+                'configIa', c.config_ia, 'experimento', c.experimento,
                 'inscritos', (SELECT count(*) FROM courseai.inscricao i WHERE i.curso_id = c.id AND i.cancelada_em IS NULL),
                 'dono', jsonb_build_object('id', u.id, 'email', u.email, 'nome', u.nome_exibicao, 'plano', u.plano, 'papel', u.papel),
                 'genero', jsonb_build_object(
