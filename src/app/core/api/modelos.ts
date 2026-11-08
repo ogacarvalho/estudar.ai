@@ -106,7 +106,11 @@ export type Bloco =
   | { tipo: 'dica'; texto: string }
   | { tipo: 'alerta'; nivel: 'atencao' | 'seguranca'; texto: string }
   | { tipo: 'diagrama'; mermaid: string; legenda: string }
-  | { tipo: 'imagem'; prompt: string; estilo: string; alt: string; legenda: string; url?: string | null }
+  | {
+      tipo: 'imagem'; prompt: string; estilo: string; alt: string; legenda: string; url?: string | null;
+      /** "abertura": a imagem larga que abre a aula, como a capa de um capítulo. */
+      papel?: 'abertura' | null;
+    }
   | { tipo: 'resumo'; pontos: string[]; gancho?: string | null }
   | { tipo: 'pronuncia'; itens: { palavra: string; silabas: string; observacao: string | null }[] }
   | { tipo: 'checklist'; itens: string[] }

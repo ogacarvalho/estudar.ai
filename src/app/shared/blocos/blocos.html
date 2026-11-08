@@ -8,11 +8,17 @@
     }
 
     @case ('passo_a_passo') {
+      @let indiceBloco = $index;
       <section class="bloco">
         <h4 class="titulo-bloco">{{ bloco.titulo || 'Passo a passo' }}</h4>
-        <ol class="passos">
+        <ol class="passos interativos">
           @for (passo of bloco.passos; track $index) {
-            <li>
+            <li
+              [style.--i]="$index"
+              [class.feito]="passoFeito(indiceBloco, $index)"
+              (click)="alternarPasso(indiceBloco, $index)"
+              [attr.title]="passoFeito(indiceBloco, $index) ? 'Desmarcar passo' : 'Marcar passo como feito'"
+            >
               <strong>{{ passo.titulo }}</strong>
               <app-markdown [texto]="passo.descricao" />
               @if (passo.dica) { <p class="nota">Dica: {{ passo.dica }}</p> }
@@ -152,8 +158,8 @@
     }
 
     @case ('imagem') {
-      <section class="bloco bloco-midia">
-        <app-imagem-aula [url]="bloco.url!" [alt]="bloco.alt" [legenda]="bloco.legenda" />
+      <section class="bloco bloco-midia" [class.bloco-abertura]="bloco.papel === 'abertura'">
+        <app-imagem-aula [url]="bloco.url!" [alt]="bloco.alt" [legenda]="bloco.legenda" [abertura]="bloco.papel === 'abertura'" />
       </section>
     }
 

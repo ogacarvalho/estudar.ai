@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterRenderEffect, effect, inject, input, signal } from '@angular/core';
 import { PlayerAula } from './player-aula';
 import { Bloco } from '../../core/api/modelos';
 import { Calculadora, Modelo } from './interativos';
@@ -122,12 +122,46 @@ export class Blocos {
   /** Bloco sendo narrado: fica nítido e os demais levemente desfocados. */
   readonly ativo = input<number | null>(null);
 
+  /** Passos marcados como feitos pelo aluno (chave "bloco:passo"), só nesta visita. */
+  readonly passosFeitos = signal<ReadonlySet<string>>(new Set());
+
+  alternarPasso(bloco: number, passo: number): void {
+    if (!document.getSelection()?.isCollapsed) return;   // selecionando texto (marcar, perguntar): não é um toque
+    const chave = `${bloco}:${passo}`;
+    this.passosFeitos.update((feitos) => {
+      const novo = new Set(feitos);
+      if (!novo.delete(chave)) novo.add(chave);
+      return novo;
+    });
+  }
+
+  passoFeito(bloco: number, passo: number): boolean {
+    return this.passosFeitos().has(`${bloco}:${passo}`);
+  }
+
   /** "res-er-VA-tion" → sílabas, marcando a tônica (escrita em maiúsculas pelo redator). */
   silabas(texto: string): { texto: string; tonica: boolean }[] {
     return texto.split('-').map((s) => ({ texto: s, tonica: /\p{Lu}/u.test(s) && s === s.toUpperCase() }));
   }
 
   constructor() {
+    // Os blocos surgem (fade + leve subida) quando entram na tela; os que chegam juntos entram em sequência.
+    const revelar = new IntersectionObserver((entradas) => {
+      let ordem = 0;
+      for (const entrada of entradas) {
+        if (!entrada.isIntersecting) continue;
+        const item = entrada.target as HTMLElement;
+        item.style.setProperty('--atraso', `${Math.min(ordem++, 6) * 70}ms`);
+        item.classList.add('revelado');
+        revelar.unobserve(item);
+      }
+    }, { rootMargin: '0px 0px -8% 0px' });
+    afterRenderEffect(() => {
+      this.blocos();
+      this.elemento.nativeElement.querySelectorAll<HTMLElement>('.item:not(.revelado)').forEach((item) => revelar.observe(item));
+    });
+    inject(DestroyRef).onDestroy(() => revelar.disconnect());
+
     // Acompanha a narração: se o bloco lido sai da tela, rola suavemente até ele.
     effect(() => {
       const indice = this.ativo();

@@ -5,6 +5,28 @@
 .item { display: grid; min-width: 0; transition: filter var(--duracao-lenta) var(--curva-padrao), opacity var(--duracao-lenta) var(--curva-padrao); }
 :host(.lendo) .item:not(.em-foco) { filter: blur(1.5px); opacity: 0.45; cursor: pointer; }   /* tocar aqui para de ouvir */
 
+/* Surgir ao rolar: invisível até entrar na tela; depois um fade com leve subida. "backwards" (e não "both"): ao
+   terminar, a animação solta o bloco, e o desfoque da narração continua valendo. */
+.item:not(.revelado) { opacity: 0; }
+.item.revelado { animation: surgir-bloco 640ms var(--curva-padrao) var(--atraso, 0ms) backwards; }
+@keyframes surgir-bloco { from { opacity: 0; transform: translateY(14px); } }
+
+/* Imagem de abertura: a capa do capítulo, larga, colada ao título. */
+.bloco-abertura { padding: 0; }
+
+/* Passo a passo interativo: os passos entram em sequência e o aluno marca os que já fez. */
+.item.revelado .passos.interativos li { animation: surgir-bloco 520ms var(--curva-padrao) calc(var(--atraso, 0ms) + 160ms + var(--i, 0) * 90ms) backwards; }
+.passos.interativos li { cursor: pointer; border-radius: var(--raio-sm); transition: opacity var(--duracao-padrao); }
+.passos.interativos li::before { transition: background-color var(--duracao-padrao), color var(--duracao-padrao), transform var(--duracao-padrao) var(--curva-padrao); }
+.passos.interativos li:hover::before { transform: scale(1.08); }
+.passos.interativos li.feito { opacity: 0.6; }
+.passos.interativos li.feito::before { content: '✓'; background: var(--cor-acao); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .item:not(.revelado) { opacity: 1; }
+  .item.revelado, .item.revelado .passos.interativos li { animation: none; }
+}
+
 /* Blocos de texto puro fluem como texto corrido (só recuo lateral); os coloridos são cartões com p-6. */
 .bloco { display: grid; gap: var(--esp-3); min-width: 0; padding: 0 var(--esp-6); border-radius: var(--raio-lg); background: var(--cor-superficie); }
 .bloco-exemplo, .bloco-pratica, .bloco-dica, .bloco-alerta, .bloco-atencao { padding: var(--esp-6); }

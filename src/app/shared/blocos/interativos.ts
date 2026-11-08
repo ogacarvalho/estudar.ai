@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { BlocoCalculadora, BlocoModelo, UnidadeCalculo } from '../../core/api/modelos';
 import { avaliar } from './expressao';
 import { Markdown } from './renderizadores';
@@ -47,10 +47,10 @@ export function lerNumero(texto: string): number {
       }
     </div>
     <div class="resultados" aria-live="polite">
-      @for (r of resultados(); track $index) {
+      @for (r of resultados(); track $index; let i = $index) {
         <div class="resultado">
           <span class="rotulo">{{ r.rotulo }}</span>
-          <strong>{{ r.texto }}</strong>
+          <strong>{{ textoExibido(i) }}</strong>
         </div>
       }
     </div>
@@ -93,9 +93,41 @@ export class Calculadora {
       if (!invalido) {
         try { valor = avaliar(r.formula, valores); } catch { valor = NaN; }
       }
-      return { rotulo: r.rotulo, texto: formatarValor(valor, r.unidade, r.sufixo) };
+      return { rotulo: r.rotulo, valor, unidade: r.unidade, sufixo: r.sufixo };
     });
   });
+
+  /** Valores na tela: ao mudar um campo, cada resultado conta até o novo valor (em vez de trocar seco). */
+  private readonly exibidos = signal<number[]>([]);
+  private quadro = 0;
+
+  textoExibido(i: number): string {
+    const r = this.resultados()[i];
+    return formatarValor(this.exibidos()[i] ?? r.valor, r.unidade, r.sufixo);
+  }
+
+  constructor() {
+    effect(() => {
+      const alvos = this.resultados().map((r) => r.valor);
+      const inicio = untracked(this.exibidos);
+      cancelAnimationFrame(this.quadro);
+      // Primeira vez, valor inválido ou movimento reduzido: mostra direto.
+      if (inicio.length !== alvos.length || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.exibidos.set(alvos);
+        return;
+      }
+      const t0 = performance.now();
+      const passo = (agora: number) => {
+        const p = Math.min(1, (agora - t0) / 450);
+        const suave = 1 - (1 - p) ** 3;
+        this.exibidos.set(alvos.map((alvo, i) =>
+          Number.isFinite(alvo) && Number.isFinite(inicio[i]) ? inicio[i] + (alvo - inicio[i]) * suave : alvo));
+        if (p < 1) this.quadro = requestAnimationFrame(passo);
+      };
+      this.quadro = requestAnimationFrame(passo);
+    });
+    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.quadro));
+  }
 
   mudar(indice: number, texto: string): void {
     this.textos.update((lista) => lista.map((t, i) => (i === indice ? texto : t)));
