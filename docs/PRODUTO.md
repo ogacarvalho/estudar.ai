@@ -137,7 +137,9 @@ Selecionar texto numa aula (tela normal ou modo leitura) abre um menu discreto, 
 ### 6.5 Mais visual sem custo
 - Mais tipos de diagrama (Mermaid): além de fluxograma, sequência, mapa mental e linha do tempo, também pizza,
   gráfico de barras/linhas e quadrante.
-- **Mapa do curso**: mapa mental do curso montado a partir do roteiro, na página do curso.
+- **Mapa do curso**: o curso inteiro numa tela (um módulo por coluna, aulas com estado: feita, atual, bloqueada),
+  aberto pelo botão "Mapa" na página do curso. Montado da estrutura, sem IA. (Um mapa mental em Mermaid foi testado
+  e descartado: layout imprevisível e títulos cortados.)
 
 ### 6.6 Locutor (narração natural)
 Quando alguém pede o áudio de uma aula pela primeira vez, um papel de **locutor** (Haiku, barato) reescreve a
