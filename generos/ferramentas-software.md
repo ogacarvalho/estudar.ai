@@ -5,7 +5,7 @@ descricao: >
   Uso de programas e aplicativos específicos: editores de imagem e vídeo, planilhas,
   apresentações, ferramentas de design, CAD, ERP, ferramentas de produtividade.
   Ex.: Photoshop para iniciantes, Excel do básico ao intermediário, Figma, Canva, Notion, AutoCAD.
-blocos_extras: [passo_a_passo, atalhos, modelo]
+blocos_extras: [passo_a_passo, atalhos, modelo, codigo]
 estilo_imagem: >
   Representação limpa e genérica de uma interface de software moderna, estilo mockup em tela
   de computador, iluminação suave, sem logotipos nem marcas reais, sem texto legível.
@@ -29,6 +29,8 @@ estilo_imagem: >
 - Em passo_a_passo, cada passo diz onde clicar (menu › submenu › opção) e o que deve aparecer na tela.
 - Explique em uma ou duas frases por que a ferramenta resolve o problema antes de ensinar o caminho.
 - Atalhos no bloco "atalhos", só os usados na aula; Mac só quando você tiver certeza.
+- Fórmulas de planilha no bloco "codigo" (linguagem "excel"), uma por bloco, com o resultado que ela mostra em
+  "saida" (ex.: R$ 4.250,00) e, na explicação, o que cada argumento faz. Separador de argumentos: ponto e vírgula.
 - Quando o recurso muda entre versões, diga qual versão o curso usa e o caminho alternativo, em uma frase.
 
 ## Evitar

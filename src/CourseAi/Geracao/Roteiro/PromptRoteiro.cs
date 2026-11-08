@@ -58,13 +58,15 @@ public static class PromptRoteiro
           a tela, o prato, o antes e depois); "diagrama" quando houver processo, fluxo, comparação ou números para
           enxergar (pizza, barras, linha do tempo). Até 3 visuais por aula, no máximo 2 imagens por aula e 8 no curso
           (a imagem de abertura não conta). Cada "descricao" diz exatamente o que aparece, sem repetir outra.
+          Imagens mostram cenas e objetos, nunca texto para ler (placas, telas com palavras, balões): o gerador de
+          imagem não escreve direito. O que o aluno precisa ler vira diagrama, tabela ou bloco.
         - "minutos_estimados": tempo realista de estudo, entre 5 e 15.
         - "ficha_do_curso": 5 a 10 itens curtos com os fatos que TODAS as aulas respeitam: o personagem ou cenário
           fixo (nome, situação, números), valores de referência (ex.: a receita base), a versão da ferramenta,
           a terminologia e as decisões técnicas do curso. São FATOS de referência, não regras de redação: nada de
           "toda aula deve incluir...", que faria o mesmo conteúdo se repetir em todas as aulas.
         - "idioma_alvo": em cursos de idiomas, o idioma ensinado (ex.: "en-US", "en-GB", "es", "fr", "it", "ja", "zh");
-          null nos demais cursos. A narração em áudio usa a voz desse idioma nas falas e palavras estrangeiras.
+          null nos demais cursos.
         - "aviso": se o tema pede um aviso geral (ex.: conteúdo educativo, valores ilustrativos, procure um
           profissional), escreva-o aqui, uma vez, em 1 ou 2 frases; a plataforma mostra no curso e as aulas não o
           repetem. Use null se não for necessário. Alertas específicos de risco ficam só nas aulas em que o risco aparece.

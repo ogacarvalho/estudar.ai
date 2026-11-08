@@ -8,22 +8,12 @@ public sealed class OpcoesTts
 {
     public const string Secao = "Tts";
     public string Url { get; set; } = "http://127.0.0.1:8880";
+    /// <summary>
+    /// Uma voz só, do começo ao fim. Palavras estrangeiras chegam reescritas para essa voz (campo "leitura" e
+    /// locutor), o que funciona para qualquer idioma, sem depender das vozes estrangeiras do Kokoro.
+    /// </summary>
     public string Voz { get; set; } = "pf_dora";
 
-    /// <summary>Voz do Kokoro por idioma ensinado (cursos de idiomas). Procura o código exato, depois o prefixo (en-US → en).</summary>
-    public Dictionary<string, string> VozesPorIdioma { get; set; } = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["en"] = "af_heart", ["en-US"] = "af_heart", ["en-GB"] = "bf_emma", ["es"] = "ef_dora", ["fr"] = "ff_siwis",
-        ["it"] = "if_sara", ["ja"] = "jf_alpha", ["zh"] = "zf_xiaobei", ["hi"] = "hf_alpha",
-    };
-
-    public string VozPara(string? idioma)
-    {
-        if (string.IsNullOrWhiteSpace(idioma)) return Voz;
-        if (VozesPorIdioma.TryGetValue(idioma, out var exata)) return exata;
-        var prefixo = idioma.Split('-', '_')[0];
-        return VozesPorIdioma.TryGetValue(prefixo, out var geral) ? geral : Voz;
-    }
     public double Velocidade { get; set; } = 1.0;
     public string Ffmpeg { get; set; } = "ffmpeg";
 
@@ -34,13 +24,13 @@ public sealed class OpcoesTts
 /// <summary>Cliente do serviço Kokoro local (API compatível com OpenAI: POST /v1/audio/speech → WAV).</summary>
 public sealed class ClienteKokoro(HttpClient http, IOptions<OpcoesTts> opcoes)
 {
-    public async Task<byte[]> Sintetizar(string texto, CancellationToken ct, string? idioma = null)
+    public async Task<byte[]> Sintetizar(string texto, CancellationToken ct)
     {
         using var resposta = await http.PostAsJsonAsync($"{opcoes.Value.Url.TrimEnd('/')}/v1/audio/speech", new
         {
             model = "kokoro",
             input = texto,
-            voice = opcoes.Value.VozPara(idioma),
+            voice = opcoes.Value.Voz,
             speed = opcoes.Value.Velocidade,
             response_format = "wav",
         }, ct);

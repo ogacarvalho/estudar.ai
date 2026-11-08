@@ -45,34 +45,51 @@ public class MarcasAudioTestes
     }
 }
 
-public class NarracaoIdiomaTestes
+public class NarracaoLeituraTestes
 {
-    private static readonly System.Text.Json.JsonElement Conteudo = System.Text.Json.JsonDocument.Parse("""
+    private static readonly JsonElement Conteudo = JsonDocument.Parse("""
         { "blocos": [
           { "tipo": "texto", "markdown": "Na imigração, seja breve." },
-          { "tipo": "dialogo", "falas": [ { "personagem": "Ana", "texto": "I'm here for vacation.", "traducao": "Estou de férias." } ] }
+          { "tipo": "dialogo", "falas": [ { "personagem": "Ana", "texto": "I'm here for vacation.", "traducao": "Estou de férias.", "leitura": "Áim rír for veiquêichan." } ] },
+          { "tipo": "vocabulario", "itens": [ { "termo": "passport", "traducao": "passaporte", "leitura": "péspórt" }, { "termo": "visa", "traducao": "visto", "leitura": null } ] }
         ] }
         """).RootElement;
 
     [Fact]
-    public void Curso_de_idiomas_le_o_estrangeiro_na_voz_do_idioma_e_a_traducao_em_portugues()
+    public void Fala_estrangeira_e_narrada_pela_leitura_e_a_traducao_em_portugues()
     {
-        var trechos = CourseAi.Geracao.Blocos.Narracao.TrechosPorBloco("Aula", Conteudo, "en-US");
-        Assert.Contains(trechos, t => t.Texto == "I'm here for vacation." && t.Idioma == "en-US");
-        Assert.Contains(trechos, t => t.Texto == "Estou de férias." && t.Idioma == null);
+        var textos = Narracao.TrechosPorBloco("Aula", Conteudo).Select(t => t.Texto).ToList();
+        Assert.Contains("Ana: Áim rír for veiquêichan.", textos);
+        Assert.Contains("Estou de férias.", textos);
+        Assert.DoesNotContain(textos, t => t.Contains("I'm here"));
     }
 
     [Fact]
-    public void Curso_comum_fica_todo_em_portugues()
+    public void Sem_leitura_usa_o_proprio_termo()
     {
-        Assert.All(CourseAi.Geracao.Blocos.Narracao.TrechosPorBloco("Aula", Conteudo), t => Assert.Null(t.Idioma));
+        var textos = Narracao.TrechosPorBloco("Aula", Conteudo).Select(t => t.Texto).ToList();
+        Assert.Contains("péspórt: passaporte.", textos);
+        Assert.Contains("visa: visto.", textos);
     }
+}
+
+public class LeituraDoItemTestes
+{
+    private const string Conteudo = """
+        { "blocos": [
+          { "tipo": "texto", "markdown": "Oi" },
+          { "tipo": "vocabulario", "itens": [ { "termo": "hola", "leitura": " ôla ", "traducao": "oi" }, { "termo": "sí", "leitura": null, "traducao": "sim" } ] },
+          { "tipo": "dialogo", "falas": [ { "personagem": "Ana", "texto": "Gracias", "leitura": "Grássias" } ] }
+        ] }
+        """;
 
     [Theory]
-    [InlineData("en-US", "af_heart")]
-    [InlineData("en-AU", "af_heart")]
-    [InlineData("es", "ef_dora")]
-    [InlineData(null, "pf_dora")]
-    public void Voz_por_idioma(string? idioma, string voz) =>
-        Assert.Equal(voz, new CourseAi.Infra.Tts.OpcoesTts().VozPara(idioma));
+    [InlineData(1, 0, "ôla")]
+    [InlineData(2, 0, "Grássias")]
+    [InlineData(1, 1, null)]   // sem leitura: sem áudio
+    [InlineData(0, 0, null)]   // bloco sem itens
+    [InlineData(1, 5, null)]   // fora da lista
+    [InlineData(9, 0, null)]   // fora da aula
+    public void Acha_a_leitura_pela_posicao(int bloco, int item, string? esperado) =>
+        Assert.Equal(esperado, CourseAi.Geracao.Audio.ServicoAudio.LeituraDoItem(Conteudo, bloco, item));
 }

@@ -3,6 +3,7 @@ using CourseAi.Features.Caderno;
 using CourseAi.Features.Contas;
 using CourseAi.Features.Cursos;
 using CourseAi.Fila;
+using CourseAi.Geracao.Audio;
 using CourseAi.Geracao.Professor;
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +22,7 @@ public sealed record AulaResponse(
 [Route("api/aulas")]
 public sealed partial class AulasController(
     NpgsqlDataSource dataSource, RepositorioCursos cursos, RepositorioCaderno caderno, ServicoProfessor professor,
-    ILogger<AulasController> logger) : ControllerBase
+    ServicoAudio audio, ILogger<AulasController> logger) : ControllerBase
 {
     private sealed record LinhaAula(
         Guid Id, string Titulo, string Status, string? Conteudo, int MinutosEstimados, int VersaoConteudo,
@@ -106,6 +107,31 @@ public sealed partial class AulasController(
 
         await FilaJobs.Enfileirar(conexao, TiposJob.GerarAudioAula, id, chave, Prioridades.Usuario, maxTentativas: 2);
         return Ok(new { status = "gerando" });
+    }
+
+    /// <summary>
+    /// "Ouvir" um item de vocabulário, pronúncia ou diálogo: a leitura do item na voz da aula (gerada na primeira vez e
+    /// guardada). Só itens com "leitura"; o texto vem da aula, nunca do pedido.
+    /// </summary>
+    [HttpGet("{id:guid}/ouvir/{bloco:int}/{item:int}")]
+    public async Task<IActionResult> Ouvir(Guid id, int bloco, int item, CancellationToken ct)
+    {
+        var acesso = await VerificarAcesso(id, ct);
+        if (acesso.Erro is not null) return acesso.Erro;
+        if (acesso.Aula!.Conteudo is not { } conteudo || ServicoAudio.LeituraDoItem(conteudo, bloco, item) is not { } leitura)
+            return Problema(StatusCodes.Status404NotFound, "Este item não tem áudio.");
+
+        try
+        {
+            var caminho = await audio.AudioDaLeitura(leitura, ct);
+            Response.Headers.CacheControl = "private, max-age=86400";
+            return PhysicalFile(caminho, "audio/ogg");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Não foi possível gerar o áudio do item {Bloco}/{Item} da aula {Aula}", bloco, item, id);
+            return Problema(StatusCodes.Status503ServiceUnavailable, "O áudio não está disponível agora.");
+        }
     }
 
     private static JsonElement? Marcas(string? json) => json is null ? null : JsonDocument.Parse(json).RootElement.Clone();

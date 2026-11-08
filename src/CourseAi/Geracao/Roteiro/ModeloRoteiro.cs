@@ -13,7 +13,7 @@ public sealed record RoteiroCurso(
     List<string>? FichaDoCurso = null,
     // Aviso único do curso (ex.: conteúdo educativo, valores ilustrativos), mostrado pela plataforma. Nulo se não houver.
     string? Aviso = null,
-    // Idioma ensinado em cursos de idiomas (ex.: "en-US"); a narração usa a voz desse idioma no conteúdo estrangeiro.
+    // Idioma ensinado em cursos de idiomas (ex.: "en-US"). O áudio usa uma voz só; o estrangeiro chega reescrito ("leitura").
     string? IdiomaAlvo = null,
     // Aula de fechamento com campo próprio: a estrutura garante que todo curso termina com uma missão.
     AulaRoteiro? MissaoFinal = null,

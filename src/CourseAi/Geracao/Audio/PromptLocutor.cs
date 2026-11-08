@@ -3,8 +3,8 @@ using CourseAi.Geracao.Ia;
 
 namespace CourseAi.Geracao.Audio;
 
-/// <summary>Um trecho do roteiro falado: o bloco de origem (-1 = título), o texto e se é fala no idioma estudado.</summary>
-public sealed record TrechoFalado(int Bloco, string Texto, bool Estrangeiro);
+/// <summary>Um trecho do roteiro falado: o bloco de origem (-1 = título) e o texto que a voz lê.</summary>
+public sealed record TrechoFalado(int Bloco, string Texto);
 
 /// <summary>
 /// O locutor (PRODUTO.md §6.6): reescreve a aula para ser OUVIDA. A voz sintética lê exatamente o que recebe, então
@@ -37,16 +37,16 @@ public static class PromptLocutor
         - Atividade prática: leia o enunciado e, se houver, as alternativas ("a primeira…, a segunda…"); nunca diga a
           resposta.
         - Resumo: os pontos em frases corridas, e o gancho no fim.
+        - Palavras de outro idioma (termos técnicos, nomes estrangeiros e, em cursos de idiomas, palavras, frases e
+          falas no idioma estudado): a voz é brasileira e lê tudo com as regras do português. Escreva cada uma como
+          um brasileiro escreveria para ela soar como no idioma original, com a ortografia do português:
+          "Hello, how are you?" → "Rélou, ráu ár iú?"; "feedback" → "fídbéc"; "Guten Morgen" → "Gúten Mórguen";
+          "¿Cuánto cuesta?" → "Cuánto cuésta?". Quando o item do bloco já traz "leitura", use exatamente a leitura.
+          Palavras estrangeiras que a voz já leria certo (ex.: "Pix", "show") ficam como estão.
 
         Formato: uma lista de trechos na ordem da aula. Cada trecho tem 1 a 3 frases (até uns 300 caracteres) e diz de
         qual bloco veio ("bloco": o índice do bloco na lista; -1 para o título, que é o primeiro trecho). Todo bloco
         com conteúdo gera pelo menos um trecho.
-        """;
-
-    public const string RegraIdioma = """
-        Curso de idiomas: palavras, frases e falas no idioma estudado ficam num trecho próprio, escritas no idioma
-        original, com "estrangeiro": true (a voz desse idioma lê esse trecho). Todo o resto, em português, com
-        "estrangeiro": false.
         """;
 
     public static ChamadaIa Chamada(
@@ -54,7 +54,7 @@ public static class PromptLocutor
     {
         Etapa = Etapas.Locutor,
         Modelo = opcoes.Modelos.Locutor,
-        System = idiomaAlvo is null ? [Regras] : [Regras, $"{RegraIdioma}\nIdioma estudado: {idiomaAlvo}"],
+        System = idiomaAlvo is null ? [Regras] : [Regras, $"Curso de idiomas. Idioma estudado: {idiomaAlvo}."],
         Mensagem = $"""
             Título da aula (bloco -1): {titulo}
 
@@ -82,11 +82,10 @@ public static class PromptLocutor
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["bloco", "texto", "estrangeiro"],
+                "required": ["bloco", "texto"],
                 "properties": {
                   "bloco": { "type": "integer", "description": "Índice do bloco de origem; -1 para o título." },
-                  "texto": { "type": "string", "description": "O que a voz vai ler, escrito como se fala." },
-                  "estrangeiro": { "type": "boolean", "description": "true só em cursos de idiomas, para falas no idioma estudado." }
+                  "texto": { "type": "string", "description": "O que a voz vai ler, escrito como se fala (palavras estrangeiras já reescritas para a voz brasileira)." }
                 }
               }
             }
@@ -103,7 +102,7 @@ public static class PromptLocutor
             var texto = t.GetProperty("texto").GetString()?.Trim();
             if (string.IsNullOrEmpty(texto)) continue;
             var bloco = Math.Clamp(t.GetProperty("bloco").GetInt32(), -1, totalBlocos - 1);
-            trechos.Add(new TrechoFalado(bloco, texto, t.GetProperty("estrangeiro").GetBoolean()));
+            trechos.Add(new TrechoFalado(bloco, texto));
         }
         return trechos;
     }

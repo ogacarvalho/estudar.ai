@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using CourseAi.Geracao.Blocos;
 using CourseAi.Geracao.Ia;
@@ -41,9 +43,60 @@ public static class DuracaoWav
 
 /// <summary>Áudio das aulas (Kokoro → WAV por trecho → Opus) e audiolivro (junção das aulas).</summary>
 public sealed class ServicoAudio(
-    NpgsqlDataSource dataSource, ClienteKokoro kokoro, Ffmpeg ffmpeg, RepositorioArquivos arquivos,
-    IClienteIa ia, ServicoOrcamento orcamento, IOptions<OpcoesIa> opcoes, ILogger<ServicoAudio> logger)
+    NpgsqlDataSource dataSource, ClienteKokoro kokoro, Ffmpeg ffmpeg, RepositorioArquivos arquivos, IArmazenamento armazenamento,
+    IClienteIa ia, ServicoOrcamento orcamento, IOptions<OpcoesIa> opcoes, IOptions<OpcoesTts> opcoesTts, ILogger<ServicoAudio> logger)
 {
+    /// <summary>
+    /// A "leitura" de um item de vocabulário, pronúncia ou diálogo (como a voz lê o termo estrangeiro), pela posição
+    /// na aula. Só o que o redator escreveu na aula vira áudio: o endpoint nunca sintetiza texto livre.
+    /// </summary>
+    public static string? LeituraDoItem(string conteudoJson, int bloco, int item)
+    {
+        using var documento = JsonDocument.Parse(conteudoJson);
+        var blocos = documento.RootElement.GetProperty("blocos");
+        if (bloco < 0 || bloco >= blocos.GetArrayLength()) return null;
+        var b = blocos[bloco];
+        var lista = b.TryGetProperty("tipo", out var tipo) ? tipo.GetString() switch
+        {
+            "vocabulario" or "pronuncia" => "itens",
+            "dialogo" => "falas",
+            _ => null,
+        } : null;
+        if (lista is null || !b.TryGetProperty(lista, out var itens) || itens.ValueKind != JsonValueKind.Array
+            || item < 0 || item >= itens.GetArrayLength()) return null;
+        return itens[item].TryGetProperty("leitura", out var l) && l.ValueKind == JsonValueKind.String
+               && l.GetString() is { Length: > 0 } leitura ? leitura.Trim() : null;
+    }
+
+    /// <summary>
+    /// Áudio curto de uma leitura (botão "ouvir"), na mesma voz da aula. Fica guardado pelo conteúdo (voz, velocidade e
+    /// texto): a mesma palavra em outra aula ou curso reaproveita o arquivo. Custo: só o Kokoro local, na primeira vez.
+    /// </summary>
+    public async Task<string> AudioDaLeitura(string leitura, CancellationToken ct)
+    {
+        var tts = opcoesTts.Value;
+        var chave = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{tts.Voz}|{tts.Velocidade}|{leitura}")));
+        var caminho = $"leituras/{chave[..2]}/{chave}.ogg";
+        var fisico = armazenamento.CaminhoFisico(caminho);
+        if (File.Exists(fisico)) return fisico;
+
+        var pasta = Directory.CreateTempSubdirectory("courseai-leitura-");
+        try
+        {
+            var wav = Path.Combine(pasta.FullName, "leitura.wav");
+            await File.WriteAllBytesAsync(wav, await kokoro.Sintetizar(leitura, ct), ct);
+            var ogg = Path.Combine(pasta.FullName, "leitura.ogg");
+            await ffmpeg.ConcatenarParaOpus([wav], ogg, ct);
+            await using (var conteudo = File.OpenRead(ogg))
+                await armazenamento.Salvar(caminho, conteudo, ct);
+            return fisico;
+        }
+        finally
+        {
+            pasta.Delete(recursive: true);
+        }
+    }
+
     private sealed record AulaAudio(Guid Id, string Titulo, string? Conteudo, Guid? AudioArquivoId, Guid CursoId, string? IdiomaAlvo);
 
     /// <summary>Gera o áudio da aula se ainda não existir. Devolve o id do arquivo.</summary>
@@ -78,7 +131,7 @@ public sealed class ServicoAudio(
             for (var i = 0; i < trechos.Count; i++)
             {
                 var wav = Path.Combine(pasta.FullName, $"{i:D4}.wav");
-                var bytes = await kokoro.Sintetizar(trechos[i].Texto, ct, trechos[i].Idioma);
+                var bytes = await kokoro.Sintetizar(trechos[i].Texto, ct);
                 await File.WriteAllBytesAsync(wav, bytes, ct);
                 wavs.Add(wav);
                 if (marcas.Count == 0 || marcas[^1].Bloco != trechos[i].Bloco)
@@ -114,7 +167,7 @@ public sealed class ServicoAudio(
     /// sem áudio: usa a narração derivada dos blocos, como antes. O custo entra no curso, mas não é barrado pelo
     /// orçamento (é um centésimo de centavo e o áudio é gerado uma vez só por aula).
     /// </summary>
-    private async Task<IReadOnlyList<(string Texto, int Bloco, string? Idioma)>> RoteiroFalado(AulaAudio aula, CancellationToken ct)
+    private async Task<IReadOnlyList<(string Texto, int Bloco)>> RoteiroFalado(AulaAudio aula, CancellationToken ct)
     {
         using var documento = JsonDocument.Parse(aula.Conteudo!);
         var blocos = documento.RootElement.GetProperty("blocos");
@@ -125,13 +178,13 @@ public sealed class ServicoAudio(
             await orcamento.Registrar(aula.CursoId, Etapas.Locutor, resposta, ct);
             var falado = PromptLocutor.Ler(resposta.Json, blocos.GetArrayLength());
             if (falado.Count > 0)
-                return falado.Select(t => (t.Texto, t.Bloco, t.Estrangeiro && aula.IdiomaAlvo is not null ? aula.IdiomaAlvo : (string?)null)).ToList();
+                return falado.Select(t => (t.Texto, t.Bloco)).ToList();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Locutor falhou na aula {Aula}; usando a narração dos blocos", aula.Id);
         }
-        return Narracao.TrechosPorBloco(aula.Titulo, documento.RootElement, aula.IdiomaAlvo);
+        return Narracao.TrechosPorBloco(aula.Titulo, documento.RootElement);
     }
 
     /// <summary>Junta os áudios de todas as aulas (gerando os que faltam) num único arquivo.</summary>

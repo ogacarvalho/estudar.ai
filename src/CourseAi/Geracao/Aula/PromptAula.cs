@@ -35,7 +35,8 @@ public static class PromptAula
         - Precisão acima de tudo: na dúvida, generalize em vez de inventar números, datas, leis ou citações.
           Atalhos, menus e comandos: só os que você tem certeza; se não souber o equivalente no Mac, deixe null.
         - Pronúncia (cursos de idiomas): use o bloco "pronuncia" (sílabas com a tônica em MAIÚSCULAS); não descreva
-          pronúncia em texto corrido.
+          pronúncia em texto corrido. Falas, termos e palavras no idioma estudado vão nos blocos "dialogo",
+          "vocabulario" e "pronuncia", cada item com a sua "leitura" (para o áudio e o botão de ouvir).
         - Os "visuais" do plano (imagens e diagramas) têm campos próprios na resposta: "visual_1", "visual_2"...,
           na ordem do plano. Realize cada um e diga em "apos_bloco" depois de qual bloco do corpo ele aparece
           (-1 = logo depois da abertura), no ponto em que ele ajuda o aluno; espalhe-os pela aula.
@@ -65,6 +66,10 @@ public static class PromptAula
           Se não tiver certeza de um detalhe, generalize em vez de manter algo duvidoso.
         - Prática: a resposta precisa estar certa, as alternativas erradas precisam estar de fato erradas e a
           explicação precisa bater com a resposta.
+        - Código: o código funciona como está e a "saida" é exatamente o que ele mostra ao rodar (ou null se não
+          mostra nada). Corrija a saída que não bate com o código.
+        - "leitura" (vocabulário, diálogo, pronúncia): lida em voz alta por um brasileiro, soa como o original, com a
+          sílaba tônica certa e só com letras e acentos do português (á, é, ê, ô, ã, ç...; nada de ë, ü, ö, ʃ).
         - Calculadora: cada fórmula calcula o que o rótulo promete e, com os valores iniciais, dá o resultado citado
           na aula.
         - Coerência: personagens, números e termos de acordo com a "ficha_do_curso" e consistentes dentro da aula
@@ -301,6 +306,13 @@ public static class PromptAula
     }
 
     private const string Texto = "{ \"type\": \"string\" }";
+
+    /// <summary>
+    /// Como a voz (brasileira) deve ler um termo estrangeiro para soar como no idioma original. Vai só para o áudio,
+    /// nunca para a tela: é assim que qualquer idioma é pronunciado direito com uma voz só (PRODUTO.md §6.6).
+    /// </summary>
+    private const string Leitura =
+        "{ \"type\": [\"string\", \"null\"], \"description\": \"Só para o áudio, nunca aparece na tela: o mesmo texto escrito como um brasileiro escreveria para soar como no idioma original, com a ortografia do português (ex.: Hello, how are you? → Rélou, ráu ár iú?; Gracias → Grássias; Guten Morgen → Gúten Mórguen). null se o texto já é português.\" }";
     private const string TextoOpcional = "{ \"type\": [\"string\", \"null\"] }";
     private const string ListaTexto = "{ \"type\": \"array\", \"items\": { \"type\": \"string\" } }";
 
@@ -312,7 +324,8 @@ public static class PromptAula
     /// <summary>Campos de cada tipo de bloco. Referência: docs/GERACAO.md §6.</summary>
     private static readonly Dictionary<string, (string Propriedades, string Obrigatorios)> SchemasBlocos = new()
     {
-        ["texto"] = ($"\"markdown\": {Texto}", "markdown"),
+        // Contrato do campo: o que tem bloco próprio não vai no texto corrido (código, diálogo).
+        ["texto"] = ("\"markdown\": { \"type\": \"string\", \"description\": \"Texto corrido em markdown simples. Código de mais de uma linha, fórmulas de planilha e comandos vão no bloco codigo (se permitido); conversas entre personagens vão no bloco dialogo (se permitido). Um nome curto no meio da frase pode usar `crase`.\" }", "markdown"),
         ["passo_a_passo"] = (
             $"\"titulo\": {TextoOpcional}, \"passos\": " + ListaDe(Objeto(
                 $"\"titulo\": {Texto}, \"descricao\": {Texto}, \"dica\": {TextoOpcional}",
@@ -323,7 +336,14 @@ public static class PromptAula
                 $"\"nome\": {Texto}, \"quantidade\": {TextoOpcional}, \"observacao\": {TextoOpcional}",
                 "\"nome\", \"quantidade\", \"observacao\"")),
             "titulo, itens"),
-        ["codigo"] = ($"\"linguagem\": {Texto}, \"codigo\": {Texto}, \"explicacao\": {Texto}", "linguagem, codigo, explicacao"),
+        // "saida" mostra o resultado de rodar o código em qualquer linguagem, sem executar nada (custo zero).
+        ["codigo"] = (
+            "\"linguagem\": { \"type\": \"string\", \"description\": \"Linguagem em minúsculas (ex.: python, javascript, csharp, java, html, css, sql, bash, excel para fórmulas de planilha).\" }, " +
+            "\"arquivo\": { \"type\": [\"string\", \"null\"], \"description\": \"Nome do arquivo em que este código fica no projeto do curso (ex.: script.js, Program.cs), ou null para um trecho solto.\" }, " +
+            $"\"codigo\": {Texto}, " +
+            "\"saida\": { \"type\": [\"string\", \"null\"], \"description\": \"Exatamente o que aparece ao rodar este código (terminal, console ou resultado da fórmula), linha por linha. null se o código não mostra nada sozinho (ex.: só define uma função, ou é um trecho de um arquivo maior).\" }, " +
+            $"\"explicacao\": {Texto}",
+            "linguagem, arquivo, codigo, saida, explicacao"),
         ["formula"] = ($"\"latex\": {Texto}, \"leitura\": {Texto}, \"explicacao\": {Texto}", "latex, leitura, explicacao"),
         ["exemplo_resolvido"] = ($"\"enunciado\": {Texto}, \"passos\": {ListaTexto}, \"resposta\": {Texto}", "enunciado, passos, resposta"),
         ["exercicio"] = (
@@ -342,13 +362,13 @@ public static class PromptAula
             "itens"),
         ["vocabulario"] = (
             "\"itens\": " + ListaDe(Objeto(
-                $"\"termo\": {Texto}, \"traducao\": {Texto}, \"exemplo\": {TextoOpcional}",
-                "\"termo\", \"traducao\", \"exemplo\"")),
+                $"\"termo\": {Texto}, \"leitura\": {Leitura}, \"traducao\": {Texto}, \"exemplo\": {TextoOpcional}",
+                "\"termo\", \"leitura\", \"traducao\", \"exemplo\"")),
             "itens"),
         ["dialogo"] = (
             "\"falas\": " + ListaDe(Objeto(
-                $"\"personagem\": {Texto}, \"texto\": {Texto}, \"traducao\": {TextoOpcional}",
-                "\"personagem\", \"texto\", \"traducao\"")),
+                $"\"personagem\": {Texto}, \"texto\": {Texto}, \"leitura\": {Leitura}, \"traducao\": {TextoOpcional}",
+                "\"personagem\", \"texto\", \"leitura\", \"traducao\"")),
             "falas"),
         ["dica"] = ($"\"texto\": {Texto}", "texto"),
         ["alerta"] = (
@@ -365,9 +385,10 @@ public static class PromptAula
         ["pronuncia"] = (
             "\"itens\": " + ListaDe(Objeto(
                 "\"palavra\": { \"type\": \"string\", \"description\": \"A palavra ou expressão no idioma do curso.\" }, " +
+                $"\"leitura\": {Leitura}, " +
                 "\"silabas\": { \"type\": \"string\", \"description\": \"A MESMA palavra, com a grafia original, dividida em sílabas por hífen e com a sílaba tônica em MAIÚSCULAS (ex.: va-CA-tion, PASS-port, re-ser-VA-tion). Não é uma transcrição de como se lê.\" }, " +
                 "\"observacao\": { \"type\": [\"string\", \"null\"], \"description\": \"Como articular o som, descrito em palavras (ex.: língua entre os dentes; vogal longa), ou null.\" }",
-                "\"palavra\", \"silabas\", \"observacao\"")),
+                "\"palavra\", \"leitura\", \"silabas\", \"observacao\"")),
             "itens"),
         ["checklist"] = ($"\"itens\": {ListaTexto}", "itens"),
         // Interativos: a IA define dados e fórmulas; o navegador calcula (custo zero ao usar).

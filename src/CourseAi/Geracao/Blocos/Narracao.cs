@@ -13,55 +13,19 @@ public static partial class Narracao
         TrechosPorBloco(titulo, conteudo).Select(t => t.Texto).ToList();
 
     /// <summary>
-    /// Trechos com o índice do bloco de origem (-1 = título), para sincronizar o destaque com o áudio, e o idioma do
-    /// trecho: em cursos de idiomas (<paramref name="idiomaAlvo"/>), falas, termos e palavras estrangeiras levam o idioma
-    /// ensinado para serem lidos pela voz desse idioma; o resto (null) é português.
+    /// Trechos com o índice do bloco de origem (-1 = título), para sincronizar o destaque com o áudio. Itens com
+    /// "leitura" (palavras estrangeiras reescritas para a voz brasileira) são narrados pela leitura.
     /// </summary>
-    public static IReadOnlyList<(string Texto, int Bloco, string? Idioma)> TrechosPorBloco(
-        string titulo, JsonElement conteudo, string? idiomaAlvo = null)
+    public static IReadOnlyList<(string Texto, int Bloco)> TrechosPorBloco(string titulo, JsonElement conteudo)
     {
-        var trechos = new List<(string, int, string?)> { (titulo, -1, null) };
+        var trechos = new List<(string, int)> { (titulo, -1) };
         var indice = 0;
         foreach (var b in conteudo.GetProperty("blocos").EnumerateArray())
         {
             var atual = indice++;
-            var tipo = b.TryGetProperty("tipo", out var t) ? t.GetString() : null;
-            trechos.AddRange(idiomaAlvo is not null && tipo is "dialogo" or "vocabulario" or "pronuncia"
-                ? NoIdioma(b, tipo!, idiomaAlvo).Select(x => (x.Texto, atual, x.Idioma))
-                : DoBloco(b).Select(x => (x, atual, (string?)null)));
+            trechos.AddRange(DoBloco(b).Select(x => (x, atual)));
         }
         return trechos.Where(x => !string.IsNullOrWhiteSpace(x.Item1)).ToList();
-    }
-
-    /// <summary>Blocos com conteúdo no idioma ensinado: o estrangeiro na voz do idioma, a tradução em português.</summary>
-    private static IEnumerable<(string Texto, string? Idioma)> NoIdioma(JsonElement b, string tipo, string idioma)
-    {
-        IEnumerable<JsonElement> L(string campo) =>
-            b.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray() : [];
-        string T(JsonElement e, string campo) =>
-            e.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
-
-        switch (tipo)
-        {
-            case "dialogo":
-                foreach (var f in L("falas"))
-                {
-                    yield return (T(f, "texto"), idioma);
-                    if (T(f, "traducao").Length > 0) yield return (T(f, "traducao"), null);
-                }
-                break;
-            case "vocabulario":
-                foreach (var i in L("itens"))
-                {
-                    yield return (T(i, "termo"), idioma);
-                    yield return ($"{T(i, "traducao")}.", null);
-                }
-                break;
-            case "pronuncia":
-                yield return ("Pronúncia:", null);
-                foreach (var i in L("itens")) yield return (T(i, "palavra"), idioma);
-                break;
-        }
     }
 
     private static IEnumerable<string> DoBloco(JsonElement b)
@@ -71,6 +35,8 @@ public static partial class Narracao
             b.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray() : [];
         string T(JsonElement e, string campo) =>
             e.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+        // Como a voz lê o termo estrangeiro: a leitura, se o redator escreveu uma; senão o próprio termo.
+        string Falado(JsonElement e, string campo) => T(e, "leitura") is { Length: > 0 } leitura ? leitura : T(e, campo);
 
         switch (S("tipo"))
         {
@@ -93,8 +59,14 @@ public static partial class Narracao
             case "exercicio": yield return $"Exercício: {S("enunciado")}"; break;
             case "tabela": yield return S("titulo").Length > 0 ? $"Tabela na tela: {S("titulo")}." : "Tabela na tela."; break;
             case "atalhos": yield return "Os atalhos desta aula estão na tela."; break;
-            case "vocabulario": foreach (var i in L("itens")) yield return $"{T(i, "termo")}: {T(i, "traducao")}."; break;
-            case "dialogo": foreach (var f in L("falas")) yield return $"{T(f, "personagem")}: {T(f, "texto")}"; break;
+            case "vocabulario": foreach (var i in L("itens")) yield return $"{Falado(i, "termo")}: {T(i, "traducao")}."; break;
+            case "dialogo":
+                foreach (var f in L("falas"))
+                {
+                    yield return $"{T(f, "personagem")}: {Falado(f, "texto")}";
+                    if (T(f, "traducao").Length > 0) yield return T(f, "traducao");
+                }
+                break;
             case "dica": yield return $"Dica: {TextoPuro(S("texto"))}"; break;
             case "alerta": yield return $"Atenção: {TextoPuro(S("texto"))}"; break;
             case "diagrama":
@@ -103,7 +75,7 @@ public static partial class Narracao
                 yield return $"Resumo: {string.Join(". ", L("pontos").Select(p => p.GetString()))}";
                 if (S("gancho").Length > 0) yield return S("gancho");
                 break;
-            case "pronuncia": yield return $"Pronúncia na tela: {string.Join(", ", L("itens").Select(i => T(i, "palavra")))}."; break;
+            case "pronuncia": yield return $"Pronúncia: {string.Join(", ", L("itens").Select(i => Falado(i, "palavra")))}."; break;
             case "checklist": yield return $"Checklist: {string.Join("; ", L("itens").Select(p => p.GetString()))}."; break;
             case "calculadora": yield return $"Calculadora na tela: {S("titulo")}. {TextoPuro(S("explicacao"))}"; break;
             case "modelo": yield return $"Modelo para baixar: {S("titulo")}. {TextoPuro(S("descricao"))}"; break;
