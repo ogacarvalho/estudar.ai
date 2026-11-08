@@ -113,7 +113,9 @@ export class PlayerAula {
     });
   }
 
-  private pausar(): void {
+  /** Pausa a narração, se estiver tocando (ex.: o aluno tocou para ouvir uma palavra). "Continuar" retoma dali. */
+  pausar(): void {
+    if (this.estado() !== 'tocando') return;
     if (this.audio) this.audio.pause();
     else speechSynthesis.pause();
     this.estado.set('pausado');

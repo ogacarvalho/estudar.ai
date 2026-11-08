@@ -46,7 +46,7 @@
 
     @case ('codigo') {
       <section class="bloco bloco-codigo">
-        <app-codigo [texto]="bloco.codigo" [linguagem]="bloco.linguagem" [arquivo]="bloco.arquivo" />
+        <app-codigo [texto]="bloco.codigo" [linguagem]="bloco.linguagem" [arquivo]="bloco.arquivo" [saida]="bloco.saida" />
         @if (bloco.explicacao) { <app-markdown class="explicacao-codigo" [texto]="bloco.explicacao" /> }
       </section>
     }
@@ -109,12 +109,13 @@
     }
 
     @case ('vocabulario') {
+      @let indiceVocabulario = $index;
       <section class="bloco">
         <h4 class="titulo-bloco">Vocabulário</h4>
         <dl class="vocabulario">
           @for (item of bloco.itens; track $index) {
             <div>
-              <dt>{{ item.termo }}</dt>
+              <dt>{{ item.termo }}@if (item.leitura && aulaId()) {<app-ouvir class="ouvir-item" [url]="urlOuvir(indiceVocabulario, $index)" [texto]="item.termo" />}</dt>
               <dd>{{ item.traducao }}@if (item.exemplo) { <span class="nota"> • {{ item.exemplo }}</span> }</dd>
             </div>
           }
@@ -123,11 +124,12 @@
     }
 
     @case ('dialogo') {
+      @let indiceDialogo = $index;
       <section class="bloco">
         <h4 class="titulo-bloco">Diálogo</h4>
         <div class="dialogo">
           @for (fala of bloco.falas; track $index) {
-            <p><strong>{{ fala.personagem }}:</strong> {{ fala.texto }}
+            <p><strong>{{ fala.personagem }}:</strong> {{ fala.texto }}@if (fala.leitura && aulaId()) {<app-ouvir class="ouvir-item" [url]="urlOuvir(indiceDialogo, $index)" [texto]="fala.texto" />}
               @if (fala.traducao) { <span class="nota"><br />{{ fala.traducao }}</span> }
             </p>
           }
@@ -172,12 +174,13 @@
       </section>
     }
     @case ('pronuncia') {
+      @let indicePronuncia = $index;
       <section class="bloco">
         <h4 class="titulo-bloco">Pronúncia</h4>
         <ul class="pronuncia">
           @for (item of bloco.itens; track $index) {
             <li>
-              <span class="palavra">{{ item.palavra }}</span>
+              <span class="palavra">{{ item.palavra }}@if (item.leitura && aulaId()) {<app-ouvir class="ouvir-item" [url]="urlOuvir(indicePronuncia, $index)" [texto]="item.palavra" />}</span>
               <span class="silabas">@for (s of silabas(item.silabas); track $index; let ultima = $last) {<span [class.tonica]="s.tonica">{{ s.texto }}</span>@if (!ultima) {<span class="separador">·</span>}}</span>
               @if (item.observacao) { <span class="nota">{{ item.observacao }}</span> }
             </li>

@@ -30,14 +30,15 @@ export function narracaoPorBloco(blocos: Bloco[]): string[][] {
       case 'exercicio': return [`Exercício: ${b.enunciado}`];
       case 'tabela': return [`Tabela na tela${b.titulo ? `: ${b.titulo}` : ''}.`];
       case 'atalhos': return ['Os atalhos desta aula estão na tela.'];
-      case 'vocabulario': return b.itens.map((i) => `${i.termo}: ${i.traducao}.`);
-      case 'dialogo': return b.falas.map((f) => `${f.personagem}: ${f.texto}`);
+      // Termos estrangeiros pela "leitura" (escritos para a voz em português), como no servidor (Narracao.cs).
+      case 'vocabulario': return b.itens.map((i) => `${i.leitura || i.termo}: ${i.traducao}.`);
+      case 'dialogo': return b.falas.flatMap((f) => [`${f.personagem}: ${f.leitura || f.texto}`, ...(f.traducao ? [f.traducao] : [])]);
       case 'dica': return [`Dica: ${textoPuro(b.texto)}`];
       case 'alerta': return [`Atenção: ${textoPuro(b.texto)}`];
       case 'diagrama': return [b.legenda];
       case 'imagem': return [b.legenda];
       case 'resumo': return [`Resumo: ${b.pontos.join('. ')}`, ...(b.gancho ? [b.gancho] : [])];
-      case 'pronuncia': return [`Pronúncia na tela: ${b.itens.map((i) => i.palavra).join(', ')}.`];
+      case 'pronuncia': return [`Pronúncia: ${b.itens.map((i) => i.leitura || i.palavra).join(', ')}.`];
       case 'checklist': return [`Checklist: ${b.itens.join('; ')}.`];
       case 'calculadora': return [`Calculadora na tela: ${b.titulo}. ${textoPuro(b.explicacao)}`];
       case 'modelo': return [`Modelo para baixar: ${b.titulo}. ${textoPuro(b.descricao)}`];

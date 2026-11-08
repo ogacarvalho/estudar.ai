@@ -126,3 +126,5 @@ figcaption { padding: 0 var(--esp-1); text-align: center; font-size: var(--texto
 }
 :host(.leitura) ::ng-deep .markdown :is(h1, h2, h3, h4):not(:first-child) { margin-top: var(--esp-6); }
 :host(.leitura) .nota { font-size: 0.85em; }
+/* Botão "ouvir" ao lado da palavra ou fala: alinhado ao texto, sem empurrar a linha. */
+.ouvir-item { margin: -4px 0 -4px var(--esp-1); }

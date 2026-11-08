@@ -3,6 +3,7 @@ import { PlayerAula } from './player-aula';
 import { Bloco } from '../../core/api/modelos';
 import { Calculadora, Modelo } from './interativos';
 import { Codigo } from './codigo';
+import { Ouvir } from './ouvir';
 import { Diagrama, Formula, ImagemAula, Markdown } from './renderizadores';
 
 type BlocoExercicio = Extract<Bloco, { tipo: 'exercicio' }>;
@@ -105,7 +106,7 @@ export class Exercicio {
  */
 @Component({
   selector: 'app-blocos',
-  imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio, Calculadora, Modelo, Codigo],
+  imports: [Markdown, Formula, Diagrama, ImagemAula, Exercicio, Calculadora, Modelo, Codigo, Ouvir],
   templateUrl: './blocos.html',
   styleUrl: './blocos.css',
   host: { '[class.leitura]': 'leitura()', '[class.lendo]': 'lendoVisivel()', '(click)': 'aoClicar($event)' },
@@ -123,6 +124,12 @@ export class Blocos {
 
   readonly blocos = input.required<Bloco[]>();
   readonly leitura = input(false);
+  /** Aula dos blocos: monta o endereço do "ouvir" de cada palavra e fala. */
+  readonly aulaId = input<string | null>(null);
+
+  urlOuvir(bloco: number, item: number): string {
+    return `/api/aulas/${this.aulaId()}/ouvir/${bloco}/${item}`;
+  }
   /** Bloco sendo narrado: fica nítido e os demais levemente desfocados. */
   readonly ativo = input<number | null>(null);
 

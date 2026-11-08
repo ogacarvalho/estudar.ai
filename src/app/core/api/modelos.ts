@@ -86,7 +86,7 @@ export type Bloco =
   | { tipo: 'texto'; markdown: string }
   | { tipo: 'passo_a_passo'; titulo: string | null; passos: { titulo: string; descricao: string; dica: string | null }[] }
   | { tipo: 'lista_materiais'; titulo: string; itens: { nome: string; quantidade: string | null; observacao: string | null }[] }
-  | { tipo: 'codigo'; linguagem: string; codigo: string; explicacao: string; arquivo?: string | null }
+  | { tipo: 'codigo'; linguagem: string; codigo: string; explicacao: string; arquivo?: string | null; saida?: string | null }
   | { tipo: 'formula'; latex: string; leitura: string; explicacao: string }
   | { tipo: 'exemplo_resolvido'; enunciado: string; passos: string[]; resposta: string }
   | {
@@ -101,8 +101,8 @@ export type Bloco =
     }
   | { tipo: 'tabela'; titulo: string | null; colunas: string[]; linhas: string[][] }
   | { tipo: 'atalhos'; itens: { acao: string; windows: string | null; mac: string | null }[] }
-  | { tipo: 'vocabulario'; itens: { termo: string; traducao: string; exemplo: string | null }[] }
-  | { tipo: 'dialogo'; falas: { personagem: string; texto: string; traducao: string | null }[] }
+  | { tipo: 'vocabulario'; itens: { termo: string; leitura?: string | null; traducao: string; exemplo: string | null }[] }
+  | { tipo: 'dialogo'; falas: { personagem: string; texto: string; leitura?: string | null; traducao: string | null }[] }
   | { tipo: 'dica'; texto: string }
   | { tipo: 'alerta'; nivel: 'atencao' | 'seguranca'; texto: string }
   | { tipo: 'diagrama'; mermaid: string; legenda: string }
@@ -112,7 +112,7 @@ export type Bloco =
       papel?: 'abertura' | null;
     }
   | { tipo: 'resumo'; pontos: string[]; gancho?: string | null }
-  | { tipo: 'pronuncia'; itens: { palavra: string; silabas: string; observacao: string | null }[] }
+  | { tipo: 'pronuncia'; itens: { palavra: string; leitura?: string | null; silabas: string; observacao: string | null }[] }
   | { tipo: 'checklist'; itens: string[] }
   | BlocoCalculadora
   | BlocoModelo;

@@ -28,7 +28,7 @@
 
         @if (aula.status === 'pronta') {
           <div #texto>
-            <app-blocos [blocos]="aula.conteudo!.blocos" [leitura]="true" [ativo]="player.blocoAtual()" />
+            <app-blocos [blocos]="aula.conteudo!.blocos" [aulaId]="aula.id" [leitura]="true" [ativo]="player.blocoAtual()" />
           </div>
 
           @if (aula.proxima; as proxima) {

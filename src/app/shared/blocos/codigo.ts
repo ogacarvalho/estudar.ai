@@ -93,6 +93,13 @@ async function prepararDestaque(id: string): Promise<HLJSApi | null> {
         <pre class="codigo"><code>{{ texto() }}</code></pre>
       }
     </div>
+    @if (saida()) {
+      <!-- O que aparece ao rodar (escrito pelo redator e conferido pelo revisor): vale para qualquer linguagem. -->
+      <div class="saida">
+        <span class="rotulo-saida">{{ idLinguagem() === 'excel' ? 'Resultado' : 'Ao rodar, aparece' }}</span>
+        <pre><code>{{ saida() }}</code></pre>
+      </div>
+    }
   `,
   styles: `
     :host { display: block; overflow: hidden; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); background: var(--codigo-fundo); }
@@ -116,6 +123,11 @@ async function prepararDestaque(id: string): Promise<HLJSApi | null> {
     .codigo code { font: inherit; }
     .numeros + .codigo { padding-left: var(--esp-2); }
 
+    .saida { display: grid; gap: var(--esp-1); padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--cor-borda); background: color-mix(in srgb, var(--cor-texto) 3%, transparent); }
+    .rotulo-saida { font-size: var(--texto-xs); color: var(--cor-texto-suave); letter-spacing: 0.02em; }
+    .saida pre { margin: 0; overflow-x: auto; font-family: var(--fonte-mono); font-size: var(--texto-sm); line-height: 1.7; color: var(--codigo-texto); white-space: pre; }
+    .saida code { font: inherit; }
+
     /* Cores da sintaxe: variáveis dos dois temas (tokens.css). */
     .codigo ::ng-deep :is(.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-type, .hljs-selector-tag, .hljs-meta .hljs-keyword) { color: var(--codigo-palavra); }
     .codigo ::ng-deep :is(.hljs-string, .hljs-regexp, .hljs-template-string, .hljs-addition, .hljs-selector-attr) { color: var(--codigo-texto-literal); }
@@ -130,6 +142,9 @@ export class Codigo {
   readonly texto = input.required<string>();
   readonly linguagem = input<string | null | undefined>(null);
   readonly arquivo = input<string | null | undefined>(null);
+  /** O que aparece ao rodar o código (null quando o código não mostra nada sozinho). */
+  readonly saida = input<string | null | undefined>(null);
+  readonly idLinguagem = computed(() => idLinguagem(this.linguagem()));
 
   readonly nome = computed(() => nomeLinguagem(this.linguagem()) || 'Código');
   private readonly linhas = computed(() => (this.texto() ?? '').replace(/\n+$/, '').split('\n').length);
