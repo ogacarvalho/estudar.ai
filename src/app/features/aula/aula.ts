@@ -9,8 +9,6 @@ import { FerramentasEstudo } from '../../shared/estudo/ferramentas-estudo';
 import { NotificacaoService } from '../../shared/ui/notificacao';
 import { EstadoAula } from './estado-aula';
 
-const CHAVE_CABECALHO = 'courseai.cabecalhoAula';
-
 @Component({
   selector: 'app-aula',
   imports: [RouterLink, Blocos, FerramentasEstudo],
@@ -39,8 +37,8 @@ export class AulaPagina {
     return !!painel && painel.valor() !== null && !painel.fechando();
   });
 
-  /** Cabeçalho recolhido por padrão; a escolha do usuário fica guardada no navegador. */
-  readonly cabecalhoAberto = signal(this.lerPreferencia());
+  /** Cabeçalho sempre começa recolhido; abrir vale só enquanto a pessoa está na aula. */
+  readonly cabecalhoAberto = signal(false);
   /** Estrutura do curso, para "Aula x de y" e a lista de aulas do módulo. */
   readonly curso = signal<CursoDetalhe | null>(null);
 
@@ -73,7 +71,6 @@ export class AulaPagina {
 
   alternarCabecalho(): void {
     this.cabecalhoAberto.update((aberto) => !aberto);
-    try { localStorage.setItem(CHAVE_CABECALHO, this.cabecalhoAberto() ? '1' : '0'); } catch { /* modo privado */ }
   }
 
   ouvir(): void {
@@ -95,14 +92,16 @@ export class AulaPagina {
     try {
       const resultado = await this.api.concluirAula(aula.id);
       void this.carregarCurso(aula.cursoId);
-      this.notificacao.mostrar(resultado.cursoConcluido ? 'Curso concluído!' : `Aula concluída • ${resultado.percentual}% do curso`);
       if (resultado.cursoConcluido) {
+        // O bloco "Parabéns" já anuncia a conclusão: uma notificação por cima dele só atrapalharia a leitura.
         this.cursoConcluido.set(true);
         this.estado.aula.set({ ...aula, concluida: true, percentual: resultado.percentual });
-      } else if (resultado.proximaAulaId) {
-        await this.router.navigate(['/curso', aula.cursoId, 'aula', resultado.proximaAulaId]);
+        setTimeout(() => document.querySelector('.parabens')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
       } else {
-        await this.router.navigate(['/curso', aula.cursoId]);
+        this.notificacao.mostrar(`Aula concluída • ${resultado.percentual}% do curso`);
+        await this.router.navigate(resultado.proximaAulaId
+          ? ['/curso', aula.cursoId, 'aula', resultado.proximaAulaId]
+          : ['/curso', aula.cursoId]);
       }
     } catch (e) {
       this.erroAcao.set(mensagensDeErro(e)[0]);
@@ -117,9 +116,5 @@ export class AulaPagina {
     } catch {
       this.curso.set(null);   // a aula funciona sem a estrutura; só perde a lista e o "x de y"
     }
-  }
-
-  private lerPreferencia(): boolean {
-    try { return localStorage.getItem(CHAVE_CABECALHO) === '1'; } catch { return false; }
   }
 }

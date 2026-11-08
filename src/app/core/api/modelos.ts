@@ -135,12 +135,6 @@ export interface BlocoModelo {
   texto: string | null;
 }
 
-export interface ItemKit {
-  aulaId: string;
-  aulaTitulo: string;
-  modelo: BlocoModelo;
-}
-
 export interface Aula {
   id: string;
   titulo: string;

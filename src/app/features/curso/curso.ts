@@ -4,8 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CursosApi, formatarDuracao, rotuloOrigem } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
-import { Acao, BlocoModelo, CursoDetalhe, Derivados, EstadoCertificado, ItemKit } from '../../core/api/modelos';
-import { baixarModelo } from '../../shared/blocos/interativos';
+import { Acao, CursoDetalhe, Derivados, EstadoCertificado } from '../../core/api/modelos';
 import { Modal } from '../../shared/ui/modal';
 
 interface ConfigAcao {
@@ -90,8 +89,6 @@ export class Curso {
   readonly ACOES = ACOES;
 
   readonly derivados = signal<Derivados | null>(null);
-  /** Kit do curso: modelos para baixar das aulas já escritas. */
-  readonly kit = signal<ItemKit[]>([]);
   /** Mapa do curso (PRODUTO.md §6.5): visão do curso inteiro numa tela, montada da estrutura, sem IA. */
   readonly mapaAberto = signal(false);
   readonly certificado = signal<EstadoCertificado | null>(null);
@@ -219,23 +216,17 @@ export class Curso {
   /** PDF, audiolivro e certificado. Enquanto algum está sendo gerado, consulta de novo. */
   private async carregarExtras(curso: CursoDetalhe): Promise<void> {
     clearTimeout(this.temporizadorExtras);
-    const [derivados, certificado, kit] = await Promise.all([
+    const [derivados, certificado] = await Promise.all([
       curso.acoes.includes('baixar_pdf') ? this.api.derivados(curso.id).catch(() => null) : Promise.resolve(null),
       curso.inscricao?.concluidaEm ? this.api.certificado(curso.id).catch(() => null) : Promise.resolve(null),
-      curso.somenteLeitura || curso.acoes.includes('inscrever') ? Promise.resolve([]) : this.api.kit(curso.id).catch(() => []),
     ]);
     this.derivados.set(derivados);
-    this.kit.set(kit);
     this.certificado.set(certificado);
 
     const gerando =
       (derivados && [derivados.pdf, derivados.audiolivro].some((d) => d.status === 'pendente' || d.status === 'processando'))
       || certificado?.status === 'gerando';
     if (gerando) this.temporizadorExtras = setTimeout(() => this.carregarExtras(curso), 3000);
-  }
-
-  baixarModelo(modelo: BlocoModelo): void {
-    baixarModelo(modelo);
   }
 
   async pedirDerivado(tipo: 'pdf' | 'audiolivro'): Promise<void> {
