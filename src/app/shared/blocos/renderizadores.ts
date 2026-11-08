@@ -78,6 +78,37 @@ export class ImagemAula {
 
 let contadorDiagramas = 0;
 
+const TEMA_ESCURO = { primaryColor: '#232327', primaryTextColor: '#f4f4f5', primaryBorderColor: '#10b981', lineColor: '#a1a1aa', background: '#18181b' };
+const TEMA_CLARO = { primaryColor: '#ffffff', primaryTextColor: '#18181b', primaryBorderColor: '#10b981', lineColor: '#6b7280', background: '#f7f9fa' };
+
+/** Pizza, barras/linhas e quadrante na paleta da plataforma: verdes com cinzas, texto legível nos dois temas. */
+function GRAFICOS(escuro: boolean): Record<string, unknown> {
+  const texto = escuro ? '#e4e4e7' : '#27272a';
+  const fatias = ['#059669', '#64748b', '#10b981', '#0f766e', '#94a3b8', '#047857', '#475569', '#34d399'];
+  return {
+    ...Object.fromEntries(fatias.map((cor, i) => [`pie${i + 1}`, cor])),
+    pieSectionTextColor: '#ffffff',
+    pieTitleTextColor: texto,
+    pieLegendTextColor: texto,
+    pieStrokeColor: escuro ? '#18181b' : '#ffffff',
+    pieOuterStrokeColor: 'transparent',
+    xyChart: {
+      backgroundColor: 'transparent',
+      plotColorPalette: '#10b981, #64748b, #34d399, #94a3b8',
+      titleColor: texto,
+      xAxisLabelColor: texto, yAxisLabelColor: texto, xAxisTitleColor: texto, yAxisTitleColor: texto,
+      xAxisLineColor: escuro ? '#52525b' : '#d4d4d8', yAxisLineColor: escuro ? '#52525b' : '#d4d4d8',
+      xAxisTickColor: escuro ? '#52525b' : '#d4d4d8', yAxisTickColor: escuro ? '#52525b' : '#d4d4d8',
+    },
+    quadrant1Fill: escuro ? '#1f2a26' : '#ecfdf5', quadrant2Fill: escuro ? '#173d31' : '#d1fae5',
+    quadrant3Fill: escuro ? '#232327' : '#f4f4f5', quadrant4Fill: escuro ? '#2a2a2f' : '#fafafa',
+    quadrant1TextFill: texto, quadrant2TextFill: texto, quadrant3TextFill: texto, quadrant4TextFill: texto,
+    quadrantPointFill: '#10b981', quadrantPointTextFill: texto, quadrantTitleFill: texto,
+    quadrantXAxisTextFill: texto, quadrantYAxisTextFill: texto,
+    quadrantInternalBorderStrokeFill: escuro ? '#3f3f46' : '#e4e4e7', quadrantExternalBorderStrokeFill: escuro ? '#3f3f46' : '#e4e4e7',
+  };
+}
+
 /** Diagrama Mermaid → SVG. A biblioteca (grande) só é carregada quando a aula tem diagrama. */
 @Component({
   selector: 'app-diagrama',
@@ -118,9 +149,7 @@ export class Diagrama {
         securityLevel: 'strict',
         theme: 'base',
         fontFamily: getComputedStyle(this.host.nativeElement).fontFamily,
-        themeVariables: escuro
-          ? { primaryColor: '#232327', primaryTextColor: '#f4f4f5', primaryBorderColor: '#10b981', lineColor: '#a1a1aa', background: '#18181b' }
-          : { primaryColor: '#ffffff', primaryTextColor: '#18181b', primaryBorderColor: '#10b981', lineColor: '#6b7280', background: '#f7f9fa' },
+        themeVariables: { ...(escuro ? TEMA_ESCURO : TEMA_CLARO), ...GRAFICOS(escuro) },
       });
       const { svg } = await mermaid.render(`diagrama-${++contadorDiagramas}`, codigo);
       this.svg.set(this.sanitizer.bypassSecurityTrustHtml(svg));   // securityLevel 'strict' já sanitiza

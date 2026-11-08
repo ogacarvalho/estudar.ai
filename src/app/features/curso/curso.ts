@@ -6,6 +6,8 @@ import { CursosApi, formatarDuracao, rotuloOrigem } from '../../core/api/cursos.
 import { mensagensDeErro } from '../../core/api/erros';
 import { Acao, BlocoModelo, CursoDetalhe, Derivados, EstadoCertificado, ItemKit } from '../../core/api/modelos';
 import { baixarModelo } from '../../shared/blocos/interativos';
+import { Diagrama } from '../../shared/blocos/renderizadores';
+import { mapaMermaid } from './mapa-curso';
 import { Modal } from '../../shared/ui/modal';
 
 interface ConfigAcao {
@@ -66,7 +68,7 @@ const STATUS_EM_ANDAMENTO = new Set(['gerando_roteiro', 'completando']);
 
 @Component({
   selector: 'app-curso',
-  imports: [RouterLink, FormsModule, NgTemplateOutlet, Modal],
+  imports: [RouterLink, FormsModule, NgTemplateOutlet, Modal, Diagrama],
   templateUrl: './curso.html',
   styleUrl: './curso.css',
 })
@@ -92,6 +94,11 @@ export class Curso {
   readonly derivados = signal<Derivados | null>(null);
   /** Kit do curso: modelos para baixar das aulas já escritas. */
   readonly kit = signal<ItemKit[]>([]);
+  readonly mapaAberto = signal(false);
+  readonly mapa = computed(() => {
+    const c = this.curso();
+    return c && c.modulos.length > 0 ? mapaMermaid(c.titulo, c.modulos) : null;
+  });
   readonly certificado = signal<EstadoCertificado | null>(null);
   readonly pedindoNome = signal(false);
   readonly nomeCompleto = signal('');

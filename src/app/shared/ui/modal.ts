@@ -5,7 +5,7 @@ import { Component, HostListener, input, output } from '@angular/core';
   selector: 'app-modal',
   template: `
     <div class="fundo" (click)="fechar.emit()"></div>
-    <div class="janela" role="dialog" aria-modal="true" [attr.aria-label]="titulo()">
+    <div class="janela" role="dialog" aria-modal="true" [attr.aria-label]="titulo()" [style.max-width.px]="largura()">
       @if (titulo()) {
         <h2>{{ titulo() }}</h2>
       }
@@ -43,6 +43,8 @@ import { Component, HostListener, input, output } from '@angular/core';
 })
 export class Modal {
   readonly titulo = input<string>('');
+  /** Largura máxima da janela (padrão 520px; o mapa do curso usa mais). */
+  readonly largura = input<number>(520);
   readonly fechar = output<void>();
 
   @HostListener('document:keydown.escape', ['$event'])

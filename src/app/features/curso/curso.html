@@ -49,6 +49,7 @@
               @if (c.acoes.includes('inscrever')) {
                 <button class="botao botao-acao botao-md" type="button" [disabled]="ocupado()" (click)="executar('inscrever')">Inscrever-se</button>
               } @else if (proximaAula(); as aula) {
+                <button class="botao botao-neutro botao-md" type="button" (click)="mapaAberto.set(true)">Mapa</button>
                 <a class="botao botao-neutro botao-md" [routerLink]="['/curso', c.id, 'caderno']">Caderno</a>
                 <a class="botao botao-acao botao-md" [routerLink]="['/curso', c.id, 'aula', concluido() ? c.modulos[0].aulas[0].id : aula.id]">
                   {{ concluido() ? 'Revisar curso' : percentual() > 0 || c.inscricao?.ultimaAulaId ? 'Continuar' : 'Começar' }}
@@ -308,3 +309,9 @@
     }
   </section>
 </ng-template>
+
+@if (mapaAberto() && mapa(); as codigo) {
+  <app-modal titulo="Mapa do curso" [largura]="960" (fechar)="mapaAberto.set(false)">
+    <div class="mapa"><app-diagrama [codigo]="codigo" /></div>
+  </app-modal>
+}
