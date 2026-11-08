@@ -70,10 +70,18 @@ public class SchemaAulaTestes
     }
 
     [Fact]
+    public void Revisor_devolve_o_mesmo_formato_mais_as_alteracoes()
+    {
+        var schema = PromptAula.Schema(["texto"], revisao: true);
+        Assert.Contains("alteracoes", schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.True(schema.GetProperty("properties").TryGetProperty("pratica", out _));
+    }
+
+    [Fact]
     public void Resposta_da_aula_tem_abertura_corpo_e_resumo_obrigatorios()
     {
         var schema = PromptAula.Schema(["texto"]);
-        Assert.Equal(["abertura", "blocos", "resumo"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(["abertura", "blocos", "pratica", "resumo"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal(["pontos", "gancho"],
             schema.GetProperty("properties").GetProperty("resumo").GetProperty("required").EnumerateArray().Select(e => e.GetString()));
     }
@@ -98,7 +106,8 @@ public class SchemaAulaTestes
     public void Aula_pede_so_os_blocos_planejados_mais_os_essenciais()
     {
         var blocos = PromptAula.BlocosDaAula(Plano("diagrama", "passo_a_passo", "exercicio"), CatalogoBlocos.Todos);
-        Assert.Equal(["texto", "diagrama", "dica", "alerta", "passo_a_passo", "exercicio"], blocos);
+        // "exercicio" virou a parte fixa "pratica": não entra no corpo.
+        Assert.Equal(["texto", "diagrama", "dica", "alerta", "passo_a_passo"], blocos);
     }
 
     [Fact]
@@ -132,12 +141,13 @@ public class SchemaAulaTestes
             {
               "abertura": { "markdown": "Abre." },
               "blocos": [ { "tipo": "dica", "texto": "x" }, { "tipo": "video" } ],
+              "pratica": [ { "enunciado": "q", "modalidade": "aberto", "alternativas": null, "resposta": "r", "explicacao": "e", "retoma": null } ],
               "resumo": { "pontos": ["a"], "gancho": "Na próxima..." }
             }
             """).RootElement;
         var blocos = JsonDocument.Parse(GerarAulaHandler.FiltrarBlocos(json, ["dica"])).RootElement.GetProperty("blocos");
-        Assert.Equal(["texto", "dica", "resumo"], blocos.EnumerateArray().Select(b => b.GetProperty("tipo").GetString()));
-        Assert.Equal("Na próxima...", blocos[2].GetProperty("gancho").GetString());
+        Assert.Equal(["texto", "dica", "exercicio", "resumo"], blocos.EnumerateArray().Select(b => b.GetProperty("tipo").GetString()));
+        Assert.Equal("Na próxima...", blocos[3].GetProperty("gancho").GetString());
     }
 
     [Fact]

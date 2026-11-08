@@ -12,17 +12,56 @@ public static partial class Narracao
     public static IReadOnlyList<string> Trechos(string titulo, JsonElement conteudo) =>
         TrechosPorBloco(titulo, conteudo).Select(t => t.Texto).ToList();
 
-    /// <summary>Trechos com o índice do bloco de origem (-1 = título), para sincronizar o destaque com o áudio.</summary>
-    public static IReadOnlyList<(string Texto, int Bloco)> TrechosPorBloco(string titulo, JsonElement conteudo)
+    /// <summary>
+    /// Trechos com o índice do bloco de origem (-1 = título), para sincronizar o destaque com o áudio, e o idioma do
+    /// trecho: em cursos de idiomas (<paramref name="idiomaAlvo"/>), falas, termos e palavras estrangeiras levam o idioma
+    /// ensinado para serem lidos pela voz desse idioma; o resto (null) é português.
+    /// </summary>
+    public static IReadOnlyList<(string Texto, int Bloco, string? Idioma)> TrechosPorBloco(
+        string titulo, JsonElement conteudo, string? idiomaAlvo = null)
     {
-        var trechos = new List<(string, int)> { (titulo, -1) };
+        var trechos = new List<(string, int, string?)> { (titulo, -1, null) };
         var indice = 0;
         foreach (var b in conteudo.GetProperty("blocos").EnumerateArray())
         {
             var atual = indice++;
-            trechos.AddRange(DoBloco(b).Select(t => (t, atual)));
+            var tipo = b.TryGetProperty("tipo", out var t) ? t.GetString() : null;
+            trechos.AddRange(idiomaAlvo is not null && tipo is "dialogo" or "vocabulario" or "pronuncia"
+                ? NoIdioma(b, tipo!, idiomaAlvo).Select(x => (x.Texto, atual, x.Idioma))
+                : DoBloco(b).Select(x => (x, atual, (string?)null)));
         }
-        return trechos.Where(t => !string.IsNullOrWhiteSpace(t.Item1)).ToList();
+        return trechos.Where(x => !string.IsNullOrWhiteSpace(x.Item1)).ToList();
+    }
+
+    /// <summary>Blocos com conteúdo no idioma ensinado: o estrangeiro na voz do idioma, a tradução em português.</summary>
+    private static IEnumerable<(string Texto, string? Idioma)> NoIdioma(JsonElement b, string tipo, string idioma)
+    {
+        IEnumerable<JsonElement> L(string campo) =>
+            b.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray() : [];
+        string T(JsonElement e, string campo) =>
+            e.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+
+        switch (tipo)
+        {
+            case "dialogo":
+                foreach (var f in L("falas"))
+                {
+                    yield return (T(f, "texto"), idioma);
+                    if (T(f, "traducao").Length > 0) yield return (T(f, "traducao"), null);
+                }
+                break;
+            case "vocabulario":
+                foreach (var i in L("itens"))
+                {
+                    yield return (T(i, "termo"), idioma);
+                    yield return ($"{T(i, "traducao")}.", null);
+                }
+                break;
+            case "pronuncia":
+                yield return ("Pronúncia:", null);
+                foreach (var i in L("itens")) yield return (T(i, "palavra"), idioma);
+                break;
+        }
     }
 
     private static IEnumerable<string> DoBloco(JsonElement b)

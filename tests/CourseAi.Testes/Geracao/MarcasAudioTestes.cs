@@ -44,3 +44,35 @@ public class MarcasAudioTestes
         Assert.Equal([-1, 0, 2, 2], trechos.Select(t => t.Bloco));
     }
 }
+
+public class NarracaoIdiomaTestes
+{
+    private static readonly System.Text.Json.JsonElement Conteudo = System.Text.Json.JsonDocument.Parse("""
+        { "blocos": [
+          { "tipo": "texto", "markdown": "Na imigração, seja breve." },
+          { "tipo": "dialogo", "falas": [ { "personagem": "Ana", "texto": "I'm here for vacation.", "traducao": "Estou de férias." } ] }
+        ] }
+        """).RootElement;
+
+    [Fact]
+    public void Curso_de_idiomas_le_o_estrangeiro_na_voz_do_idioma_e_a_traducao_em_portugues()
+    {
+        var trechos = CourseAi.Geracao.Blocos.Narracao.TrechosPorBloco("Aula", Conteudo, "en-US");
+        Assert.Contains(trechos, t => t.Texto == "I'm here for vacation." && t.Idioma == "en-US");
+        Assert.Contains(trechos, t => t.Texto == "Estou de férias." && t.Idioma == null);
+    }
+
+    [Fact]
+    public void Curso_comum_fica_todo_em_portugues()
+    {
+        Assert.All(CourseAi.Geracao.Blocos.Narracao.TrechosPorBloco("Aula", Conteudo), t => Assert.Null(t.Idioma));
+    }
+
+    [Theory]
+    [InlineData("en-US", "af_heart")]
+    [InlineData("en-AU", "af_heart")]
+    [InlineData("es", "ef_dora")]
+    [InlineData(null, "pf_dora")]
+    public void Voz_por_idioma(string? idioma, string voz) =>
+        Assert.Equal(voz, new CourseAi.Infra.Tts.OpcoesTts().VozPara(idioma));
+}

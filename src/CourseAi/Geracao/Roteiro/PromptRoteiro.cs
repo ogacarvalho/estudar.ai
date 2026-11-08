@@ -36,6 +36,11 @@ public static class PromptRoteiro
         - "abertura": como cada aula começa (1 frase de plano: a cena, a pergunta, o erro comum, o dado curioso, o
           desafio ou o contraste que fisga). Você vê o curso inteiro e o redator não: varie o tipo e o conteúdo das
           aberturas de uma aula para outra, como num bom livro.
+        - "pratica": o que o aluno FAZ para fixar a aula (1 frase de plano): uma tarefa que exige lembrar ou aplicar,
+          numa situação realista. A partir da segunda aula, inclua também algo que retoma uma aula anterior
+          (prática espaçada: o aluno relembra antes de esquecer). Na última aula de cada módulo, a prática revisa o
+          módulo inteiro. Você vê o curso todo: distribua as retomadas para que nenhum conceito importante fique
+          sem ser revisitado.
         - "notas_para_redator": até 50 palavras: a ideia central, o momento "aha" (curiosidade, erro comum ou
           contraste) e o gancho para a próxima aula. Não repita o que já está na ficha.
         - "blocos_planejados": 2 a 4 blocos, só entre os permitidos, escolhidos para servir ao formato.
@@ -46,6 +51,8 @@ public static class PromptRoteiro
         - "ficha_do_curso": 5 a 10 itens curtos com os fatos que TODAS as aulas respeitam: o personagem ou cenário
           fixo (nome, situação, números), valores de referência (ex.: a receita base), a versão da ferramenta,
           a terminologia e as decisões técnicas do curso.
+        - "idioma_alvo": em cursos de idiomas, o idioma ensinado (ex.: "en-US", "en-GB", "es", "fr", "it", "ja", "zh");
+          null nos demais cursos. A narração em áudio usa a voz desse idioma nas falas e palavras estrangeiras.
         - "aviso": se o tema pede um aviso geral (ex.: conteúdo educativo, valores ilustrativos, procure um
           profissional), escreva-o aqui, uma vez, em 1 ou 2 frases; a plataforma mostra no curso e as aulas não o
           repetem. Use null se não for necessário. Alertas específicos de risco ficam só nas aulas em que o risco aparece.
@@ -92,7 +99,7 @@ public static class PromptRoteiro
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["titulo", "descricao", "publico_alvo", "pre_requisitos", "objetivos", "ficha_do_curso", "aviso", "capa", "modulos"],
+          "required": ["titulo", "descricao", "publico_alvo", "pre_requisitos", "objetivos", "ficha_do_curso", "aviso", "idioma_alvo", "capa", "modulos"],
           "properties": {
             "titulo": { "type": "string", "description": "Título do curso, sem numeração nem quantidade de aulas." },
             "descricao": { "type": "string" },
@@ -101,6 +108,7 @@ public static class PromptRoteiro
             "objetivos": { "type": "array", "items": { "type": "string" } },
             "ficha_do_curso": { "type": "array", "items": { "type": "string" } },
             "aviso": { "type": ["string", "null"], "description": "Aviso geral do curso, uma vez; null se não houver." },
+            "idioma_alvo": { "type": ["string", "null"], "description": "Só em cursos de idiomas: o idioma ensinado (ex.: en-US). null nos demais." },
             "capa": {
               "type": "object",
               "additionalProperties": false,
@@ -125,10 +133,11 @@ public static class PromptRoteiro
                       "type": "object",
                       "additionalProperties": false,
                       "required": ["titulo", "formato", "abertura", "objetivo", "conceitos_chave", "blocos_planejados",
-                                   "exemplos_sugeridos", "midia", "notas_para_redator", "minutos_estimados"],
+                                   "exemplos_sugeridos", "midia", "pratica", "notas_para_redator", "minutos_estimados"],
                       "properties": {
                         "titulo": { "type": "string", "description": "Só o nome da aula; a plataforma escreve o número." },
                         "abertura": { "type": "string", "description": "Como a aula começa; diferente das aberturas das outras aulas." },
+                        "pratica": { "type": "string", "description": "O que o aluno faz para fixar e o que retoma de aulas anteriores." },
                         "formato": { "type": "string", "enum": ["cena", "passo_a_passo", "desafio", "mito_verdade", "comparacao", "caso_real", "explicacao"] },
                         "objetivo": { "type": "string" },
                         "conceitos_chave": { "type": "array", "items": { "type": "string" } },

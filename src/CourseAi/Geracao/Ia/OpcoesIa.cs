@@ -32,6 +32,7 @@ public sealed class ModelosIa
     public string Triagem { get; set; } = "claude-haiku-5-5";
     public string Roteiro { get; set; } = "claude-opus-5-5";
     public string Aula { get; set; } = "claude-haiku-5-5";
+    public string Revisao { get; set; } = "claude-haiku-5-5";
 }
 
 /// <summary>Esforço por etapa (<c>low</c>, <c>medium</c>, <c>high</c>, <c>max</c>): mais esforço = mais raciocínio e mais custo.</summary>
@@ -40,6 +41,7 @@ public sealed class EsforcosIa
     public string Triagem { get; set; } = "low";
     public string Roteiro { get; set; } = "high";
     public string Aula { get; set; } = "low";
+    public string Revisao { get; set; } = "medium";
 }
 
 /// <summary>Preço em US$ por milhão de tokens.</summary>

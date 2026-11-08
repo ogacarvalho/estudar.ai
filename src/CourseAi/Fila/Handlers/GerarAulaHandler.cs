@@ -15,7 +15,7 @@ namespace CourseAi.Fila.Handlers;
 /// <summary>Etapa 3: escreve o conteúdo de uma aula em blocos (docs/GERACAO.md §5).</summary>
 public sealed class GerarAulaHandler(
     NpgsqlDataSource dataSource, IClienteIa ia, RepositorioGeneros generos,
-    ServicoOrcamento orcamento, IOptions<OpcoesIa> opcoes) : IHandlerJob
+    ServicoOrcamento orcamento, IOptions<OpcoesIa> opcoes, ILogger<GerarAulaHandler> logger) : IHandlerJob
 {
     public string Tipo => TiposJob.GerarAula;
 
@@ -72,7 +72,23 @@ public sealed class GerarAulaHandler(
         }
         await orcamento.Registrar(aula.CursoId, Etapas.Aula, resposta, ct);
 
-        var conteudo = FiltrarBlocos(resposta.Json, blocos.ToHashSet());
+        // Revisor: um segundo papel confere fatos, respostas da prática e coerência com a ficha, e devolve a aula final.
+        var final = resposta.Json;
+        try
+        {
+            var contexto = new PromptAula.ContextoAula(aula.CursoId, aula.Id, aula.Titulo, aula.RoteiroJson, plano, aula.ModuloTitulo, anterior, proxima);
+            var revisada = await ia.GerarJson(PromptAula.ChamadaRevisao(
+                genero, contexto, blocos, resposta.Json, opcoes.Value.Com(ConfigIaCurso.Ler(aula.ConfigIa))), ct);
+            await orcamento.Registrar(aula.CursoId, Etapas.Revisao, revisada, ct);
+            final = revisada.Json;
+        }
+        catch (ErroIaException ex)
+        {
+            // A revisão melhora a aula, mas não pode impedir que ela exista: segue com a versão do redator.
+            logger.LogWarning(ex, "Revisão da aula {Aula} falhou; mantida a versão do redator", aula.Id);
+        }
+
+        var conteudo = FiltrarBlocos(final, blocos.ToHashSet());
         await Salvar(aula, conteudo, ct);
     }
 
@@ -84,7 +100,7 @@ public sealed class GerarAulaHandler(
             blocos, opcoes.Value.Com(ConfigIaCurso.Ler(aula.ConfigIa))), ct);
 
     /// <summary>
-    /// Conteúdo salvo: abertura (texto) → blocos do corpo → resumo com gancho, a partir das três partes da resposta.
+    /// Conteúdo salvo: abertura (texto) → blocos do corpo → prática (exercícios) → resumo com gancho.
     /// Descarta blocos de tipo não permitido (defesa extra além do schema).
     /// </summary>
     public static string FiltrarBlocos(JsonElement json, HashSet<string> permitidos)
@@ -97,6 +113,13 @@ public sealed class GerarAulaHandler(
             if (bloco.TryGetProperty("tipo", out var tipo) && permitidos.Contains(tipo.GetString() ?? ""))
                 blocos.Add(JsonNode.Parse(bloco.GetRawText()));
         }
+        if (json.TryGetProperty("pratica", out var pratica) && pratica.ValueKind == JsonValueKind.Array)
+            foreach (var questao in pratica.EnumerateArray())
+            {
+                var exercicio = JsonNode.Parse(questao.GetRawText())!.AsObject();
+                exercicio.Insert(0, "tipo", "exercicio");
+                blocos.Add(exercicio);
+            }
         if (json.TryGetProperty("resumo", out var resumo))
         {
             var final = JsonNode.Parse(resumo.GetRawText())!.AsObject();

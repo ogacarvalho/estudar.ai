@@ -12,9 +12,10 @@ public static class PromptAula
         Você é o redator de um curso online curto e agradável. Escreva UMA aula seguindo o plano da aula e o roteiro
         do curso. Você vê só esta aula; o roteiro já decidiu o que vem antes e depois, e como ela começa.
 
-        A resposta tem três partes:
+        A resposta tem quatro partes:
         - "abertura": 2 ou 3 frases que realizam o campo "abertura" do plano (a cena, a pergunta ou o fato que fisga).
         - "blocos": o corpo da aula.
+        - "pratica": as questões que realizam o campo "pratica" do plano, incluindo o que ele retoma de aulas anteriores.
         - "resumo": até 3 pontos curtos e um "gancho" de uma frase para a próxima aula (ou o fechamento do curso).
 
         Como escrever:
@@ -27,8 +28,7 @@ public static class PromptAula
         - Vá direto ao conteúdo depois da abertura: não anuncie o que a aula vai ensinar nem recapitule as anteriores.
           Cada informação aparece num lugar só.
         - Listas (vocabulário, materiais, atalhos, checklist): só o essencial, no máximo 8 itens, todos usados na aula.
-        - No máximo 1 dica, 1 alerta (só se houver risco real nesta aula) e 2 exercícios, sempre numa situação
-          realista e não óbvia.
+        - No máximo 1 dica e 1 alerta (só se houver risco real nesta aula).
         - Respeite a "ficha_do_curso": mesmos personagens, números, versões e termos. Os números de um exemplo
           devem fechar com as tabelas e com os outros exemplos da aula.
         - O "aviso" do curso (se existir) já é mostrado pela plataforma: não repita avisos gerais na aula.
@@ -42,6 +42,47 @@ public static class PromptAula
         - Em "texto", markdown simples: parágrafos, **negrito**, listas curtas. Sem títulos de nível 1.
           Use apenas os blocos permitidos.
         """;
+
+    public const string RegrasRevisor = """
+        Você é o revisor de um curso online. Recebe o roteiro do curso, o plano de uma aula e a aula escrita por um
+        redator. Devolva a aula final, no mesmo formato, corrigindo só o necessário:
+        - Fatos, números, datas, termos técnicos, comandos, atalhos e regras de idioma: corrija o que estiver errado.
+          Se não tiver certeza de um detalhe, generalize em vez de manter algo duvidoso.
+        - Prática: a resposta precisa estar certa, as alternativas erradas precisam estar de fato erradas e a
+          explicação precisa bater com a resposta.
+        - Coerência: personagens, números e termos de acordo com a "ficha_do_curso" e consistentes dentro da aula
+          (as contas precisam fechar).
+        - Plano: a aula realiza o formato, a abertura, a prática e as notas previstas.
+        - Preserve o estilo, o tom e o tamanho. Não reescreva o que está bom.
+        Em "alteracoes", registre cada correção em uma frase (lista vazia se nada precisou mudar).
+        """;
+
+    /// <summary>
+    /// Segunda etapa: o revisor confere a aula do redator e devolve a versão final (mesmo formato) + alterações.
+    /// Papel separado do redator: quem escreve não é quem confere.
+    /// </summary>
+    public static ChamadaIa ChamadaRevisao(
+        GeneroDb genero, ContextoAula aula, IReadOnlyList<string> blocos, JsonElement aulaEscrita, OpcoesIa opcoes) => new()
+    {
+        Etapa = Etapas.Revisao,
+        Modelo = opcoes.Modelos.Revisao,
+        System = [RegrasRevisor, Genero(genero), Roteiro(aula.RoteiroJson)],
+        Mensagem = $"""
+            Plano desta aula (JSON):
+            {JsonIa.Escrever(aula.Plano)}
+
+            Aula escrita pelo redator (JSON):
+            {aulaEscrita.GetRawText()}
+
+            Revise e devolva a aula final.
+            """,
+        Schema = Schema(blocos, revisao: true),
+        MaxTokens = 12000,
+        Esforco = opcoes.Esforcos.Revisao,
+        CursoId = aula.CursoId,
+        AulaId = aula.AulaId,
+        Metadados = new Dictionary<string, string> { ["titulo"] = aula.Titulo, ["blocos"] = string.Join(',', blocos) },
+    };
 
     /// <summary>Contexto de uma aula dentro do curso, para montar a chamada.</summary>
     public sealed record ContextoAula(
@@ -111,32 +152,39 @@ public static class PromptAula
     public static IReadOnlyList<string> BlocosDaAula(AulaRoteiro plano, IEnumerable<string> permitidosGenero)
     {
         var permitidos = permitidosGenero.ToHashSet();
-        // "resumo" não é bloco do corpo: é uma parte fixa da resposta (ver Schema).
+        // "resumo" e "exercicio" não são blocos do corpo: são partes fixas da resposta (ver Schema).
         var essenciais = new List<string> { "texto", "dica", "alerta" };
         if (plano.Midia.Tipo is "diagrama" or "imagem") essenciais.Insert(1, plano.Midia.Tipo);
 
         return essenciais.Concat(plano.BlocosPlanejados)
             .Where(permitidos.Contains)
-            .Where(t => t != "resumo" && SchemasBlocos.ContainsKey(t))
+            .Where(t => !PartesFixas.Contains(t) && SchemasBlocos.ContainsKey(t))
             .Distinct()
             .Take(MaxTiposPorAula)
             .ToList();
     }
 
+    /// <summary>Tipos que viraram partes fixas da resposta (não aparecem no corpo).</summary>
+    private static readonly HashSet<string> PartesFixas = ["resumo", "exercicio"];
+
     /// <summary>Schema da resposta: {"blocos": [...]}, com uma variante por tipo de bloco permitido.</summary>
-    public static JsonElement Schema(IEnumerable<string> blocosPermitidos)
+    public static JsonElement Schema(IEnumerable<string> blocosPermitidos, bool revisao = false)
     {
         var variantes = blocosPermitidos
-            .Where(t => t != "resumo" && SchemasBlocos.ContainsKey(t))
+            .Where(t => !PartesFixas.Contains(t) && SchemasBlocos.ContainsKey(t))
             .Select(tipo => SchemaVariante(tipo, SchemasBlocos[tipo]));
 
-        // A aula tem três partes fixas: abertura → corpo (blocos) → resumo com gancho. A estrutura garante a ordem
-        // e a presença de cada parte; o corpo é a única parte livre.
+        // A aula tem partes fixas: abertura → corpo (blocos) → prática → resumo com gancho. A estrutura garante a
+        // ordem e a presença de cada parte; o corpo é a única parte livre. O revisor devolve o mesmo formato + alterações.
+        var alteracoes = revisao
+            ? """, "alteracoes": { "type": "array", "items": { "type": "string" }, "description": "Cada correção feita, em uma frase; vazia se nada mudou." }"""
+            : "";
+        var obrigatorias = revisao ? "\"abertura\", \"blocos\", \"pratica\", \"resumo\", \"alteracoes\"" : "\"abertura\", \"blocos\", \"pratica\", \"resumo\"";
         return JsonIa.Schema($$"""
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["abertura", "blocos", "resumo"],
+              "required": [{{obrigatorias}}],
               "properties": {
                 "abertura": {
                   "type": "object", "additionalProperties": false, "required": ["markdown"],
@@ -145,13 +193,29 @@ public static class PromptAula
                   }
                 },
                 "blocos": { "type": "array", "items": { "anyOf": [{{string.Join(",", variantes)}}] } },
+                "pratica": {
+                  "type": "array",
+                  "description": "1 a 3 questões que realizam o campo 'pratica' do plano. O aluno responde antes de ver a resposta.",
+                  "items": {
+                    "type": "object", "additionalProperties": false,
+                    "required": ["enunciado", "modalidade", "alternativas", "resposta", "explicacao", "retoma"],
+                    "properties": {
+                      "enunciado": { "type": "string", "description": "Uma situação realista que exige lembrar ou aplicar o que foi ensinado; nunca uma frase copiada do texto." },
+                      "modalidade": { "type": "string", "enum": ["aberto", "multipla_escolha", "pratico"] },
+                      "alternativas": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Só em múltipla escolha: 3 ou 4 alternativas plausíveis, em que as erradas são erros comuns de quem está aprendendo. null nas outras." },
+                      "resposta": { "type": "string" },
+                      "explicacao": { "type": "string", "description": "Por que a resposta está certa e por que o erro mais comum está errado." },
+                      "retoma": { "type": ["string", "null"], "description": "Se a questão retoma uma aula anterior, o título dessa aula; senão null." }
+                    }
+                  }
+                },
                 "resumo": {
                   "type": "object", "additionalProperties": false, "required": ["pontos", "gancho"],
                   "properties": {
                     "pontos": { "type": "array", "items": { "type": "string" }, "description": "No máximo 3 pontos curtos com o essencial da aula." },
                     "gancho": { "type": "string", "description": "Uma frase que dá vontade de ver a próxima aula (ou fecha o curso, na última)." }
                   }
-                }
+                }{{alteracoes}}
               }
             }
             """);

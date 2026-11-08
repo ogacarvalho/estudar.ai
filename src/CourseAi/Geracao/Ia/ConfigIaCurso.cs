@@ -31,12 +31,14 @@ public static class OpcoesIaExtensoes
             Triagem = o.Modelos.Triagem,
             Roteiro = c.ModeloRoteiro ?? o.Modelos.Roteiro,
             Aula = c.ModeloAula ?? o.Modelos.Aula,
+            Revisao = o.Modelos.Revisao,
         },
         Esforcos = new EsforcosIa
         {
             Triagem = o.Esforcos.Triagem,
             Roteiro = c.EsforcoRoteiro ?? o.Esforcos.Roteiro,
             Aula = c.EsforcoAula ?? o.Esforcos.Aula,
+            Revisao = o.Esforcos.Revisao,
         },
     };
 }

@@ -12,7 +12,9 @@ public sealed record RoteiroCurso(
     // Fatos que todas as aulas respeitam (personagens, valores de referência, versões, termos). Nulo em roteiros antigos.
     List<string>? FichaDoCurso = null,
     // Aviso único do curso (ex.: conteúdo educativo, valores ilustrativos), mostrado pela plataforma. Nulo se não houver.
-    string? Aviso = null);
+    string? Aviso = null,
+    // Idioma ensinado em cursos de idiomas (ex.: "en-US"); a narração usa a voz desse idioma no conteúdo estrangeiro.
+    string? IdiomaAlvo = null);
 
 public sealed record CapaRoteiro(string PromptImagem, string Alt);
 
@@ -30,7 +32,9 @@ public sealed record AulaRoteiro(
     // cena · passo_a_passo · desafio · mito_verdade · comparacao · caso_real · explicacao. Nulo em roteiros antigos.
     string? Formato = null,
     // Como a aula começa, planejado pelo roteiro (que vê o curso inteiro) para as aberturas variarem. Nulo em antigos.
-    string? Abertura = null);
+    string? Abertura = null,
+    // O que o aluno faz para fixar: a prática desta aula e o que ela retoma de aulas anteriores (prática espaçada).
+    string? Pratica = null);
 
 public sealed record MidiaRoteiro(string Tipo, string Descricao);
 

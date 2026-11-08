@@ -12,20 +12,22 @@ estilo_imagem: >
 ---
 
 ## Orientações para o roteiro
-- Primeiro módulo: utensílios, ingredientes básicos, higiene e técnicas de base que o curso usa.
-- Cada aula de receita ensina **uma técnica** além da receita (ex.: "Risoto: a técnica de liberar amido").
-- Progressão: técnicas simples → combinações → receitas completas → cardápio ou projeto final.
-- `imagem` (foto) é muito valiosa: use no prato final das receitas principais. `diagrama` para cronogramas de preparo e fluxos de fermentação.
-- Considere ingredientes acessíveis no Brasil e indique substituições.
+- Ficha com a receita base (quantidades em medidas caseiras e em gramas/ml, rendimento, temperatura e tempos) e,
+  quando ajudar, um personagem de cozinha (quem cozinha e para quem).
+- Cada aula ensina uma técnica além da receita (ex.: "risoto: a técnica de liberar o amido").
+  Em temas pontuais (uma receita), vá direto ao que importa; utensílios e higiene entram onde forem usados.
+- Formatos que funcionam: passo_a_passo, caso_real (a fornada que murchou e por quê), comparacao (dois ingredientes ou
+  técnicas), mito_verdade, desafio (montar o prato para uma ocasião).
+- Visual: imagem é essencial na culinária: o prato pronto, o ponto da massa, a textura certa. Diagrama para cronogramas.
+- Prática: reconhecer o ponto certo, diagnosticar um erro, adaptar a receita; retome técnicas anteriores em pratos novos.
+- Alertas de segurança só na aula em que o risco aparece pela primeira vez (óleo quente, líquido fervendo, alergênicos).
+- Missão final: uma refeição ou mesa completa usando o que o curso ensinou.
 
 ## Orientações para o redator
-- Toda receita tem `lista_materiais` (título "Ingredientes", com quantidades em medidas caseiras **e** em gramas/ml) e uma segunda lista para utensílios, se necessário.
-- Modo de preparo em `passo_a_passo`, com tempo e sinal visual de ponto em cada etapa ("até dourar, cerca de 5 minutos").
-- Informe rendimento e tempo total.
-- `dica` para variações e substituições; `alerta` para segurança (óleo quente, facas, alergênicos).
-- Feche com `checklist` "antes de servir" ou erros comuns.
+- Receitas em lista_materiais ("Ingredientes", com medidas caseiras e gramas/ml) e modo de preparo em passo_a_passo,
+  com tempo e sinal visual de ponto em cada etapa.
+- Ingredientes acessíveis no Brasil, com substituições.
 
 ## Evitar
-- Quantidades vagas ("um pouco de farinha") quando a precisão importa (panificação, confeitaria).
-- Ingredientes difíceis de achar sem alternativa.
+- Quantidades vagas quando a precisão importa (panificação, confeitaria).
 - Práticas inseguras de conservação de alimentos.

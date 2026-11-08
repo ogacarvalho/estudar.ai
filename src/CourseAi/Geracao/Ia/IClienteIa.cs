@@ -8,6 +8,7 @@ public static class Etapas
     public const string JuizSimilaridade = "juiz_similaridade";
     public const string Roteiro = "roteiro";
     public const string Aula = "aula";
+    public const string Revisao = "revisao";
     public const string Imagem = "imagem";
 
     /// <summary>Etapa gravada em <c>uso_ia.etapa</c> (o juiz conta como triagem).</summary>

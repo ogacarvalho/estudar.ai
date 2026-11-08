@@ -40,7 +40,7 @@ public static class DuracaoWav
 public sealed class ServicoAudio(
     NpgsqlDataSource dataSource, ClienteKokoro kokoro, Ffmpeg ffmpeg, RepositorioArquivos arquivos, ILogger<ServicoAudio> logger)
 {
-    private sealed record AulaAudio(Guid Id, string Titulo, string? Conteudo, Guid? AudioArquivoId, Guid CursoId);
+    private sealed record AulaAudio(Guid Id, string Titulo, string? Conteudo, Guid? AudioArquivoId, Guid CursoId, string? IdiomaAlvo);
 
     /// <summary>Gera o áudio da aula se ainda não existir. Devolve o id do arquivo.</summary>
     public async Task<Guid> GarantirAudioAula(Guid aulaId, CancellationToken ct)
@@ -49,8 +49,10 @@ public sealed class ServicoAudio(
         await using (var conexao = await dataSource.OpenConnectionAsync(ct))
         {
             aula = await conexao.QuerySingleAsync<AulaAudio>("""
-                SELECT a.id, a.titulo, a.conteudo_json::text AS conteudo, a.audio_arquivo_id, m.curso_id
-                FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id WHERE a.id = @aulaId
+                SELECT a.id, a.titulo, a.conteudo_json::text AS conteudo, a.audio_arquivo_id, m.curso_id,
+                       c.roteiro_json->>'idioma_alvo' AS idioma_alvo
+                FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id JOIN courseai.curso c ON c.id = m.curso_id
+                WHERE a.id = @aulaId
                 """, new { aulaId });
         }
 
@@ -60,7 +62,7 @@ public sealed class ServicoAudio(
             throw new InvalidOperationException("A aula ainda não tem conteúdo para narrar.");
 
         using var documento = JsonDocument.Parse(aula.Conteudo);
-        var trechos = Narracao.TrechosPorBloco(aula.Titulo, documento.RootElement);
+        var trechos = Narracao.TrechosPorBloco(aula.Titulo, documento.RootElement, aula.IdiomaAlvo);
 
         var pasta = Directory.CreateTempSubdirectory("courseai-audio-");
         try
@@ -73,7 +75,7 @@ public sealed class ServicoAudio(
             for (var i = 0; i < trechos.Count; i++)
             {
                 var wav = Path.Combine(pasta.FullName, $"{i:D4}.wav");
-                var bytes = await kokoro.Sintetizar(trechos[i].Texto, ct);
+                var bytes = await kokoro.Sintetizar(trechos[i].Texto, ct, trechos[i].Idioma);
                 await File.WriteAllBytesAsync(wav, bytes, ct);
                 wavs.Add(wav);
                 if (marcas.Count == 0 || marcas[^1].Bloco != trechos[i].Bloco)

@@ -5,7 +5,7 @@ descricao: >
   Finanças pessoais, orçamento doméstico, investimentos (educacional), contabilidade básica,
   finanças para pequenas empresas, fluxo de caixa, precificação, matemática financeira aplicada.
   Ex.: Organizar as finanças pessoais, Introdução a investimentos, Fluxo de caixa para MEI.
-blocos_extras: [formula, exemplo_resolvido, passo_a_passo, exercicio]
+blocos_extras: [formula, exemplo_resolvido, passo_a_passo]
 estilo_imagem: >
   Ilustração limpa e confiável estilo editorial financeiro, gráficos abstratos e objetos do
   cotidiano (cofrinho, calculadora, agenda), paleta sóbria com verde esmeralda, sem números
@@ -13,20 +13,22 @@ estilo_imagem: >
 ---
 
 ## Orientações para o roteiro
-- Parta da realidade do aluno (organização, dívidas, reserva) antes de temas avançados.
-- Organize por decisões práticas ("como montar uma reserva de emergência").
-- Use exemplos com valores em reais e realidade brasileira (produtos, instituições e tributação em termos gerais).
-- `diagrama` para fluxos de dinheiro e comparações de estratégias. `tabela` para simulações.
-- Último módulo: plano financeiro pessoal ou do negócio.
+- Personagem fixo na ficha com renda, gastos, dívidas e objetivos em reais; as aulas evoluem a vida financeira dele.
+- Parta da realidade do aluno (para onde vai o dinheiro, dívidas, reserva) antes de temas avançados.
+- Organize por decisões práticas ("qual dívida pagar primeiro", "quanto guardar por mês").
+- Formatos que funcionam: caso_real (a fatura que dobrou), desafio (fechar o mês do personagem), mito_verdade
+  ("anotar cada centavo"), comparacao (bola de neve × avalanche).
+- Visual: diagrama para fluxos de dinheiro e comparações; tabela para simulações; imagem para situações do cotidiano.
+- Prática: cálculos com os números do personagem e, depois, com os do próprio aluno; retome contas e conceitos
+  de aulas anteriores (juros, orçamento) em decisões novas.
+- "aviso" do curso: conteúdo educativo, valores ilustrativos e sem recomendação de investimento, dito uma vez.
+- Missão final: o plano financeiro do aluno (ou do negócio), com números reais dele.
 
 ## Orientações para o redator
-- Toda conta em `exemplo_resolvido`, com valores realistas.
-- `formula` com `leitura` por extenso (juros compostos, por exemplo).
-- `tabela` para simulações mês a mês e comparações.
-- Inclua `alerta` lembrando que o conteúdo é educacional e não é recomendação de investimento.
-- `exercicio` com cálculos aplicados à vida do aluno.
+- Contas em exemplo_resolvido, com números que fecham; fórmulas com a "leitura" por extenso.
+- Tabelas para simulações mês a mês.
+- Realidade brasileira (Pix, 13º, FGC, tipos de produto) em termos gerais, sem nomear instituições.
 
 ## Evitar
-- Recomendar ativos, corretoras ou produtos específicos.
-- Taxas, alíquotas e rentabilidades atuais apresentadas como fixas. Use valores ilustrativos e diga isso.
-- Promessas de retorno.
+- Recomendar ativos, corretoras, bancos ou produtos específicos; promessas de retorno.
+- Taxas, alíquotas e rentabilidades atuais como fixas: use valores ilustrativos.

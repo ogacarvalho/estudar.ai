@@ -22,6 +22,9 @@ public sealed class ClienteIaSimulado : IClienteIa
             Etapas.Triagem => Triagem(chamada.Metadados.GetValueOrDefault("pedido", "Tema")),
             Etapas.JuizSimilaridade => new { ids_iguais = Array.Empty<string>() },
             Etapas.Roteiro => Roteiro(chamada.Metadados.GetValueOrDefault("titulo", "Tema")),
+            Etapas.Revisao => Aula(
+                chamada.Metadados.GetValueOrDefault("titulo", "Aula"),
+                chamada.Metadados.GetValueOrDefault("blocos", "texto").Split(',').ToHashSet(), revisao: true),
             Etapas.Aula => Aula(
                 chamada.Metadados.GetValueOrDefault("titulo", "Aula"),
                 chamada.Metadados.GetValueOrDefault("blocos", "texto,resumo").Split(',').ToHashSet()),
@@ -71,6 +74,7 @@ public sealed class ClienteIaSimulado : IClienteIa
             objetivos = new[] { "Entender os conceitos principais", "Aplicar o conhecimento em situações reais" },
             ficha_do_curso = new[] { "Personagem fixo: Ana, iniciante, que aprende junto com o aluno" },
             aviso = (string?)null,
+            idioma_alvo = (string?)null,
             capa = new { prompt_imagem = $"Minimal cover illustration about {titulo}", alt = titulo },
             modulos = modulos.Select((m, i) => new
             {
@@ -81,6 +85,7 @@ public sealed class ClienteIaSimulado : IClienteIa
                     titulo = $"{m} — parte {a}",
                     formato = "explicacao",
                     abertura = "Ana encara o tema pela primeira vez.",
+                    pratica = "Aplicar a ideia central num caso do dia a dia.",
                     objetivo = $"Dominar a parte {a} de {m.ToLowerInvariant()}",
                     conceitos_chave = new[] { "conceito A", "conceito B" },
                     blocos_planejados = new[] { "texto", "dica", "resumo" },
@@ -93,7 +98,7 @@ public sealed class ClienteIaSimulado : IClienteIa
         };
     }
 
-    private static object Aula(string titulo, HashSet<string> permitidos)
+    private static object Aula(string titulo, HashSet<string> permitidos, bool revisao = false)
     {
         var abertura = new { markdown = $"**[Conteúdo simulado]** Esta é a aula *{titulo}*. Quando a chave da API estiver configurada, este texto será escrito pelo Claude seguindo o roteiro do curso." };
         var blocos = new List<object>
@@ -117,15 +122,19 @@ public sealed class ClienteIaSimulado : IClienteIa
                 },
             });
 
-        if (permitidos.Contains("exercicio"))
-            blocos.Add(new
+        var pratica = new[]
+        {
+            new
             {
-                tipo = "exercicio", enunciado = "Qual é a melhor forma de fixar o conteúdo?", modalidade = "multipla_escolha",
-                alternativas = new[] { "Só ler", "Ler e praticar", "Pular a aula" },
-                resposta = "Ler e praticar", explicacao = "A prática ativa consolida o aprendizado.",
-            });
+                enunciado = "Qual é a melhor forma de fixar o conteúdo?", modalidade = "multipla_escolha",
+                alternativas = (string[]?)["Só ler", "Ler e praticar", "Pular a aula"],
+                resposta = "Ler e praticar", explicacao = "A prática ativa consolida o aprendizado.", retoma = (string?)null,
+            },
+        };
 
         var resumo = new { pontos = new[] { "Você conheceu o tema da aula.", "Praticar é essencial." }, gancho = "Na próxima aula, a Ana coloca isso em prática." };
-        return new { abertura, blocos, resumo };
+        return revisao
+            ? new { abertura, blocos, pratica, resumo, alteracoes = Array.Empty<string>() }
+            : (object)new { abertura, blocos, pratica, resumo };
     }
 }

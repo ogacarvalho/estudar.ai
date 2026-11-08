@@ -5,7 +5,7 @@ descricao: >
   Marketing digital, redes sociais, criação de conteúdo, tráfego pago (conceitual), branding,
   técnicas de vendas, negociação, atendimento comercial, e-commerce.
   Ex.: Instagram para pequenos negócios, Vendas consultivas, Copywriting básico, Loja virtual do zero.
-blocos_extras: [passo_a_passo, exercicio]
+blocos_extras: [passo_a_passo]
 estilo_imagem: >
   Ilustração moderna e vibrante estilo editorial, elementos de comunicação e redes sociais
   estilizados e genéricos, sem logotipos de plataformas reais, acentos em verde esmeralda,
@@ -13,20 +13,19 @@ estilo_imagem: >
 ---
 
 ## Orientações para o roteiro
-- Comece por público e posicionamento antes de canais e táticas.
-- Organize como funil: atrair → engajar → converter → fidelizar.
-- Cada módulo gera uma entrega prática (persona, calendário de conteúdo, roteiro de abordagem, script de vendas).
-- `diagrama` para funis, jornadas e fluxos de atendimento. `imagem` para exemplos visuais de peças (genéricas).
-- Fundamentos primeiro: plataformas mudam, princípios ficam.
+- Pequeno negócio brasileiro fictício fixo na ficha (o que vende, para quem, canais, números de partida).
+- Comece por público e posicionamento antes de canais e táticas; organize como funil (atrair → engajar → converter → fidelizar).
+- Formatos que funcionam: caso_real (o post que viralizou e não vendeu), comparacao (duas mensagens, qual converte),
+  desafio (escrever a oferta do negócio-exemplo), mito_verdade ("postar todo dia resolve").
+- Visual: diagrama para funis e jornadas; imagem para exemplos genéricos de peças.
+- Prática: o aluno cria uma peça ou script para o próprio negócio e compara com um exemplo; retome público e
+  posicionamento nas aulas de canais e vendas.
+- Missão final: um plano de marketing simples ou uma campanha pronta para o negócio do aluno.
 
 ## Orientações para o redator
-- Use exemplos de pequenos negócios brasileiros fictícios.
-- Modelos práticos: templates de mensagem, estruturas de post, roteiros de ligação (em `texto` ou `tabela`).
-- `passo_a_passo` para configurações e processos.
-- `exercicio` aplicado: o aluno cria uma peça ou script para o próprio negócio, com exemplo de resposta.
-- Métricas apresentadas com definição e como interpretar.
+- Modelos práticos (estrutura de post, mensagem, roteiro de ligação) em texto ou tabela.
+- Métricas com definição e como interpretar.
+- Fundamentos acima de detalhes de interface de plataformas, que mudam rápido.
 
 ## Evitar
-- Táticas enganosas, spam ou manipulação.
-- Detalhes de interface de plataformas específicas, que mudam com frequência.
-- Promessas de resultado ("fature X em 30 dias").
+- Táticas enganosas, spam ou manipulação; promessas de resultado ("fature X em 30 dias").
