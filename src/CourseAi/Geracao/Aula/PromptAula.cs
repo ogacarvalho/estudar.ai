@@ -32,6 +32,9 @@ public static class PromptAula
         - Respeite a "ficha_do_curso": mesmos personagens, números, versões e termos. Os números de um exemplo
           devem fechar com as tabelas e com os outros exemplos da aula.
         - O "aviso" do curso (se existir) já é mostrado pela plataforma: não repita avisos gerais na aula.
+        - "arquivo_pratica" (se existir): o aluno baixou esse arquivo e pratica nele. Todo número da base que a aula
+          citar (totais, contagens, médias, uma linha específica) vem dos "fatos"; nunca invente outro. Se precisar
+          de um número que não está nos fatos, peça ao aluno para encontrá-lo no arquivo.
         - Precisão acima de tudo: na dúvida, generalize em vez de inventar números, datas, leis ou citações.
           Atalhos, menus e comandos: só os que você tem certeza; se não souber o equivalente no Mac, deixe null.
         - Pronúncia (cursos de idiomas): use o bloco "pronuncia" (sílabas com a tônica em MAIÚSCULAS); não descreva
@@ -72,6 +75,8 @@ public static class PromptAula
           sílaba tônica certa e só com letras e acentos do português (á, é, ê, ô, ã, ç...; nada de ë, ü, ö, ʃ).
         - Calculadora: cada fórmula calcula o que o rótulo promete e, com os valores iniciais, dá o resultado citado
           na aula.
+        - Arquivo de prática: os números da base citados na aula e nas respostas batem com os "fatos" do
+          "arquivo_pratica"; corrija o que não bater.
         - Coerência: personagens, números e termos de acordo com a "ficha_do_curso" e consistentes dentro da aula
           (as contas precisam fechar).
         - Plano: a aula realiza o formato, a abertura, a prática e as notas previstas.

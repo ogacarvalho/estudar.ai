@@ -65,6 +65,9 @@ public static class PromptRoteiro
           fixo (nome, situação, números), valores de referência (ex.: a receita base), a versão da ferramenta,
           a terminologia e as decisões técnicas do curso. São FATOS de referência, não regras de redação: nada de
           "toda aula deve incluir...", que faria o mesmo conteúdo se repetir em todas as aulas.
+        - Arquivo de dados: se o aluno pratica num arquivo ao longo do curso (planilha, base de dados, extrato),
+          descreva-o na ficha (nome, abas e colunas). A plataforma gera esse arquivo e calcula os números dele DEPOIS:
+          não cite totais, contagens nem resultados da base na ficha nem nos planos das aulas.
         - "idioma_alvo": em cursos de idiomas, o idioma ensinado (ex.: "en-US", "en-GB", "es", "fr", "it", "ja", "zh");
           null nos demais cursos.
         - "aviso": se o tema pede um aviso geral (ex.: conteúdo educativo, valores ilustrativos, procure um

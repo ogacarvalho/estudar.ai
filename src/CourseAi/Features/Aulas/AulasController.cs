@@ -16,7 +16,8 @@ public sealed record AulaVizinha(Guid Id, string Titulo);
 public sealed record AulaResponse(
     Guid Id, string Titulo, string? Objetivo, string Status, JsonElement? Conteudo, int MinutosEstimados, bool Concluida,
     Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo,
-    AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual, string? AudioUrl, JsonElement? AudioMarcas, bool ImagensPendentes, string? Erro);
+    AulaVizinha? Anterior, AulaVizinha? Proxima, int Percentual, string? AudioUrl, JsonElement? AudioMarcas, bool ImagensPendentes, string? Erro,
+    string? ArquivoPraticaUrl);
 
 [ApiController]
 [Route("api/aulas")]
@@ -26,7 +27,8 @@ public sealed partial class AulasController(
 {
     private sealed record LinhaAula(
         Guid Id, string Titulo, string Status, string? Conteudo, int MinutosEstimados, int VersaoConteudo,
-        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId, string? Objetivo, string? Erro, string? AudioMarcas);
+        Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId, string? Objetivo, string? Erro, string? AudioMarcas,
+        Guid? ArquivoPraticaId);
 
     private sealed record LinhaOrdem(Guid Id, string Titulo, Guid ModuloId, string Status, int VersaoConteudo, bool Concluida);
 
@@ -79,7 +81,8 @@ public sealed partial class AulasController(
             aula.CursoId, aula.CursoTitulo, aula.ModuloOrdem, aula.ModuloTitulo,
             anterior is null ? null : new AulaVizinha(anterior.Id, anterior.Titulo),
             proxima is null ? null : new AulaVizinha(proxima.Id, proxima.Titulo),
-            percentual, audioUrl, audioUrl is null ? null : Marcas(aula.AudioMarcas), imagensPendentes, falhou ? "Não foi possível escrever esta aula agora." : null));
+            percentual, audioUrl, audioUrl is null ? null : Marcas(aula.AudioMarcas), imagensPendentes, falhou ? "Não foi possível escrever esta aula agora." : null,
+            aula.ArquivoPraticaId is { } pratica ? $"/api/arquivos/{pratica}" : null));
     }
 
     /// <summary>
@@ -209,7 +212,8 @@ public sealed partial class AulasController(
             aula = await conexao.QuerySingleOrDefaultAsync<LinhaAula>("""
                 SELECT a.id, a.titulo, a.status, a.conteudo_json::text AS conteudo, a.minutos_estimados, a.versao_conteudo,
                        c.id AS curso_id, c.titulo AS curso_titulo, m.ordem AS modulo_ordem, m.titulo AS modulo_titulo,
-                       a.audio_arquivo_id, a.plano_json->>'objetivo' AS objetivo, a.erro, a.audio_marcas::text AS audio_marcas
+                       a.audio_arquivo_id, a.plano_json->>'objetivo' AS objetivo, a.erro, a.audio_marcas::text AS audio_marcas,
+                       c.arquivo_pratica_id
                 FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id JOIN courseai.curso c ON c.id = m.curso_id
                 WHERE a.id = @AulaId
                 """, new { AulaId = aulaId });

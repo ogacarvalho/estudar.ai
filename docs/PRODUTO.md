@@ -155,12 +155,19 @@ Selecionar texto numa aula (tela normal ou modo leitura) abre um menu discreto, 
 Quando alguém pede o áudio de uma aula pela primeira vez, um papel de **locutor** (Haiku, barato) reescreve a
 aula para ser ouvida: números, siglas e símbolos por extenso, código descrito, tabelas narradas. O Kokoro lê
 esse roteiro falado. Resolve a leitura errada sem regras de texto e destrava, depois, o **modo podcast**.
+Palavras estrangeiras (qualquer idioma) chegam reescritas para a voz em português ("Hello" → "Rélou"): uma voz só,
+sem depender das vozes estrangeiras do Kokoro. Cada palavra, sílaba e fala dos blocos de idioma tem um botão **ouvir**.
 
 ### 6.7 Depois
 Cartão de conclusão compartilhável, PDF estilizado, modo podcast, preferências de leitura (tamanho da letra,
 espaçamento), busca no curso e no caderno, glossário inline.
 
-### 6.8 Recursos por gênero (proposta de 08/11/2026, a aprovar)
+### 6.8 Recursos por gênero (proposta de 08/11/2026)
+**Aprovado e feito (08/11/2026):** pronúncia por leitura + botão ouvir (idiomas, §6.6), resultado do código
+(`saida`, qualquer linguagem) e arquivo de prática (planilhas). Descartado: "pedir correção" ao professor (o
+"Perguntar ao professor" já cobre). Rodar código de verdade fica para depois e só para linguagens que rodam no
+navegador (JavaScript, HTML/CSS, Python, SQL); C#, Java etc. precisariam de servidor de execução.
+
 Saiu da rodada 12 (QUALIDADE.md): cinco cursos feitos inteiros, como aluno. Tudo abaixo é gratuito ou quase (roda no
 navegador, no Kokoro local ou numa chamada barata já existente).
 

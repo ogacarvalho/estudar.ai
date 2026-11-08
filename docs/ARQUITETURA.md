@@ -139,6 +139,7 @@ Política central `PermissoesCurso` que responde, para `(usuário, curso)`, o qu
 | GET | `/api/aulas/{id}` (conteúdo; se não existe, enfileira e devolve `gerando`) | inscrito |
 | POST | `/api/aulas/{id}/concluir` | inscrito |
 | GET | `/api/aulas/{id}/audio` (gera na primeira vez) | inscrito |
+| GET | `/api/aulas/{id}/ouvir/{bloco}/{item}` (áudio da `leitura` de uma palavra ou fala) | inscrito |
 | POST | `/api/aulas/{id}/duvidas` (professor; "explicar de outro jeito") · `/marcacoes` | inscrito |
 | GET | `/api/cursos/{id}/caderno` | inscrito |
 | PATCH/DELETE | `/api/marcacoes/{id}` · PATCH `/api/duvidas/{id}` (guardar no caderno) | autor |

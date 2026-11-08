@@ -23,7 +23,10 @@ public sealed record CursoDetalhe(
     int TotalAulas, int AulasGeradas, int MinutosEstimados, bool EhDono, string? CapaUrl, bool CapaPendente,
     string? PublicoAlvo, IReadOnlyList<string> Objetivos, IReadOnlyList<string> PreRequisitos,
     InscricaoInfo? Inscricao, IReadOnlyList<ModuloItem> Modulos, IReadOnlyList<string> Acoes, bool SomenteLeitura,
-    string? Aviso);
+    string? Aviso, ArquivoPraticaInfo? ArquivoPratica);
+
+/// <summary>O arquivo de dados do curso, para baixar (só existe em cursos que praticam numa planilha).</summary>
+public sealed record ArquivoPraticaInfo(string Url, string Nome, string? Descricao);
 
 public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 {
@@ -267,7 +270,8 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 
     private sealed record LinhaCurso(
         Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
-        int TotalAulas, int AulasGeradas, int MinutosEstimados, string? RoteiroJson, string? CapaUrl, bool CapaPendente);
+        int TotalAulas, int AulasGeradas, int MinutosEstimados, string? RoteiroJson, string? CapaUrl, bool CapaPendente,
+        Guid? ArquivoPraticaId, string? ArquivoPraticaNome);
 
     private sealed record LinhaAula(
         Guid ModuloId, int ModuloOrdem, string ModuloTitulo, string ModuloObjetivo,
@@ -280,10 +284,12 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
             SELECT c.id, c.titulo, c.descricao, c.status, c.origem, c.visibilidade, g.nome AS genero,
                    c.total_aulas, c.aulas_geradas, c.minutos_estimados, c.roteiro_json::text AS roteiro_json,
                    CASE WHEN ca.status = 'pronto' THEN '/api/arquivos/' || ca.id END AS capa_url,
-                   coalesce(ca.status IN ('pendente', 'processando'), false) AS capa_pendente
+                   coalesce(ca.status IN ('pendente', 'processando'), false) AS capa_pendente,
+                   ap.id AS arquivo_pratica_id, ap.prompt AS arquivo_pratica_nome
             FROM courseai.curso c
             JOIN courseai.genero g ON g.id = c.genero_id
             LEFT JOIN courseai.arquivo ca ON ca.id = c.capa_arquivo_id
+            LEFT JOIN courseai.arquivo ap ON ap.id = c.arquivo_pratica_id AND ap.status = 'pronto'
             WHERE c.id = @CursoId
             """, new { CursoId = cursoId });
 
@@ -312,7 +318,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
                 liberados[i], g.Select(a => new AulaItem(a.Id, a.Ordem, a.Titulo, a.Status, a.MinutosEstimados, a.Concluida)).ToList());
         }).ToList();
 
-        string? publicoAlvo = null, aviso = null;
+        string? publicoAlvo = null, aviso = null, descricaoArquivo = null;
         List<string> objetivos = [], preRequisitos = [];
         if (curso.RoteiroJson is not null)
         {
@@ -322,12 +328,17 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
             preRequisitos = roteiro.RootElement.GetProperty("pre_requisitos").EnumerateArray().Select(e => e.GetString()!).ToList();
             // Aviso geral do curso (definido uma vez pelo roteiro); roteiros antigos não têm.
             if (roteiro.RootElement.TryGetProperty("aviso", out var a) && a.ValueKind == JsonValueKind.String) aviso = a.GetString();
+            if (roteiro.RootElement.TryGetProperty("arquivo_pratica", out var ap) && ap.ValueKind == JsonValueKind.Object
+                && ap.TryGetProperty("descricao", out var d) && d.ValueKind == JsonValueKind.String) descricaoArquivo = d.GetString();
         }
 
         return new CursoDetalhe(
             curso.Id, curso.Titulo, curso.Descricao, curso.Status, curso.Origem, curso.Visibilidade, curso.Genero,
             curso.TotalAulas, curso.AulasGeradas, curso.MinutosEstimados, contexto.EhDono, curso.CapaUrl, curso.CapaPendente,
-            publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto), contexto.SomenteLeitura, aviso);
+            publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto), contexto.SomenteLeitura, aviso,
+            curso.ArquivoPraticaId is { } pratica
+                ? new ArquivoPraticaInfo($"/api/arquivos/{pratica}", curso.ArquivoPraticaNome ?? "arquivo-de-pratica.xlsx", descricaoArquivo)
+                : null);
     }
 
     private sealed class LinhaResumo

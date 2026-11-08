@@ -23,10 +23,10 @@ public sealed class SeedGeneros(NpgsqlDataSource dataSource, ILogger<SeedGeneros
             alterados += await conexao.ExecuteAsync("""
                 INSERT INTO courseai.genero
                     (id, slug, nome, descricao, blocos_permitidos, estilo_imagem,
-                     orientacoes_roteiro, orientacoes_redator, evitar, hash_conteudo)
+                     orientacoes_roteiro, orientacoes_redator, evitar, hash_conteudo, arquivo_pratica)
                 VALUES
                     (@Id, @Slug, @Nome, @Descricao, @BlocosPermitidos, @EstiloImagem,
-                     @OrientacoesRoteiro, @OrientacoesRedator, @Evitar, @HashConteudo)
+                     @OrientacoesRoteiro, @OrientacoesRedator, @Evitar, @HashConteudo, @ArquivoPratica)
                 ON CONFLICT (slug) DO UPDATE SET
                     nome = excluded.nome,
                     descricao = excluded.descricao,
@@ -36,6 +36,7 @@ public sealed class SeedGeneros(NpgsqlDataSource dataSource, ILogger<SeedGeneros
                     orientacoes_redator = excluded.orientacoes_redator,
                     evitar = excluded.evitar,
                     hash_conteudo = excluded.hash_conteudo,
+                    arquivo_pratica = excluded.arquivo_pratica,
                     versao = courseai.genero.versao + 1,
                     ativo = true,
                     atualizado_em = now()
@@ -47,7 +48,7 @@ public sealed class SeedGeneros(NpgsqlDataSource dataSource, ILogger<SeedGeneros
                     Id = Guid.CreateVersion7(),
                     t.Slug, t.Nome, t.Descricao,
                     BlocosPermitidos = t.BlocosPermitidos.ToArray(),
-                    t.EstiloImagem, t.OrientacoesRoteiro, t.OrientacoesRedator, t.Evitar, t.HashConteudo,
+                    t.EstiloImagem, t.OrientacoesRoteiro, t.OrientacoesRedator, t.Evitar, t.HashConteudo, t.ArquivoPratica,
                 },
                 transacao);
         }

@@ -86,6 +86,7 @@ Templates de gênero carregados dos arquivos em `generos/` (seed na subida).
 | roteiro_json | jsonb | saída completa da etapa de roteiro |
 | versao_roteiro | int | incrementa ao re-gerar roteiro |
 | capa_arquivo_id | uuid FK arquivo null | |
+| arquivo_pratica_id | uuid FK arquivo null | planilha de prática (migração 0009); `prompt` do arquivo guarda o nome de download |
 | total_aulas | int | |
 | aulas_geradas | int | |
 | minutos_estimados | int | soma das aulas |
@@ -166,7 +167,7 @@ Regra de desbloqueio: um módulo é liberado quando todas as aulas do módulo an
 | Coluna | Tipo | Observação |
 |---|---|---|
 | id | uuid PK | |
-| tipo | text | `capa` · `imagem_aula` · `audio_aula` · `audiolivro` · `pdf` · `certificado` |
+| tipo | text | `capa` · `imagem_aula` · `audio_aula` · `audiolivro` · `pdf` · `certificado` · `arquivo_pratica` |
 | status | text | `pendente` · `processando` · `pronto` · `falhou` |
 | armazenamento | text | `local` · `r2` |
 | caminho | text | chave no armazenamento |

@@ -14,12 +14,14 @@ public sealed class GeneroDb
     public string OrientacoesRoteiro { get; set; } = "";
     public string OrientacoesRedator { get; set; } = "";
     public string Evitar { get; set; } = "";
+    public bool ArquivoPratica { get; set; }
 }
 
 public sealed class RepositorioGeneros(NpgsqlDataSource dataSource)
 {
     private const string Colunas = """
-        id, slug, nome, descricao, blocos_permitidos, estilo_imagem, orientacoes_roteiro, orientacoes_redator, evitar
+        id, slug, nome, descricao, blocos_permitidos, estilo_imagem, orientacoes_roteiro, orientacoes_redator, evitar,
+        arquivo_pratica
         """;
 
     public async Task<IReadOnlyList<GeneroDb>> ListarAtivos(CancellationToken ct = default)

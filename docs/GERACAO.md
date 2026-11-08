@@ -179,29 +179,47 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
 | `texto` | `markdown` | lido integralmente |
 | `passo_a_passo` | `titulo?`, `passos[{titulo, descricao, dica?}]` | "Passo 1: …" |
 | `lista_materiais` | `titulo` (ex.: "Ingredientes"), `itens[{nome, quantidade?, observacao?}]` | lido como lista |
-| `codigo` | `linguagem`, `codigo`, `explicacao` | só a `explicacao` + "o código está na tela" |
+| `codigo` | `linguagem`, `arquivo?`, `codigo`, `saida?` (o que aparece ao rodar), `explicacao` | só a `explicacao` + "o código está na tela" |
 | `formula` | `latex`, `leitura` (fórmula por extenso), `explicacao` | `leitura` + `explicacao` |
 | `exemplo_resolvido` | `enunciado`, `passos[]`, `resposta` | lido integralmente |
 | `exercicio` | `enunciado`, `modalidade` (`aberto`/`multipla_escolha`/`pratico`), `alternativas?`, `resposta`, `explicacao` | só o enunciado |
 | `tabela` | `titulo?`, `colunas[]`, `linhas[][]` | "Tabela na tela: <titulo>" |
 | `atalhos` | `itens[{acao, windows?, mac?}]` | "Atalhos na tela" |
-| `vocabulario` | `itens[{termo, traducao, exemplo?}]` | termo + tradução |
-| `dialogo` | `falas[{personagem, texto, traducao?}]` | falas |
+| `vocabulario` | `itens[{termo, leitura?, traducao, exemplo?}]` | leitura do termo + tradução |
+| `dialogo` | `falas[{personagem, texto, leitura?, traducao?}]` | leitura da fala + tradução |
 | `dica` | `texto` | "Dica: …" |
 | `alerta` | `nivel` (`atencao`/`seguranca`), `texto` | "Atenção: …" |
 | `diagrama` | `mermaid`, `legenda` | `legenda` |
 | `imagem` | `prompt`, `estilo` (`foto`/`ilustracao`/`captura_tela`), `alt`, `legenda`, `arquivo_id?` | `legenda` |
 | `resumo` | `pontos[]`, `gancho?` (parte fixa da resposta, não bloco do corpo) | lido integralmente |
 | `checklist` | `itens[]` | lido como lista |
-| `pronuncia` | `itens[{palavra, silabas (tônica em MAIÚSCULAS), observacao?}]` | "Pronúncia na tela" |
+| `pronuncia` | `itens[{palavra, leitura?, silabas (tônica em MAIÚSCULAS), observacao?}]` | leituras |
 | `calculadora` | `titulo`, `variaveis[{nome, rotulo, unidade (reais/porcentagem/numero), valor, sufixo?}]`, `resultados[{rotulo, formula, unidade, sufixo?}]`, `explicacao` | "Calculadora na tela: …" + `explicacao` |
 | `modelo` | `titulo`, `descricao`, `formato` (`planilha`/`texto`), `colunas?`, `linhas?`, `texto?` | "Modelo para baixar: …" + `descricao` |
 
 - **Locutor** (PRODUTO.md §6.6, desde 08/11/2026): na primeira vez que alguém pede o áudio de uma aula, um papel
   próprio (Haiku, esforço baixo, ~US$ 0,0015 por aula) reescreve a aula para ser ouvida: números, siglas e símbolos
   por extenso, código e tabelas descritos, listas em frases. Devolve trechos com o índice do bloco de origem (para o
-  destaque acompanhar o áudio) e, em cursos de idiomas, marca as falas no idioma estudado. O custo entra no curso,
+  destaque acompanhar o áudio). O custo entra no curso,
   sem ser barrado pelo orçamento. Se o locutor falhar, vale a narração derivada dos blocos (coluna "Narração").
+- **Uma voz só, qualquer idioma** (08/11/2026): o Kokoro só tem vozes para alguns idiomas e a troca de voz quebrava a
+  narração. Agora toda palavra estrangeira chega **reescrita para a voz em português** ("Hello" → "Rélou"): nos itens de
+  `vocabulario`, `dialogo` e `pronuncia`, o redator escreve a `leitura` (nunca aparece na tela; o revisor confere a
+  tônica e as letras); no resto da aula, o locutor reescreve os termos estrangeiros. O botão **ouvir** de cada item
+  (`GET /api/aulas/{id}/ouvir/{bloco}/{item}`) sintetiza só a `leitura` gravada na aula e guarda o áudio pelo conteúdo
+  (`leituras/` no armazenamento): custo zero depois da primeira vez. Limite: é uma aproximação com sotaque brasileiro.
+- **Resultado do código**: `saida` mostra o que o código imprime ao rodar, em qualquer linguagem, sem executar nada
+  (o revisor confere). Fórmulas de planilha usam `codigo` com linguagem `excel`.
+- **Arquivo de prática** (gêneros com `arquivo_pratica: true`: ferramentas de software, finanças, negócios): depois do
+  roteiro, um papel próprio, o **designer da base** (`PromptArquivoPratica`, Haiku `low`, ~US$ 0,001), lê o roteiro e
+  descreve abas e colunas (tipos: lista, inteiro, decimal, moeda, data, sequencia, referencia, calculada; cada coluna
+  com `parametros` conforme o tipo), ou devolve vazio se o curso não pratica num arquivo. Papel próprio porque o
+  schema do roteiro está no limite das saídas estruturadas ("compiled grammar is too large" com qualquer campo a
+  mais). `GeradorArquivoPratica` gera os dados de forma determinística (listas com um valor por linha viram cadastro
+  alinhado, ex.: Produto × Categoria), calcula os **fatos** (linhas por categoria, somas, médias, somas por
+  categoria, primeiras linhas) e grava o `.xlsx` (ClosedXML) uma vez. Os fatos ficam no roteiro salvo
+  (`arquivo_pratica.fatos`): as aulas e o revisor usam os números reais da base. Colunas `calculada` não vão para o
+  arquivo (o aluno as cria nas aulas). Download: página do curso e ícone de planilha na aula.
 - **Interativos** (PRODUTO.md §6.4): na `calculadora` a IA define as variáveis e as fórmulas (só nomes de variáveis,
   números, `+ - * / ^`, parênteses e `min`, `max`, `round`, `abs`, `sqrt`) e o navegador calcula, sem `eval`. O `modelo`
   vira um arquivo para baixar (planilha CSV que abre no Excel, ou texto).

@@ -13,6 +13,8 @@ nome: Culinária                     # nome exibido
 descricao: >                        # usado pela TRIAGEM para escolher o gênero
   Receitas, técnicas de cozinha...
 blocos_extras: [lista_materiais, passo_a_passo]   # além dos blocos base
+arquivo_pratica: true                # opcional: cursos praticam num arquivo de dados (planilha);
+                                     # um papel próprio monta a base depois do roteiro
 estilo_imagem: >                    # sufixo anexado a todo prompt de imagem do gênero
   Fotografia gastronômica, luz natural...
 ---

@@ -6,6 +6,7 @@ descricao: >
   finanças para pequenas empresas, fluxo de caixa, precificação, matemática financeira aplicada.
   Ex.: Organizar as finanças pessoais, Introdução a investimentos, Fluxo de caixa para MEI.
 blocos_extras: [formula, exemplo_resolvido, passo_a_passo, calculadora, modelo]
+arquivo_pratica: true
 estilo_imagem: >
   Ilustração limpa e confiável estilo editorial financeiro, gráficos abstratos e objetos do
   cotidiano (cofrinho, calculadora, agenda), paleta sóbria com verde esmeralda, sem números

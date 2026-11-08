@@ -6,6 +6,7 @@ descricao: >
   apresentações, ferramentas de design, CAD, ERP, ferramentas de produtividade.
   Ex.: Photoshop para iniciantes, Excel do básico ao intermediário, Figma, Canva, Notion, AutoCAD.
 blocos_extras: [passo_a_passo, atalhos, modelo, codigo]
+arquivo_pratica: true
 estilo_imagem: >
   Representação limpa e genérica de uma interface de software moderna, estilo mockup em tela
   de computador, iluminação suave, sem logotipos nem marcas reais, sem texto legível.
@@ -14,6 +15,8 @@ estilo_imagem: >
 ## Orientações para o roteiro
 - Cenário fixo na ficha: quem usa a ferramenta, para quê, e com que arquivo ou projeto de exemplo (nomes, colunas, dados).
   Fixe também a versão de referência e se os passos valem para Windows e Mac.
+- Planilhas: toda aula que ensina uma fórmula planeja o bloco "codigo" (a fórmula fica em destaque, com o resultado e
+  o botão de copiar).
 - Organize por **tarefas reais** ("remover o fundo de uma foto", "montar uma tabela dinâmica"), nunca por menus.
   A primeira aula já entrega uma tarefa pequena e útil; o tour pela interface acontece dentro dela.
 - Formatos que funcionam: passo_a_passo para tarefas, desafio ("o relatório chegou quebrado: conserte"),

@@ -30,6 +30,7 @@ public sealed class ArquivosController(
             TiposArquivo.Pdf => "curso.pdf",
             TiposArquivo.Audiolivro => "audiolivro.ogg",
             TiposArquivo.Certificado => "certificado.pdf",
+            TiposArquivo.ArquivoPratica => arquivo.Prompt ?? "arquivo-de-pratica.xlsx",
             _ => null,
         };
         return nome is null
@@ -54,7 +55,7 @@ public sealed class ArquivosController(
         var dados = await cursos.ObterContexto(cursoId, usuarioId, User.EhAdmin(), ct);
         if (dados is not { } d || !PermissoesCurso.PodeVer(d.Contexto)) return false;
 
-        // PDF e audiolivro: só quem pode baixar (dono/admin). Capa, imagens e áudio de aula: quem vê o curso.
+        // PDF e audiolivro: só quem pode baixar (dono/admin). Capa, imagens, áudio de aula e arquivo de prática: quem vê o curso.
         return arquivo.Tipo is not (TiposArquivo.Pdf or TiposArquivo.Audiolivro)
                || PermissoesCurso.Calcular(d.Contexto).Contains(Acoes.BaixarPdf);
     }

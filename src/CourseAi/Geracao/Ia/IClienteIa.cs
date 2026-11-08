@@ -12,9 +12,15 @@ public static class Etapas
     public const string Imagem = "imagem";
     public const string Professor = "professor";
     public const string Locutor = "locutor";
+    public const string ArquivoPratica = "arquivo_pratica";
 
-    /// <summary>Etapa gravada em <c>uso_ia.etapa</c> (o juiz conta como triagem).</summary>
-    public static string ParaRegistro(string etapa) => etapa == JuizSimilaridade ? Triagem : etapa;
+    /// <summary>Etapa gravada em <c>uso_ia.etapa</c> (o juiz conta como triagem; a base de prática, como roteiro).</summary>
+    public static string ParaRegistro(string etapa) => etapa switch
+    {
+        JuizSimilaridade => Triagem,
+        ArquivoPratica => Roteiro,
+        _ => etapa,
+    };
 }
 
 /// <summary>Uma chamada de IA que devolve JSON validado por schema (saída estruturada).</summary>

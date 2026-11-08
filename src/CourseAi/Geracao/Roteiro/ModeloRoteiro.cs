@@ -1,3 +1,5 @@
+using CourseAi.Geracao.ArquivoPratica;
+
 namespace CourseAi.Geracao.Roteiro;
 
 /// <summary>Saída da etapa ROTEIRO. Referência: docs/GERACAO.md §4.</summary>
@@ -18,7 +20,11 @@ public sealed record RoteiroCurso(
     // Aula de fechamento com campo próprio: a estrutura garante que todo curso termina com uma missão.
     AulaRoteiro? MissaoFinal = null,
     // Estilo das ilustrações e aparência dos personagens: todas as imagens do curso parecem do mesmo livro. Nulo em antigos.
-    IdentidadeVisual? IdentidadeVisual = null);
+    IdentidadeVisual? IdentidadeVisual = null,
+    // Arquivo de dados em que o aluno pratica: a base descrita pelo designer da base (PromptArquivoPratica, papel
+    // próprio, só em gêneros com arquivo_pratica) + os "fatos" calculados dos dados gerados, que as aulas usam.
+    // Não faz parte do schema do roteiro (que está no limite das saídas estruturadas). Nulo sem arquivo.
+    ArquivoPraticaRoteiro? ArquivoPratica = null);
 
 /// <summary>Identidade das ilustrações do curso (em inglês, vai direto para o gerador de imagem).</summary>
 public sealed record IdentidadeVisual(string Estilo, List<PersonagemVisual> Personagens);

@@ -12,6 +12,7 @@ public static class TiposArquivo
     public const string Audiolivro = "audiolivro";
     public const string Pdf = "pdf";
     public const string Certificado = "certificado";
+    public const string ArquivoPratica = "arquivo_pratica";
 }
 
 public sealed class ArquivoDb

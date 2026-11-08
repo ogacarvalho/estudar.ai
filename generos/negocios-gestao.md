@@ -6,6 +6,7 @@ descricao: >
   atendimento, gestão de setores específicos (hotelaria, restaurantes, varejo, clínicas),
   liderança de equipes. Ex.: Gestão administrativa para hostels, Abrir um MEI, Gestão de projetos ágil.
 blocos_extras: [passo_a_passo, calculadora, modelo]
+arquivo_pratica: true
 estilo_imagem: >
   Fotografia corporativa moderna e natural, ambiente de trabalho real e acolhedor, luz natural,
   pessoas estilizadas ou de costas, sem logotipos, tons neutros com detalhes em verde esmeralda.

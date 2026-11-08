@@ -16,7 +16,8 @@ public sealed record TemplateGenero(
     string OrientacoesRoteiro,
     string OrientacoesRedator,
     string Evitar,
-    string HashConteudo);
+    string HashConteudo,
+    bool ArquivoPratica = false);
 
 /// <summary>
 /// Lê os templates de gênero (<c>generos/*.md</c>): front matter YAML + seções
@@ -79,7 +80,8 @@ public static partial class LeitorGeneros
             OrientacoesRoteiro: ObterSecao(secoes, SecaoRoteiro, nomeArquivo),
             OrientacoesRedator: ObterSecao(secoes, SecaoRedator, nomeArquivo),
             Evitar: ObterSecao(secoes, SecaoEvitar, nomeArquivo),
-            HashConteudo: Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(conteudo))));
+            HashConteudo: Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(conteudo))),
+            ArquivoPratica: cabecalho.ArquivoPratica ?? false);
     }
 
     private static Dictionary<string, string> LerSecoes(string corpo)
@@ -127,5 +129,7 @@ public static partial class LeitorGeneros
         public string? Descricao { get; set; }
         public List<string>? BlocosExtras { get; set; }
         public string? EstiloImagem { get; set; }
+        /// <summary>Cursos do gênero costumam praticar num arquivo de dados (o designer da base roda depois do roteiro).</summary>
+        public bool? ArquivoPratica { get; set; }
     }
 }
