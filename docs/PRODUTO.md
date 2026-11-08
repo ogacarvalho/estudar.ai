@@ -160,6 +160,53 @@ esse roteiro falado. Resolve a leitura errada sem regras de texto e destrava, de
 Cartão de conclusão compartilhável, PDF estilizado, modo podcast, preferências de leitura (tamanho da letra,
 espaçamento), busca no curso e no caderno, glossário inline.
 
+### 6.8 Recursos por gênero (proposta de 08/11/2026, a aprovar)
+Saiu da rodada 12 (QUALIDADE.md): cinco cursos feitos inteiros, como aluno. Tudo abaixo é gratuito ou quase (roda no
+navegador, no Kokoro local ou numa chamada barata já existente).
+
+**Já feito:** bloco de código com destaque de sintaxe, botão Copiar, nome amigável da linguagem e números de linha
+(highlight.js carregado sob demanda, só com as linguagens da aula).
+
+**Para todos os gêneros**
+- **Espaço do aluno**: questões abertas e "preencha o seu" ganham um campo de resposta, guardado no caderno do curso.
+  Na missão final, o aluno vê o que já produziu (no marketing: público, promessa, legenda, plano de 30 dias).
+- **Professor corrige**: "Pedir correção" numa resposta aberta (modo novo do professor; conta como uma dúvida).
+- **Copiar** em modelos de texto, mensagens e fórmulas.
+
+**Programação**
+- **Experimente**: código JavaScript/HTML/CSS roda numa área isolada (iframe sandbox), com o console e a página ao
+  lado; o aluno edita e roda de novo. Python depois (Pyodide, carregado sob demanda).
+- **Arquivos do projeto**: os arquivos iniciais da ficha (ex.: `index.html` com os ids usados nas aulas) para baixar.
+- **Linhas destacadas**: a explicação aponta as linhas do código (campo no schema), e o código mostra o destaque.
+- **Nome do arquivo** no bloco de código (campo `arquivo` no schema; o componente já está pronto para ele).
+
+**Idiomas**
+- **Ouvir** cada palavra do vocabulário, sílaba da pronúncia e fala do diálogo, na voz do idioma (Kokoro, com cache).
+- **Diálogo como conversa**: balões alternados, tradução escondida até tocar, e um modo "ensaiar" em que a fala do
+  aluno some e ele responde em voz alta.
+- **Gravar e ouvir**: gravador no navegador para as práticas de fala (a missão do espanhol pede isso hoje).
+- **Guia de bolso**: as frases e o vocabulário do curso numa página, para consultar na viagem (sem IA).
+
+**Ferramentas de software (Excel/Sheets)**
+- **Arquivo de prática real**: o roteiro descreve a base (colunas, valores possíveis, nº de linhas); o código gera a
+  planilha de forma determinística e calcula os fatos (totais, contagens), que entram na ficha. Os números das aulas
+  passam a vir dos dados, e o aluno baixa o mesmo arquivo. Resolve as contradições da rodada 12.
+- **Fórmulas como bloco** (`codigo` com linguagem `excel` no template do gênero): destaque e Copiar.
+
+**Marketing e negócios**
+- **Conversa em balões** para scripts de atendimento (o mesmo componente do diálogo, sem marca de app).
+- **Antes × depois**: dois textos lado a lado (legenda fraca × legenda que vende).
+
+**Saúde, culinária, artesanato**
+- **Modo mãos livres**: passo a passo em tela cheia, um passo por vez, com cronômetro (séries, descanso, tempo de
+  forno) e narração do próximo passo. Sem metas nem pontos: só guia o que a aula já pede.
+- **Registro do curso**: a tabela que a aula pede para anotar (ponto de partida, semana) vira uma tabela editável,
+  guardada no caderno.
+
+**Arquitetura (defeitos de conteúdo da rodada 12)**
+- Imagens não dependem de texto escrito: o roteiro descreve cenas; o que precisa ser lido vira diagrama ou bloco.
+- Contratos no schema: código só no bloco `codigo`, diálogo só no bloco `dialogo`.
+
 ## 7. Fora do escopo do MVP fase 2
 - Cobrança automática (gateway de pagamento).
 - Login social e 2FA (a base técnica já fica pronta).

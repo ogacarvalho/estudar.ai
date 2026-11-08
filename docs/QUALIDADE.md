@@ -162,3 +162,29 @@ Precisão conferida nos pontos de maior risco: código Python correto (DictReade
 CDC correto (arts. 6º, 18, 26 e 49; vício oculto); acordes e afinação corretos. Um deslize: uma resposta de exercício de
 direito sugere troca ou devolução imediatas por defeito, quando o CDC prevê primeiro o prazo de 30 dias para conserto
 (a aula 2.3 explica certo) — o revisor deixou passar.
+
+### 2026-11-08 — rodada 12 (experiência de estudo, 5 gêneros)
+Objetivo diferente das anteriores: **fazer** os cursos como aluno e achar o que falta na experiência (não no texto).
+Cursos completos, configuração padrão (roteiro Haiku `medium`, aulas Haiku `low` + revisor), sem nenhuma falha:
+
+| Tema | Gênero | Aulas | Texto | Imagens* |
+|---|---|---|---|---|
+| JavaScript do zero (lista de tarefas da Bia) | programação | 7 | US$ 0,059 | US$ 0,12 |
+| Espanhol para viajar pela América do Sul | idiomas | 11 | US$ 0,089 | US$ 0,20 |
+| Excel para o trabalho (relatório da Camila) | ferramentas de software | 11 | US$ 0,100 | US$ 0,07 |
+| Vender pelo Instagram e WhatsApp (Ateliê Girassol) | marketing | 9 | US$ 0,068 | US$ 0,15 |
+| Treino em casa sem equipamentos | saúde | 7 | US$ 0,050 | (na fila) |
+
+\* parcial: parte das imagens ainda estava na fila na medição. Roteiro ~60 s; aula com revisão ~36 s.
+
+**Conteúdo:** bom nos cinco (personagem e ficha coerentes, prática que retoma aulas anteriores, missão final).
+**Defeitos de conteúdo achados** (todos com causa na arquitetura, não no redator):
+- Excel: números contraditórios entre aulas (Leste com 46 vendas na 1.1 e 55 na 2.3) e a SOMASE ensinada com os
+  argumentos na ordem da SOMASES na 2.3 (a 1.3 acerta). Causa: o arquivo `Vendas_Marco.xlsx` da ficha não existe;
+  cada aula inventa os números. O revisor não pegou a SOMASE.
+- Espanhol: imagem com texto escrito errado ("pará llars" no lugar de "para llevar"). Causa: o roteiro planejou um
+  visual cujo sentido depende de texto escrito; modelos de imagem não escrevem.
+- Diálogos às vezes saem em texto corrido em vez do bloco `dialogo`; código às vezes vai dentro do `texto` (e se
+  repete no bloco `codigo` logo depois); fórmulas de Excel vão no texto porque o gênero não permite `codigo`.
+
+**Experiência (o que o aluno sente falta):** ver PRODUTO.md §6.8 — proposta de recursos por gênero.

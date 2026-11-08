@@ -1,6 +1,6 @@
 # Arquitetura — CourseAI (MVP fase 2)
 
-Atualizado em: 2026-11-07
+Atualizado em: 2026-11-08
 
 ## 1. Princípios
 
@@ -74,7 +74,11 @@ backend/
       Blocos/          catálogo de blocos e narração derivada
       Generos/         leitura dos templates
       Orcamento/       controle de custo por curso
-      ClienteClaude.cs
+      Professor/       dúvidas do aluno (prompt + serviço)
+      Audio/           locutor (reescreve a aula para ouvir) + narração
+      Diagnostico/     verificação determinística das regras dos prompts
+      Experimentos/    CLI de experimentos de qualidade
+      Ia/              ClienteClaude, simulado e registro de chamadas
     Fila/
       WorkerFila.cs    BackgroundService: SKIP LOCKED, retry com backoff, timeout de lock
       Handlers/        um handler por tipo de job
@@ -135,6 +139,9 @@ Política central `PermissoesCurso` que responde, para `(usuário, curso)`, o qu
 | GET | `/api/aulas/{id}` (conteúdo; se não existe, enfileira e devolve `gerando`) | inscrito |
 | POST | `/api/aulas/{id}/concluir` | inscrito |
 | GET | `/api/aulas/{id}/audio` (gera na primeira vez) | inscrito |
+| POST | `/api/aulas/{id}/duvidas` (professor; "explicar de outro jeito") · `/marcacoes` | inscrito |
+| GET | `/api/cursos/{id}/caderno` | inscrito |
+| PATCH/DELETE | `/api/marcacoes/{id}` · PATCH `/api/duvidas/{id}` (guardar no caderno) | autor |
 | POST | `/api/cursos/{id}/pdf` · `/audiolivro` (enfileira) | dono / admin |
 | GET | `/api/certificados/{id}` (download) | dono do certificado |
 | GET | `/api/certificados/verificar/{codigo}` | público |

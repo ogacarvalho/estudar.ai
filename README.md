@@ -9,6 +9,7 @@ Plataforma de cursos gerados por IA sob demanda. Backend em **.NET 10 + PostgreS
 | [docs/PRODUTO.md](docs/PRODUTO.md) | O que o produto faz: papéis, regras, trilha do usuário |
 | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Stack, estrutura de pastas, fila, API, decisões |
 | [docs/GERACAO.md](docs/GERACAO.md) | Núcleo: triagem, roteiro, aulas, blocos, imagens, áudio, orçamento |
+| [docs/QUALIDADE.md](docs/QUALIDADE.md) | Rubrica de qualidade e histórico dos experimentos |
 | [docs/BANCO.md](docs/BANCO.md) | Modelo de dados |
 | [generos/](generos/) | 20 templates de gênero de curso |
 
@@ -17,6 +18,8 @@ O frontend (Angular) fica num repositório separado: `../frontend`.
 ## Rodando localmente
 
 Pré-requisitos: .NET 10 SDK, Docker e ffmpeg. Opcional: o serviço Kokoro em `../../TTS` (áudio das aulas).
+
+Para subir o ambiente inteiro (banco, Kokoro, API e site) em segundo plano, use `../iniciar.sh` (e `../parar.sh`; logs em `../.logs/`). Só o backend:
 
 ```bash
 ./scripts/dev.sh      # sobe o banco (Docker), o Kokoro (se existir) e a API em http://localhost:5080
@@ -44,7 +47,7 @@ Para usar o Claude de verdade:
    Alternativa: variável de ambiente `ANTHROPIC_API_KEY`.
 3. Reinicie a API. O log passa a mostrar `IA: Claude (triagem …, roteiro …, aula …)`.
 
-Modelos, esforço, preços e limites ficam na seção `Ia` do `appsettings.json`. **Configuração atual (08/11/2026): roteiro em Haiku (`medium`), aulas e triagem em Haiku (`low`)**, com prompts que dão formato, personagem e ficha ao curso. Um curso completo custa de US$ 0,03 a 0,10 (texto + imagens); ver `docs/QUALIDADE.md`. Cada chamada registra tokens e custo em `uso_ia`:
+Modelos, esforço, preços e limites ficam na seção `Ia` do `appsettings.json`. **Configuração atual (08/11/2026): roteiro e revisão em Haiku (`medium`); triagem, aulas, professor e locutor em Haiku (`low`)**, com prompts que dão formato, personagem e ficha ao curso. Um curso completo custa cerca de US$ 0,05 a 0,15 (texto + imagens); ver `docs/QUALIDADE.md`. Cada chamada registra tokens e custo em `uso_ia`:
 
 ```bash
 docker exec courseai-banco psql -U courseai -d courseai \
@@ -92,6 +95,8 @@ Depois disso, o admin ativa assinantes pela API: `PUT /api/admin/usuarios/{id}/p
 - **Cursos:** criar (limite de 5/mês), detalhe com ações permitidas, inscrever/desinscrever, publicar (= completar), despublicar, arquivar, completar (admin).
 - **Aulas:** abrir (gera sob demanda + pré-carrega a próxima), concluir, progresso e desbloqueio sequencial de módulos.
 - **Biblioteca:** meus cursos e comunidade (públicos e completos), com busca.
+- **Experiência de estudo:** professor (dúvidas com limite diário), marcações e notas, caderno por curso, locutor para o áudio (ver `docs/PRODUTO.md` §6).
+- **Qualidade:** revisor de aulas, experimentos por CLI e Inspecionar (ver `docs/QUALIDADE.md`).
 
 Ainda não implementado: cobrança automática, login social/2FA, armazenamento em nuvem (R2), limpeza de arquivos órfãos, streaming da aula enquanto é escrita.
 

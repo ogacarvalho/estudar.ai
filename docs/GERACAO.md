@@ -1,6 +1,6 @@
 # Geração de Cursos — o núcleo do produto
 
-Atualizado em: 2026-11-07
+Atualizado em: 2026-11-08
 
 ## 1. Visão geral
 
@@ -13,22 +13,23 @@ Pedido do usuário
   │   Postgres busca candidatos parecidos → o modelo julga "é o mesmo curso?"
   │   └─ parecido? → devolve sugestões e PARA
   ▼
-[2] ROTEIRO ─────────── modelo forte · 1 chamada · saída estruturada (JSON)
-  │   curso → módulos → aulas, com plano detalhado de cada aula
+[2] ROTEIRO ─────────── Haiku medium · 1 chamada · saída estruturada (JSON)
+  │   ficha → módulos → missão final → objetivos/título; plano detalhado de cada aula
+  │   (formato, abertura, prática, visuais, imagem de abertura) + identidade visual
   │
   ▼   (sob demanda: quando o dono abre a aula, + pré-carga da próxima)
-[3] AULA ────────────── modelo barato · 1 chamada por aula · saída estruturada
+[3] AULA ────────────── Haiku low · redator + revisor (Haiku medium) · saída estruturada
   │   template do gênero + roteiro inteiro (prefixo em cache) + plano da aula
-  │   → lista de blocos validada
+  │   → partes fixas: abertura · blocos · visuais · prática · resumo
   │
-  ├─▶ [4a] IMAGENS ─── API de imagem · só blocos `imagem` marcados no roteiro
-  ├─▶ [4b] ÁUDIO ───── Kokoro local · sob demanda na primeira escuta
+  ├─▶ [4a] IMAGENS ─── API de imagem · capa, abertura de cada aula e visuais planejados
+  ├─▶ [4b] ÁUDIO ───── locutor (Haiku) reescreve para ouvir → Kokoro · na primeira escuta
   │
   ▼   (curso 100% gerado)
 [5] DERIVADOS ──────── fila: PDF · audiolivro · certificado
 ```
 
-**Ideia central:** quanto mais detalhado o roteiro, menos inteligência é necessária para escrever as aulas. O dinheiro vai para o roteiro (1 chamada forte); as 15–30 aulas usam um modelo barato.
+**Ideia central:** quanto mais detalhado o roteiro, menos inteligência é necessária para escrever as aulas. O roteiro (1 chamada) decide tudo o que exige visão do curso; as 3 a 20 aulas são escritas por um modelo barato e conferidas por um revisor.
 
 ## 2. Modelos e orçamento
 
@@ -38,9 +39,12 @@ Pedido do usuário
 |---|---|---|
 | Triagem | `claude-haiku-5-5`, esforço `low` | Classificação simples, volume alto |
 | Roteiro | `claude-haiku-5-5`, esforço `medium` | Com os prompts da rodada 3 (formato, ficha, personagem), fica bom a ~US$ 0,004; Opus custava ~US$ 0,45 |
-| Aula | `claude-haiku-5-5`, esforço `low` | Sobre um roteiro do Opus, fica perto do Sonnet a 1/20 do custo |
+| Aula | `claude-haiku-5-5`, esforço `low` | Com o plano detalhado do roteiro, fica perto do Sonnet a 1/20 do custo |
+| Revisão | `claude-haiku-5-5`, esforço `medium` | Confere fatos, contas, respostas da prática e a ficha antes de salvar (~2 correções reais por aula, rodada 5) |
+| Professor | `claude-haiku-5-5`, esforço `low` | Dúvidas do aluno; fora do orçamento do curso (PRODUTO.md §6.2) |
+| Locutor | `claude-haiku-5-5`, esforço `low` | Reescreve a aula para o áudio (§6) |
 
-**Decisão (08/11/2026, rodada 3):** custo por curso precisava cair drasticamente; com prompts novos, o roteiro em Haiku `medium` entrega cursos agradáveis e coerentes por US$ 0,03–0,06 o curso inteiro. Opus fica reservado a experimentos ou gêneros que provarem precisar. O roteiro leva 2,5–3 min e roda em segundo plano: o usuário é levado à biblioteca e avisado quando o curso fica pronto.
+**Decisão (08/11/2026, rodada 3):** custo por curso precisava cair drasticamente; com prompts novos, o roteiro em Haiku `medium` entrega cursos agradáveis e coerentes por US$ 0,03–0,06 o curso inteiro. Opus fica reservado a experimentos ou gêneros que provarem precisar. O roteiro roda em segundo plano (Haiku: ~1 min; Opus: 2,5–3 min): o usuário é levado à biblioteca e avisado quando o curso fica pronto.
 
 Referência medida com o roteiro em Opus (esforço `high`), num curso de 24 aulas: roteiro US$ 0,38 e ~3 min (18,4 mil tokens de saída); aula em Haiku US$ 0,004 e 12–17 s; triagem < US$ 0,001.
 
@@ -53,9 +57,9 @@ Referência medida com o roteiro em Opus (esforço `high`), num curso de 24 aula
 | Item | Teto | Estimativa |
 |---|---|---|
 | Triagem | US$ 0,01 | < US$ 0,005 |
-| Roteiro | US$ 0,35 | US$ 0,15 – 0,30 |
-| Aulas (texto) | US$ 0,25 | ~US$ 0,05 com Haiku |
-| Imagens | US$ 0,35 | capa + até 12 imagens (até 2 por aula, ~US$ 0,01 cada) |
+| Roteiro | US$ 0,35 | ~US$ 0,005 com Haiku (US$ 0,30–0,45 com Opus) |
+| Aulas (texto + revisão) | US$ 0,25 | ~US$ 0,007 por aula com Haiku |
+| Imagens | US$ 0,35 | capa + abertura de cada aula + até 8 visuais (até 2 por aula), ~US$ 0,01 cada |
 | Reserva (re-tentativas) | US$ 0,04 | |
 
 - Toda chamada registra tokens e custo real em `uso_ia` (a API devolve `usage`).
@@ -96,44 +100,53 @@ Os limiares são configuráveis e devem ser ajustados com dados reais.
 
 **Entrada:** pedido do usuário + resultado da triagem + **template do gênero** (seção "Orientações para o roteiro").
 
-**Saída (JSON):**
+**Saída (JSON)** — referência: `Geracao/Roteiro/ModeloRoteiro.cs`. A ordem das propriedades no schema é a ordem em
+que o modelo pensa: primeiro os fatos, depois a estrutura, por último o título (que assim não promete o que o curso
+não tem).
 ```json
 {
-  "titulo": "string",
-  "descricao": "string (2–3 frases para a biblioteca)",
-  "publico_alvo": "string",
-  "pre_requisitos": ["string"],
-  "objetivos": ["string (o que o aluno saberá fazer ao final)"],
-  "capa": { "prompt_imagem": "string", "alt": "string" },
+  "ficha_do_curso": ["fatos que todas as aulas respeitam: personagens, números de referência, versões, termos"],
+  "identidade_visual": { "estilo": "estilo das ilustrações (inglês)", "personagens": [{ "nome": "", "aparencia": "" }] },
+  "idioma_alvo": "en-US | null (só em idiomas)",
+  "aviso": "aviso único do curso, mostrado pela plataforma | null",
   "modulos": [
     {
       "titulo": "string",
       "objetivo": "string",
       "aulas": [
         {
-          "titulo": "string",
-          "objetivo": "string",
-          "conceitos_chave": ["string"],
-          "blocos_planejados": ["texto", "passo_a_passo", "exercicio"],
-          "exemplos_sugeridos": ["string"],
-          "midia": {
-            "tipo": "nenhuma | diagrama | imagem",
-            "descricao": "string (o que a mídia deve mostrar e por quê)"
-          },
-          "notas_para_redator": "string (tom, armadilhas, o que NÃO repetir das aulas anteriores)",
+          "titulo": "string (resultado ou curiosidade, não o nome do conceito)",
+          "objetivo": "verbo de ação",
+          "formato": "cena | passo_a_passo | desafio | mito_verdade | comparacao | caso_real | explicacao",
+          "abertura": "como a aula começa (planejada aqui para as aberturas variarem)",
+          "conceitos_chave": ["até 4"],
+          "blocos_planejados": ["passo_a_passo", "codigo"],
+          "exemplos_sugeridos": ["até 2"],
+          "visuais": [{ "tipo": "imagem | diagrama", "descricao": "o que mostrar e por quê" }],
+          "imagem_abertura": "a cena larga que abre a aula",
+          "pratica": "o que o aluno faz e o que retoma de aulas anteriores",
+          "notas_para_redator": "até 50 palavras: ideia central, momento aha, armadilha",
           "minutos_estimados": 10
         }
       ]
     }
-  ]
+  ],
+  "missao_final": { "...": "mesma forma de uma aula; vira sempre a última aula do curso" },
+  "objetivos": ["o que o aluno saberá fazer"],
+  "publico_alvo": "string",
+  "pre_requisitos": ["string"],
+  "titulo": "string (promessa)",
+  "descricao": "2–3 frases para a biblioteca",
+  "capa": { "prompt_imagem": "string", "alt": "string" }
 }
 ```
 
-Regras fixas do roteiro (no `system`, valem para todos os gêneros):
-- 3 a 20 aulas no total, em 1 a 6 módulos (1 a 6 aulas por módulo), proporcional ao tema: um tema pontual pede 3 a 6 aulas; um amplo, mais.
+Regras fixas do roteiro (no `system`, valem para todos os gêneros; os limites também são garantidos por `LimitesRoteiro`):
+- 3 a 20 aulas no total (a missão final conta), em 1 a 6 módulos (1 a 6 aulas por módulo), proporcional ao tema.
 - Progressão do simples ao complexo; nenhuma aula repete outra.
-- No máximo **6 aulas** com `midia.tipo = "imagem"`; usar `diagrama` para processos, fluxos, hierarquias e comparações.
-- `notas_para_redator` deve deixar a aula escrevível por um modelo simples, sem precisar "pensar" na estrutura do curso.
+- Até 3 visuais por aula, no máximo 2 imagens por aula e 8 no curso (fora capa e aberturas); imagens além do teto
+  viram diagrama. Diagramas para processos, fluxos, proporções e comparações.
+- `notas_para_redator` deixa a aula escrevível por um modelo simples, sem precisar "pensar" na estrutura do curso.
 - `minutos_estimados` alimenta a carga horária do certificado.
 
 ## 5. Etapa 3 — Aula
@@ -143,16 +156,19 @@ Regras fixas do roteiro (no `system`, valem para todos os gêneros):
 2. Roteiro completo do curso. → *cache*
 3. Plano da aula atual + títulos das aulas anteriores e seguinte.
 
-**Saída:** três partes fixas, garantidas pelo schema: `abertura` (realiza a abertura planejada pelo roteiro) → `blocos` (o corpo, catálogo da seção 6) → `resumo` (até 3 pontos + `gancho` para a próxima aula). O sistema salva na ordem abertura → corpo → resumo.
+**Saída:** partes fixas, garantidas pelo schema: `imagem_abertura` → `abertura` (realiza a abertura planejada pelo
+roteiro) → `blocos` (o corpo, catálogo da seção 6) com `visual_1..N` encaixados por `apos_bloco` → `pratica` (1 a 3
+questões planejadas, com retomada de aulas anteriores) → `resumo` (até 3 pontos + `gancho`). O **revisor** recebe a
+aula pronta e devolve a versão final no mesmo schema; se falhar, vale a do redator.
 
 **Princípio (08/11/2026):** problemas de qualidade se resolvem na arquitetura (quem decide o quê, com que visão, em que estrutura), não com regras fixas no código nem listas de proibições. Ex.: as aberturas variam porque o roteiro, que vê o curso inteiro, as planeja; o resumo fica no fim porque é uma parte da estrutura; pronúncia tem bloco próprio; o aviso geral é um campo do roteiro, mostrado uma vez pela plataforma.
 
-Regras gerais de redação:
-- Português do Brasil, tom claro e acolhedor, frases curtas.
-- Texto entre 800 e 1.500 palavras por aula (o gênero pode ajustar).
-- Começar pelo "porquê" e terminar com `resumo`.
+Regras gerais de redação (texto completo em `PromptAula.RegrasGerais`):
+- Português do Brasil, tom de conversa, frases curtas; escrito para ser lido **e** ouvido.
+- Entre 400 e 800 palavras por aula, uma ideia central; seguir o `formato` do plano.
+- Sem anunciar o que a aula vai ensinar nem recapitular; listas com até 8 itens; no máximo 1 dica e 1 alerta.
+- Respeitar a `ficha_do_curso`; precisão acima de tudo (atalhos e comandos só com certeza).
 - Só usar blocos permitidos pelo gênero.
-- Se o plano pede `diagrama`, gerar o bloco `diagrama` em Mermaid. Se pede `imagem`, gerar o bloco `imagem` com prompt detalhado (a imagem é gerada depois).
 
 ## 6. Catálogo de blocos
 
@@ -208,11 +224,12 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
 ## 7. Imagens
 
 - **Capa**: sempre, a partir de `capa.prompt_imagem` do roteiro.
-- **Aulas**: só onde o roteiro marcou `midia.tipo = "imagem"` (máximo 6).
+- **Abertura de cada aula**: sempre (parte fixa `imagem_abertura`, paisagem).
+- **Visuais do meio da aula**: os `visuais` do tipo imagem planejados no roteiro (até 2 por aula, 8 por curso).
 - Gerada **em fila**, de forma assíncrona: a aula aparece imediatamente e a imagem entra com fade quando ficar pronta. Falha de imagem nunca bloqueia a aula.
-- Prompt final = prompt do bloco + **sufixo de estilo do gênero** (ver `generos/`), para manter identidade visual.
+- Prompt final = prompt do bloco + **estilo do curso** (`identidade_visual.estilo`); cursos antigos usam o sufixo de estilo do gênero.
 - **Provedor**: interface `IGeradorImagem` com implementação trocável por configuração.
-  - Inicial: **OpenAI GPT Image**, qualidade baixa/média, 1024×1024 (capa 1536×1024).
+  - Atual: **OpenAI `gpt-image-1-mini`**, qualidade `low`; imagens de aula em paisagem.
   - Alternativa mais barata a avaliar: **Flux** via provedor hospedado.
   - Preços em out/2026 giram entre ~US$ 0,01 e 0,06 por imagem conforme modelo e qualidade, mas as fontes divergem. **Confirmar na página oficial de cada provedor** e escolher pelo teste de qualidade da seção 9.
 - Formato de armazenamento: WebP.
