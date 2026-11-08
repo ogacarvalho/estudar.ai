@@ -96,7 +96,8 @@ Duas ações distintas, **só em cursos da plataforma ou do próprio admin, e s�
 6. **Iniciar / Continuar** curso.
 7. **Barra de progresso** do curso ao entrar.
 8. Cada **módulo só libera após concluir o anterior**.
-9. **Modo leitura**: tela cheia, sem distrações, texto grande e agradável, com opção de ouvir.
+9. **Modo leitura**: abre em tela cheia e mostra **só o texto** (sem imagens, diagramas, calculadora, modelos e
+   atividades), grande e agradável, com opção de ouvir. Esc sai da tela cheia e do modo leitura de uma vez.
 10. Ao concluir: **certificado**.
 
 ## 6. Recursos de experiência (decisão de 08/11/2026)

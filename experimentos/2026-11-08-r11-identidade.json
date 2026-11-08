@@ -1,0 +1,9 @@
+{
+  "nome": "2026-11-08-r11-identidade",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 20,
+  "temas": [ "Pão de queijo mineiro de verdade" ],
+  "variantes": [
+    { "rotulo": "R11-identidade", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}
