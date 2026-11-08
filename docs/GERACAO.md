@@ -130,7 +130,7 @@ Os limiares são configuráveis e devem ser ajustados com dados reais.
 ```
 
 Regras fixas do roteiro (no `system`, valem para todos os gêneros):
-- 4 a 8 módulos; 2 a 5 aulas por módulo; 15 a 30 aulas no total, proporcional à complexidade do tema.
+- 3 a 20 aulas no total, em 1 a 6 módulos (1 a 6 aulas por módulo), proporcional ao tema: um tema pontual pede 3 a 6 aulas; um amplo, mais.
 - Progressão do simples ao complexo; nenhuma aula repete outra.
 - No máximo **6 aulas** com `midia.tipo = "imagem"`; usar `diagrama` para processos, fluxos, hierarquias e comparações.
 - `notas_para_redator` deve deixar a aula escrevível por um modelo simples, sem precisar "pensar" na estrutura do curso.

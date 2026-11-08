@@ -15,8 +15,9 @@ public static class PromptRoteiro
         e prática no tema, de forma acolhedora.
 
         Regras fixas:
-        - Entre 4 e 8 módulos; entre 2 e 5 aulas por módulo; entre 15 e 30 aulas no total. Use mais aulas
-          apenas quando o tema realmente exigir.
+        - Tamanho proporcional ao tema: de 3 a 20 aulas no total, em 1 a 6 módulos (1 a 6 aulas por módulo).
+          Um tema pontual (uma receita, uma técnica, um recurso de uma ferramenta) pede 3 a 6 aulas, às vezes num
+          único módulo; um tema amplo pede mais. Nunca encha o curso: cada aula precisa ensinar algo novo e útil.
         - Progressão do simples ao complexo. Nenhuma aula repete o conteúdo de outra.
         - Se o pedido citar um contexto específico (setor, país, público), o curso inteiro deve ser específico
           desse contexto.

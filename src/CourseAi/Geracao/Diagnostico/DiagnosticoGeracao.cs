@@ -25,7 +25,6 @@ public static partial class DiagnosticoGeracao
 {
     public const int PalavrasMinimas = 800;
     public const int PalavrasMaximas = 1500;
-    public const int MinAulas = 15;
 
     /// <summary>Campos técnicos que não são texto lido pelo aluno (não contam palavras).</summary>
     private static readonly HashSet<string> CamposTecnicos =
@@ -97,8 +96,8 @@ public static partial class DiagnosticoGeracao
 
         if (referencia.Modulos.Count is < LimitesRoteiro.MinModulos or > LimitesRoteiro.MaxModulos)
             avisos.Add(Aviso.Atencao($"{referencia.Modulos.Count} módulos: fora da regra de {LimitesRoteiro.MinModulos} a {LimitesRoteiro.MaxModulos}."));
-        if (aulasBrutas.Count is < MinAulas or > LimitesRoteiro.MaxAulas)
-            avisos.Add(Aviso.Atencao($"{aulasBrutas.Count} aulas: fora da regra de {MinAulas} a {LimitesRoteiro.MaxAulas}."));
+        if (aulasBrutas.Count is < LimitesRoteiro.MinAulas or > LimitesRoteiro.MaxAulas)
+            avisos.Add(Aviso.Atencao($"{aulasBrutas.Count} aulas: fora da regra de {LimitesRoteiro.MinAulas} a {LimitesRoteiro.MaxAulas}."));
 
         foreach (var m in referencia.Modulos.Where(m => m.Aulas.Count is < LimitesRoteiro.MinAulasPorModulo or > LimitesRoteiro.MaxAulasPorModulo))
             avisos.Add(Aviso.Atencao($"Módulo \"{m.Titulo}\" com {m.Aulas.Count} aulas (regra: {LimitesRoteiro.MinAulasPorModulo} a {LimitesRoteiro.MaxAulasPorModulo})."));

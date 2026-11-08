@@ -30,11 +30,13 @@ public sealed record MidiaRoteiro(string Tipo, string Descricao);
 
 public static class LimitesRoteiro
 {
-    public const int MinModulos = 4;
-    public const int MaxModulos = 8;
-    public const int MinAulasPorModulo = 2;
-    public const int MaxAulasPorModulo = 5;
-    public const int MaxAulas = 30;
+    // Cursos pequenos e médios (decisão de 08/11/2026): o roteiro dimensiona pelo tema, de 3 a 20 aulas.
+    public const int MinModulos = 1;
+    public const int MaxModulos = 6;
+    public const int MinAulasPorModulo = 1;
+    public const int MaxAulasPorModulo = 6;
+    public const int MinAulas = 3;
+    public const int MaxAulas = 20;
     public const int MaxImagens = 6;
 
     /// <summary>

@@ -47,8 +47,9 @@ public class DiagnosticoTestes
             Enumerable.Range(0, modulos).Select(m => new ModuloRoteiro($"M{m}", "O",
                 Enumerable.Range(0, aulas).Select(a => Plano() with { Titulo = $"A{m}.{a}" }).ToList())).ToList());
 
-        var pequeno = DiagnosticoGeracao.Roteiro(R(4, 2), null, ["texto"]);
-        Assert.Contains(pequeno.Avisos, a => a.Texto.Contains("8 aulas: fora da regra"));
+        var pequeno = DiagnosticoGeracao.Roteiro(R(1, 2), null, ["texto"]);
+        Assert.Contains(pequeno.Avisos, a => a.Texto.Contains("2 aulas: fora da regra"));
+        Assert.DoesNotContain(DiagnosticoGeracao.Roteiro(R(1, 4), null, ["texto"]).Avisos, a => a.Texto.Contains("fora da regra"));
 
         var bruto = R(4, 7);
         var d = DiagnosticoGeracao.Roteiro(LimitesRoteiro.Aplicar(bruto), bruto, ["texto"]);

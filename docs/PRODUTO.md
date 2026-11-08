@@ -36,7 +36,7 @@ Decisão de 08/11/2026: o admin **enxerga** todos os cursos (moderação, suport
 - **Publicar = completar.** Ao publicar, o curso inteiro entra na fila de geração e só aparece na comunidade quando estiver 100% gerado. Com isso, o usuário Free nunca dispara custo de geração.
 
 ### 3.2 Tamanho
-- Não existe mais pequeno/médio/grande. O tamanho é **único e dinâmico**: o roteiro escolhe entre **4 e 8 módulos** com **2 a 5 aulas** cada (total de 15 a 30 aulas), conforme a complexidade do tema.
+- Não existe mais pequeno/médio/grande. O tamanho é **único e dinâmico**: o roteiro escolhe entre **3 e 20 aulas** (1 a 6 módulos), conforme o tema. A plataforma é de cursos **pequenos e médios**: um tema pontual (ex.: pão de queijo) vira um curso rápido de 3 a 6 aulas; um tema amplo, um curso médio. Serve tanto a quem consome cursos rápidos quanto a quem cria cursos para vender.
 - **Teto de custo: US$ 1,00 por curso** (IA de texto + imagens), medido e aplicado pelo sistema.
 
 ### 3.3 Gêneros

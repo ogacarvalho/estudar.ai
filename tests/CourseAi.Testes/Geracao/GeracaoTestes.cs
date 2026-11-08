@@ -23,10 +23,10 @@ public class LimitesRoteiroTestes
     [Fact]
     public void Corta_modulos_e_aulas_excedentes()
     {
-        // 10 módulos × 7 aulas: corta para 5 aulas por módulo; o teto de 30 aulas encerra no 6º módulo.
+        // 10 módulos × 7 aulas: corta para 6 aulas por módulo; o teto de 20 aulas encerra no 4º módulo (6+6+6+2).
         var r = LimitesRoteiro.Aplicar(Roteiro(modulos: 10, aulasPorModulo: 7));
-        Assert.Equal(6, r.Modulos.Count);
-        Assert.All(r.Modulos, m => Assert.Equal(LimitesRoteiro.MaxAulasPorModulo, m.Aulas.Count));
+        Assert.Equal(4, r.Modulos.Count);
+        Assert.Equal([6, 6, 6, 2], r.Modulos.Select(m => m.Aulas.Count));
         Assert.Equal(LimitesRoteiro.MaxAulas, r.Modulos.Sum(m => m.Aulas.Count));
 
         var poucasAulas = LimitesRoteiro.Aplicar(Roteiro(modulos: 10, aulasPorModulo: 2));
