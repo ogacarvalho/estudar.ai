@@ -47,7 +47,7 @@ Para usar o Claude de verdade:
 Modelos, esforço, preços e limites ficam na seção `Ia` do `appsettings.json`. **Hoje todas as etapas usam o modelo mais barato (Haiku, esforço `low`)** para testar a usabilidade gastando pouco; a qualidade será ajustada depois, etapa por etapa (o roteiro é o primeiro candidato a subir para Sonnet/Opus). Cada chamada registra tokens e custo em `uso_ia`:
 
 ```bash
-docker exec courseai-v2-banco psql -U courseai -d courseai \
+docker exec courseai-banco psql -U courseai -d courseai \
   -c "SELECT etapa, modelo, count(*), sum(custo_usd) FROM courseai.uso_ia GROUP BY 1, 2"
 ```
 
@@ -70,7 +70,7 @@ O áudio das aulas é gerado pelo Kokoro local (seção `Tts`) e convertido para
 Cadastre-se normalmente e promova a conta pelo banco (só na primeira vez):
 
 ```bash
-docker exec courseai-v2-banco psql -U courseai -d courseai \
+docker exec courseai-banco psql -U courseai -d courseai \
   -c "UPDATE courseai.usuario SET papel = 'admin' WHERE email = 'seu@email.com'"
 ```
 
@@ -109,7 +109,5 @@ generos/
 scripts/dev.sh
 ```
 
-## Referências (somente consulta)
-- `../../course.ai`: MVP em Next.js (fluxo de UX, prompts, worker, TTS).
-- `../../prototipo`: réplica anterior em .NET 8 + Angular (modo leitura, serviços de TTS).
-- `../../TTS`: serviço Kokoro local.
+## Serviços externos locais
+- `../../TTS`: serviço Kokoro local (áudio das aulas).

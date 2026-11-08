@@ -14,7 +14,7 @@ fi
 echo "→ Banco de dados"
 docker compose up -d
 for _ in $(seq 1 30); do
-  docker exec courseai-v2-banco pg_isready -U courseai -d courseai >/dev/null 2>&1 && break
+  docker exec courseai-banco pg_isready -U courseai -d courseai >/dev/null 2>&1 && break
   sleep 1
 done
 

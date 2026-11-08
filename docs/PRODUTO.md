@@ -1,7 +1,7 @@
 # Produto — CourseAI (MVP fase 2)
 
 Atualizado em: 2026-11-07
-Origem: `prototipo/planejamento.md` + decisões tomadas em revisão.
+Origem: planejamento do dono + decisões tomadas em revisão.
 
 ## 1. Proposta
 
@@ -71,8 +71,6 @@ Duas ações distintas, **só permitidas quando não há inscritos além do pró
   - aviso de certificado livre, sem reconhecimento oficial.
 
 ## 5. Experiência do usuário
-
-Referência visual e de fluxo: projeto Node (`course.ai`).
 
 - **Minimalista, estilo Apple**: poucos botões, interface limpa, transições suaves de fade in/out, sensação premium.
 - **Dois temas**: escuro (cinza escuro + verde esmeralda) e claro (branco gelo + verde esmeralda). O verde é reservado a ações e detalhes.

@@ -174,7 +174,6 @@ Pré-requisitos a instalar: **.NET 10 SDK**, **Node 22 LTS** (o Node 18 instalad
 | Decisão | Motivo |
 |---|---|
 | Recomeçar do zero em .NET | Stack de especialidade do dono; o código antigo replicava complexidade que o produto novo dispensa |
-| Projetos Node e protótipo .NET só como referência | Consulta pontual (prompts, worker, modo leitura, TTS) |
 | Backend e frontend em repositórios separados | Pedido do dono |
 | Sem SEO no MVP | Catálogo atrás de login; Angular SPA clássico |
 | Publicar = completar | Usuário Free não gera custo; curso público sempre completo |

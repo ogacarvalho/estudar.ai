@@ -187,7 +187,7 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
 - Gerada **em fila**, de forma assíncrona: a aula aparece imediatamente e a imagem entra com fade quando ficar pronta. Falha de imagem nunca bloqueia a aula.
 - Prompt final = prompt do bloco + **sufixo de estilo do gênero** (ver `generos/`), para manter identidade visual.
 - **Provedor**: interface `IGeradorImagem` com implementação trocável por configuração.
-  - Inicial: **OpenAI GPT Image** (já integrado e testado no projeto Node), qualidade baixa/média, 1024×1024 (capa 1536×1024).
+  - Inicial: **OpenAI GPT Image**, qualidade baixa/média, 1024×1024 (capa 1536×1024).
   - Alternativa mais barata a avaliar: **Flux** via provedor hospedado.
   - Preços em out/2026 giram entre ~US$ 0,01 e 0,06 por imagem conforme modelo e qualidade, mas as fontes divergem. **Confirmar na página oficial de cada provedor** e escolher pelo teste de qualidade da seção 9.
 - Formato de armazenamento: WebP.
