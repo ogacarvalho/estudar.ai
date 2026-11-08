@@ -11,6 +11,8 @@
         @if (player.estado() === 'preparando') { <span class="carregando"></span> }
         {{ textoAudio() }}
       </button>
+      <span aria-hidden="true">·</span>
+      <button type="button" [class.ativo]="professorAberto()" (click)="ferramentas()?.alternarProfessor()">Professor</button>
       @if (player.estado() !== 'parado') {
         <span aria-hidden="true">·</span>
         <button type="button" (click)="alternarVelocidade()">Velocidade {{ player.velocidade() }}×</button>
@@ -25,7 +27,9 @@
         </header>
 
         @if (aula.status === 'pronta') {
-          <app-blocos [blocos]="aula.conteudo!.blocos" [leitura]="true" [ativo]="player.blocoAtual()" />
+          <div #texto>
+            <app-blocos [blocos]="aula.conteudo!.blocos" [leitura]="true" [ativo]="player.blocoAtual()" />
+          </div>
 
           @if (aula.proxima; as proxima) {
             <a class="proxima" [routerLink]="['/curso', aula.cursoId, 'aula', proxima.id, 'leitura']">
@@ -43,4 +47,8 @@
       }
     </article>
   </div>
+
+  @if (texto(); as t) {
+    <app-ferramentas-estudo [aulaId]="aulaId()" [container]="t.nativeElement" />
+  }
 </div>

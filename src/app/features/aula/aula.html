@@ -53,6 +53,12 @@
                 @if (player.estado() === 'preparando') { <span class="carregando"></span> }
                 {{ player.rotulo() }}
               </button>
+              <button type="button" class="botao botao-neutro" [class.ativo]="professorAberto()" (click)="ferramentas()?.alternarProfessor()">Professor</button>
+              <a class="icone" [routerLink]="['/curso', aula.cursoId, 'caderno']" aria-label="Abrir caderno do curso" title="Caderno">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z" /><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5" /><line x1="9" y1="7" x2="15" y2="7" />
+                </svg>
+              </a>
               <a class="oculos" [routerLink]="['leitura']" aria-label="Abrir modo leitura" title="Modo leitura">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="6" cy="15" r="4" /><circle cx="18" cy="15" r="4" /><line x1="10" y1="15" x2="14" y2="15" />
@@ -69,7 +75,7 @@
 
         @switch (aula.status) {
           @case ('pronta') {
-            <div class="leitor">
+            <div class="leitor" #leitor>
               <app-blocos [blocos]="aula.conteudo!.blocos" [ativo]="player.blocoAtual()" />
             </div>
 
@@ -130,3 +136,10 @@
     </div>
   }
 </main>
+
+<!-- Fora de .pagina (que cria um contexto de empilhamento): o painel do professor fica acima da aba lateral. -->
+@if (estado.aula(); as aula) {
+  @if (leitor(); as l) {
+    <app-ferramentas-estudo [aulaId]="aula.id" [container]="l.nativeElement" />
+  }
+}

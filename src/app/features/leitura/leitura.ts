@@ -1,19 +1,20 @@
-import { Component, DestroyRef, HostListener, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CursosApi } from '../../core/api/cursos.api';
 import { Blocos } from '../../shared/blocos/blocos';
 import { PlayerAula } from '../../shared/blocos/player-aula';
+import { FerramentasEstudo } from '../../shared/estudo/ferramentas-estudo';
 import { EstadoAula } from '../aula/estado-aula';
 
 const VELOCIDADES = [0.8, 1, 1.25, 1.5];
 
 /**
  * Modo leitura (leitor do original): tela branca sem distrações, texto ampliado.
- * Atalhos: Espaço ouve/pausa, F alterna tela cheia, Esc sai.
+ * Atalhos: Espaço ouve/pausa, F alterna tela cheia, Esc sai. Selecionar um trecho abre as ferramentas de estudo.
  */
 @Component({
   selector: 'app-leitura',
-  imports: [RouterLink, Blocos],
+  imports: [RouterLink, Blocos, FerramentasEstudo],
   templateUrl: './leitura.html',
   styleUrl: './leitura.css',
 })
@@ -27,6 +28,13 @@ export class Leitura {
   readonly estado = new EstadoAula(inject(CursosApi));
   readonly telaCheia = signal(false);
   readonly visivel = signal(false);
+
+  readonly texto = viewChild<ElementRef<HTMLElement>>('texto');
+  readonly ferramentas = viewChild(FerramentasEstudo);
+  readonly professorAberto = computed(() => {
+    const painel = this.ferramentas()?.painel;
+    return !!painel && painel.valor() !== null && !painel.fechando();
+  });
 
   readonly textoAudio = computed(() => ({
     parado: 'Pressione espaço para ouvir',
@@ -54,6 +62,7 @@ export class Leitura {
 
   @HostListener('document:keydown', ['$event'])
   aoTeclar(evento: KeyboardEvent): void {
+    if (evento.defaultPrevented) return;   // as ferramentas de estudo já trataram (ex.: Esc fechou o professor)
     if (evento.target instanceof HTMLInputElement || evento.target instanceof HTMLTextAreaElement) return;
     if (evento.code === 'Space') {
       evento.preventDefault();

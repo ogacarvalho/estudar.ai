@@ -42,6 +42,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/inspecionar/inspecionar').then((m) => m.Inspecionar),
       },
       {
+        path: 'curso/:id/caderno',
+        title: 'Caderno · CourseAI',
+        loadComponent: () => import('./features/caderno/caderno').then((m) => m.Caderno),
+      },
+      {
         path: 'curso/:id/aula/:aulaId',
         title: 'Aula · CourseAI',
         loadComponent: () => import('./features/aula/aula').then((m) => m.AulaPagina),

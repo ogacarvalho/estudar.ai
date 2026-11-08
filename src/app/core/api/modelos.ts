@@ -173,3 +173,51 @@ export interface CertificadoVerificado {
   temas: string[];
   emitidoEm: string;
 }
+
+// ── Estudo: marca-texto, notas, professor e caderno (PRODUTO.md §6) ──
+
+export interface Marcacao {
+  id: string;
+  aulaId: string;
+  /** Índice do bloco da aula em que o trecho está. */
+  bloco: number;
+  trecho: string;
+  /** Qual repetição do trecho dentro do bloco (0 = a primeira). */
+  ocorrencia: number;
+  nota: string | null;
+  criadoEm: string;
+}
+
+export type ModoDuvida = 'pergunta' | 'simples' | 'exemplo' | 'analogia';
+
+export interface Duvida {
+  id: string;
+  aulaId: string;
+  modo: ModoDuvida;
+  trecho: string | null;
+  pergunta: string | null;
+  resposta: string;
+  guardada: boolean;
+  criadoEm: string;
+}
+
+/** Dúvidas usadas hoje; total null = sem limite. */
+export interface LimiteDuvidas {
+  usadas: number;
+  total: number | null;
+}
+
+export interface EstudoAula {
+  marcacoes: Marcacao[];
+  duvidas: Duvida[];
+  limite: LimiteDuvidas;
+}
+
+export interface AulaNoCaderno {
+  aulaId: string;
+  titulo: string;
+  moduloOrdem: number;
+  aulaOrdem: number;
+  marcacoes: Marcacao[];
+  duvidas: Duvida[];
+}

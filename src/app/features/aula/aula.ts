@@ -1,10 +1,11 @@
-import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CursosApi } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { CursoDetalhe } from '../../core/api/modelos';
 import { Blocos } from '../../shared/blocos/blocos';
 import { PlayerAula } from '../../shared/blocos/player-aula';
+import { FerramentasEstudo } from '../../shared/estudo/ferramentas-estudo';
 import { NotificacaoService } from '../../shared/ui/notificacao';
 import { EstadoAula } from './estado-aula';
 
@@ -12,7 +13,7 @@ const CHAVE_CABECALHO = 'courseai.cabecalhoAula';
 
 @Component({
   selector: 'app-aula',
-  imports: [RouterLink, Blocos],
+  imports: [RouterLink, Blocos, FerramentasEstudo],
   templateUrl: './aula.html',
   styleUrl: './aula.css',
 })
@@ -29,6 +30,14 @@ export class AulaPagina {
   readonly concluindo = signal(false);
   readonly erroAcao = signal<string | null>(null);
   readonly cursoConcluido = signal(false);
+
+  /** Área dos blocos (onde a seleção vira marca-texto, nota ou pergunta) e as ferramentas de estudo. */
+  readonly leitor = viewChild<ElementRef<HTMLElement>>('leitor');
+  readonly ferramentas = viewChild(FerramentasEstudo);
+  readonly professorAberto = computed(() => {
+    const painel = this.ferramentas()?.painel;
+    return !!painel && painel.valor() !== null && !painel.fechando();
+  });
 
   /** Cabeçalho recolhido por padrão; a escolha do usuário fica guardada no navegador. */
   readonly cabecalhoAberto = signal(this.lerPreferencia());

@@ -44,6 +44,9 @@
 .feita-texto { color: var(--cor-acao-texto); }
 .ferramentas { display: flex; flex: none; align-items: center; gap: var(--esp-2); }
 .ferramentas .ativo { border-color: var(--cor-acao-borda); background: var(--cor-acao-fundo); color: var(--cor-acao-texto); }
+.icone { display: inline-flex; padding: 6px; color: var(--cor-texto-fraco); transition: color var(--duracao-padrao); }
+.icone:hover { color: var(--cor-texto-2); }
+.icone svg { width: 22px; height: 22px; }
 .oculos { display: inline-flex; padding: 4px; color: var(--cor-texto-fraco); transition: color var(--duracao-padrao); }
 .oculos:hover { color: var(--cor-texto-2); }
 .oculos svg { width: 30px; height: 30px; }

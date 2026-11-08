@@ -5,6 +5,7 @@ describe('rotaAcima', () => {
     expect(rotaAcima('/curso/c1/aula/a1/leitura', '/gerar')).toBe('/curso/c1/aula/a1');
     expect(rotaAcima('/curso/c1/aula/a1', '/gerar')).toBe('/curso/c1');
     expect(rotaAcima('/curso/c1/inspecionar', '/gerar')).toBe('/curso/c1');
+    expect(rotaAcima('/curso/c1/caderno', '/gerar')).toBe('/curso/c1');
     expect(rotaAcima('/curso/c1?x=1', '/gerar')).toBe('/biblioteca');
     expect(rotaAcima('/biblioteca', '/gerar')).toBe('/gerar');
     expect(rotaAcima('/gerar', '/gerar')).toBeNull();
