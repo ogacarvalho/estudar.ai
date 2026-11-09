@@ -66,7 +66,7 @@ O modelo e a qualidade ficam na seção `Imagem` (padrão: `gpt-image-1-mini`, q
 
 ### Áudio: Kokoro
 
-O áudio das aulas é gerado pelo Kokoro local (seção `Tts`) e convertido para Opus com o ffmpeg. Se o Kokoro estiver desligado, o frontend usa a voz do navegador automaticamente.
+O áudio das aulas é gerado pelo Kokoro local (seção `Tts`; `Tts:Vozes` lista as vozes que o dono pode escolher para o curso) e convertido para Opus com o ffmpeg. Se o Kokoro estiver desligado, o frontend usa a voz do navegador automaticamente.
 
 ### Primeiro administrador
 

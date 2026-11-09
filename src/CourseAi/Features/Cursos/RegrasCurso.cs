@@ -26,13 +26,17 @@ public static class Acoes
     public const string BaixarPdf = "baixar_pdf";
     public const string BaixarAudiolivro = "baixar_audiolivro";
     public const string Inspecionar = "inspecionar";
+    public const string EscolherVoz = "escolher_voz";
 }
 
 /// <summary>Tudo o que é preciso saber sobre (usuário, curso) para decidir permissões.</summary>
 public sealed record ContextoCurso(
     bool EhDono, bool EhAdmin, bool Inscrito, bool TemOutrosInscritos, string Status, string Visibilidade,
-    bool DaPlataforma = false)
+    bool DaPlataforma = false, bool VozLivre = false)
 {
+    // VozLivre: nenhuma aula tem áudio e ninguém concluiu aula ainda. Só o contexto da página do curso calcula
+    // (as listas não oferecem a escolha de voz).
+
     public bool Publico => Visibilidade == "publico";
 
     /// <summary>
@@ -83,6 +87,9 @@ public static class PermissoesCurso
             acoes.Add(Acoes.BaixarPdf);
             acoes.Add(Acoes.BaixarAudiolivro);
         }
+
+        // Voz da narração: o gestor escolhe antes de o curso começar; depois, o curso inteiro fala com a mesma voz.
+        if (gestor && c.VozLivre && !c.SomenteLeitura && c.Status != StatusCurso.Arquivado) acoes.Add(Acoes.EscolherVoz);
 
         // Ferramenta de depuração: pedidos e respostas da IA, estruturas e fila (só admin).
         if (c.EhAdmin) acoes.Add(Acoes.Inspecionar);

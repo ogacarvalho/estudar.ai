@@ -188,3 +188,18 @@ Cursos completos, configuração padrão (roteiro Haiku `medium`, aulas Haiku `l
   repete no bloco `codigo` logo depois); fórmulas de Excel vão no texto porque o gênero não permite `codigo`.
 
 **Experiência (o que o aluno sente falta):** ver PRODUTO.md §6.8 — proposta de recursos por gênero.
+
+### Rodada 13 (08/11/2026): base de prática coerente e nomes em português (r16 a r21, Excel)
+Seis cursos de Excel (PROCX, SOMASE, tabela dinâmica), um por correção, até a base sair coerente:
+- **Somas sem sentido** (soma de preços unitários): o designer marca `soma` em cada coluna; colunas por unidade ou
+  medidas recebem média, mínimo e máximo (também por categoria).
+- **Código e preço de produtos diferentes na mesma venda**: referências à mesma aba numa linha vêm do mesmo registro;
+  a calculada pode usar a coluna do cadastro (`[Quantidade] * [Produtos.Preço]`); o designer não repete dado do
+  cadastro como lista ou moeda sorteada, e todo valor derivado é calculada.
+- **Exemplo de busca com o resultado errado** (citava o preço de outro produto): as primeiras linhas dos fatos
+  trazem o registro referenciado; agrupamentos em que cada valor é único (cadastro de vendedores) saem dos fatos;
+  números de sequência sem separador e na ordem final das linhas.
+- **XLOOKUP num curso em português**: o gênero pede o nome da versão em português (PROCX, SOMASE, SEERRO); o inglês
+  só entre parênteses na explicação.
+Resultado (r21): as fórmulas das 4 aulas apontam as colunas certas e todos os números conferem com a planilha.
+Limite conhecido: preços do cadastro são sorteados na faixa da coluna (uma cafeteira pode custar R$ 3.238).

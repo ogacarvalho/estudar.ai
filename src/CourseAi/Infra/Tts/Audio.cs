@@ -14,23 +14,48 @@ public sealed class OpcoesTts
     /// </summary>
     public string Voz { get; set; } = "pf_dora";
 
+    /// <summary>
+    /// Vozes que o dono pode escolher para o curso (Gerenciar → Voz da narração). Só vozes nativas de português: a
+    /// leitura reescrita das palavras estrangeiras pressupõe uma voz brasileira. Vazio = só a voz padrão.
+    /// </summary>
+    public List<VozTts> Vozes { get; set; } = [];
+
+    /// <summary>A frase de amostra que o aluno ouve ao escolher a voz (a mesma para todas, para comparar o tom).</summary>
+    public string FraseAmostra { get; set; } =
+        "Olá! Eu vou ler as aulas deste curso com você. Vamos aprender juntos, no seu ritmo.";
+
     public double Velocidade { get; set; } = 1.0;
     public string Ffmpeg { get; set; } = "ffmpeg";
 
     /// <summary>Taxa do Opus em kbps: 32 kbps em mono é ótimo para voz e ~5× menor que MP3.</summary>
     public int TaxaKbps { get; set; } = 32;
+
+    public IReadOnlyList<VozTts> VozesDisponiveis =>
+        Vozes.Count > 0 ? Vozes : [new VozTts { Id = Voz, Nome = Voz, Descricao = "" }];
+
+    public bool VozExiste(string? voz) => voz is not null && VozesDisponiveis.Any(v => v.Id == voz);
+
+    /// <summary>A voz que o curso usa: a escolhida, se ainda estiver na lista; senão, a padrão.</summary>
+    public string VozDoCurso(string? escolhida) => VozExiste(escolhida) ? escolhida! : Voz;
+}
+
+public sealed class VozTts
+{
+    public string Id { get; set; } = "";
+    public string Nome { get; set; } = "";
+    public string Descricao { get; set; } = "";
 }
 
 /// <summary>Cliente do serviço Kokoro local (API compatível com OpenAI: POST /v1/audio/speech → WAV).</summary>
 public sealed class ClienteKokoro(HttpClient http, IOptions<OpcoesTts> opcoes)
 {
-    public async Task<byte[]> Sintetizar(string texto, CancellationToken ct)
+    public async Task<byte[]> Sintetizar(string texto, string voz, CancellationToken ct)
     {
         using var resposta = await http.PostAsJsonAsync($"{opcoes.Value.Url.TrimEnd('/')}/v1/audio/speech", new
         {
             model = "kokoro",
             input = texto,
-            voice = opcoes.Value.Voz,
+            voice = voz,
             speed = opcoes.Value.Velocidade,
             response_format = "wav",
         }, ct);

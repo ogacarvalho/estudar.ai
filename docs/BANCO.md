@@ -87,6 +87,7 @@ Templates de gênero carregados dos arquivos em `generos/` (seed na subida).
 | versao_roteiro | int | incrementa ao re-gerar roteiro |
 | capa_arquivo_id | uuid FK arquivo null | |
 | arquivo_pratica_id | uuid FK arquivo null | planilha de prática (migração 0009); `prompt` do arquivo guarda o nome de download |
+| voz | text null | voz da narração (id de `Tts:Vozes`; null = a padrão). Migração 0011 |
 | total_aulas | int | |
 | aulas_geradas | int | |
 | minutos_estimados | int | soma das aulas |

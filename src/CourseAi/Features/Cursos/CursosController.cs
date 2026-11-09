@@ -2,6 +2,7 @@ using CourseAi.Features.Admin;
 using CourseAi.Features.Contas;
 using CourseAi.Geracao.Ia;
 using CourseAi.Geracao.Triagem;
+using CourseAi.Infra.Tts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -10,12 +11,13 @@ using Npgsql;
 namespace CourseAi.Features.Cursos;
 
 public sealed record CriarCursoRequest(string Pedido);
+public sealed record EscolherVozRequest(string Voz);
 
 [ApiController]
 [Route("api/cursos")]
 public sealed class CursosController(
     RepositorioCursos cursos, ServicoTriagem triagem, IOptions<OpcoesIa> opcoes, NpgsqlDataSource dataSource,
-    RegistroAcessoAdmin acessosAdmin, ILogger<CursosController> logger) : ControllerBase
+    RegistroAcessoAdmin acessosAdmin, IOptions<OpcoesTts> opcoesTts, ILogger<CursosController> logger) : ControllerBase
 {
     /// <summary>
     /// Triagem → (bloqueado | cursos parecidos | curso criado). O roteiro é gerado em segundo plano;
@@ -116,6 +118,13 @@ public sealed class CursosController(
     [HttpPost("{id:guid}/regerar-conteudo")]
     public Task<IActionResult> RegerarConteudo(Guid id, CancellationToken ct) =>
         Executar(id, Acoes.RegerarConteudo, (_, _) => cursos.RegerarConteudo(id, opcoes.Value.OrcamentoPorCurso, ct), ct);
+
+    /// <summary>Voz da narração do curso (Gerenciar → Voz da narração), antes do primeiro áudio e da primeira aula concluída.</summary>
+    [HttpPut("{id:guid}/voz")]
+    public Task<IActionResult> EscolherVoz(Guid id, EscolherVozRequest request, CancellationToken ct) =>
+        opcoesTts.Value.VozExiste(request.Voz)
+            ? Executar(id, Acoes.EscolherVoz, (_, _) => cursos.EscolherVoz(id, request.Voz, ct), ct)
+            : Task.FromResult<IActionResult>(Problema(StatusCodes.Status400BadRequest, "Esta voz não está disponível."));
 
     /// <summary>Estado do PDF e do audiolivro (dono ou admin, curso completo).</summary>
     [HttpGet("{id:guid}/derivados")]

@@ -208,16 +208,23 @@ O mesmo catálogo serve para todos os gêneros. O frontend tem **um componente p
   tônica e as letras); no resto da aula, o locutor reescreve os termos estrangeiros. O botão **ouvir** de cada item
   (`GET /api/aulas/{id}/ouvir/{bloco}/{item}`) sintetiza só a `leitura` gravada na aula e guarda o áudio pelo conteúdo
   (`leituras/` no armazenamento): custo zero depois da primeira vez. Limite: é uma aproximação com sotaque brasileiro.
+- **Voz do curso** (08/11/2026): o dono escolhe a voz da narração no Gerenciar (`PUT /api/cursos/{id}/voz`), ouvindo
+  uma amostra de cada (`GET /api/vozes/{id}/amostra`, a mesma frase para todas, guardada em `leituras/`). A lista é
+  configuração (`Tts:Vozes`) e só tem as vozes nativas de português do Kokoro (Dora, Alex, Santa): as outras falam
+  português com fonemas de outro idioma, e a `leitura` reescrita pressupõe uma voz brasileira. A escolha vale para
+  aulas, audiolivro e botão ouvir, e só pode mudar até o primeiro áudio de aula ou a primeira aula concluída
+  (ação `escolher_voz`): o curso inteiro fala com a mesma voz.
 - **Resultado do código**: `saida` mostra o que o código imprime ao rodar, em qualquer linguagem, sem executar nada
   (o revisor confere). Fórmulas de planilha usam `codigo` com linguagem `excel`.
 - **Arquivo de prática** (gêneros com `arquivo_pratica: true`: ferramentas de software, finanças, negócios): depois do
   roteiro, um papel próprio, o **designer da base** (`PromptArquivoPratica`, Haiku `low`, ~US$ 0,001), lê o roteiro e
   descreve abas e colunas (tipos: lista, inteiro, decimal, moeda, data, sequencia, referencia, calculada; cada coluna
-  com `parametros` conforme o tipo), ou devolve vazio se o curso não pratica num arquivo. Papel próprio porque o
+  com `parametros` conforme o tipo e `soma`, se o total da coluna tem sentido), ou devolve vazio se o curso não pratica num arquivo. Papel próprio porque o
   schema do roteiro está no limite das saídas estruturadas ("compiled grammar is too large" com qualquer campo a
   mais). `GeradorArquivoPratica` gera os dados de forma determinística (listas com um valor por linha viram cadastro
-  alinhado, ex.: Produto × Categoria), calcula os **fatos** (linhas por categoria, somas, médias, somas por
-  categoria, primeiras linhas) e grava o `.xlsx` (ClosedXML) uma vez. Os fatos ficam no roteiro salvo
+  alinhado, ex.: Produto × Categoria; referências à mesma aba numa linha vêm do mesmo registro, ex.: Código e Preço do
+  mesmo produto), calcula os **fatos** (linhas por categoria, somas e somas por categoria só nas colunas com `soma`;
+  nas demais, como preço unitário, média, mínimo e máximo; primeiras linhas) e grava o `.xlsx` (ClosedXML) uma vez. Os fatos ficam no roteiro salvo
   (`arquivo_pratica.fatos`): as aulas e o revisor usam os números reais da base. Colunas `calculada` não vão para o
   arquivo (o aluno as cria nas aulas). Download: página do curso e ícone de planilha na aula.
 - **Interativos** (PRODUTO.md §6.4): na `calculadora` a IA define as variáveis e as fórmulas (só nomes de variáveis,

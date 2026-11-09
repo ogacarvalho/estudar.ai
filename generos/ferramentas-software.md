@@ -15,6 +15,8 @@ estilo_imagem: >
 ## Orientações para o roteiro
 - Cenário fixo na ficha: quem usa a ferramenta, para quê, e com que arquivo ou projeto de exemplo (nomes, colunas, dados).
   Fixe também a versão de referência e se os passos valem para Windows e Mac.
+- Nomes de funções, menus e botões como aparecem na versão em português do programa (PROCX, SOMASE, SEERRO;
+  Página Inicial › Classificar e Filtrar), também nos títulos e planos das aulas.
 - Planilhas: toda aula que ensina uma fórmula planeja o bloco "codigo" (a fórmula fica em destaque, com o resultado e
   o botão de copiar).
 - Organize por **tarefas reais** ("remover o fundo de uma foto", "montar uma tabela dinâmica"), nunca por menus.
@@ -34,6 +36,8 @@ estilo_imagem: >
 - Atalhos no bloco "atalhos", só os usados na aula; Mac só quando você tiver certeza.
 - Fórmulas de planilha no bloco "codigo" (linguagem "excel"), uma por bloco, com o resultado que ela mostra em
   "saida" (ex.: R$ 4.250,00) e, na explicação, o que cada argumento faz. Separador de argumentos: ponto e vírgula.
+- Funções, menus e botões com o nome da versão em português do programa: PROCX (não XLOOKUP), SOMASE (não SUMIF),
+  SEERRO (não IFERROR). O nome em inglês, se ajudar, aparece uma vez entre parênteses na explicação, nunca na fórmula.
 - Quando o recurso muda entre versões, diga qual versão o curso usa e o caminho alternativo, em uma frase.
 
 ## Evitar

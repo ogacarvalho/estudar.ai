@@ -11,7 +11,7 @@ public class ArquivoPraticaTestes
             new ColunaPratica("Região", "lista", ["Norte", "Sul", "Leste", "Oeste"]),
             new ColunaPratica("Código", "referencia", ["Produtos.Código"]),
             new ColunaPratica("Quantidade", "inteiro", ["1", "20"]),
-            new ColunaPratica("Preço unitário", "moeda", ["5", "79,90"]),
+            new ColunaPratica("Preço unitário", "moeda", ["5", "79,90"], Soma: false),
             new ColunaPratica("Total", "calculada", ["[Quantidade] * [Preço unitário]"]),
         ]),
         new AbaPratica("Produtos", 15, [
@@ -58,6 +58,67 @@ public class ArquivoPraticaTestes
         var total = vendas.Sum(l => (double)l[5]!);
         Assert.Contains(fatos, f => f.StartsWith("Vendas.Total") && f.Contains(total.ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))));
         Assert.Contains(fatos, f => f.StartsWith("Soma de Total por Região:"));
+    }
+
+    [Fact]
+    public void Referencias_a_mesma_aba_vem_do_mesmo_registro()
+    {
+        var arquivo = new ArquivoPraticaRoteiro("Base", "", [
+            new AbaPratica("Vendas", 100, [
+                new ColunaPratica("Código", "referencia", ["Produtos.Código"]),
+                new ColunaPratica("Preço", "referencia", ["Produtos.Preço"]),
+                new ColunaPratica("Quantidade", "inteiro", ["1", "5"]),
+                new ColunaPratica("Valor", "calculada", ["[Quantidade] * [Preço]"]),
+            ]),
+            new AbaPratica("Produtos", 10, [
+                new ColunaPratica("Código", "sequencia", ["100"]),
+                new ColunaPratica("Preço", "moeda", ["5", "200"], Soma: false),
+            ]),
+        ]);
+        var dados = GeradorArquivoPratica.Gerar(arquivo, 11);
+        var precoPorCodigo = dados.Abas.Single(a => a.Aba.Nome == "Produtos").Linhas.ToDictionary(l => (int)l[0]!, l => (double)l[1]!);
+        Assert.All(dados.Abas.Single(a => a.Aba.Nome == "Vendas").Linhas, l => Assert.Equal(precoPorCodigo[(int)l[0]!], (double)l[1]!));
+        // O valor calculado a partir de um preço em reais sai em reais.
+        Assert.Contains(GeradorArquivoPratica.Fatos(arquivo, dados), f => f.StartsWith("Vendas.Valor") && f.Contains("R$"));
+    }
+
+    [Fact]
+    public void Calculada_usa_coluna_do_cadastro_do_mesmo_registro()
+    {
+        var arquivo = new ArquivoPraticaRoteiro("Base", "", [
+            new AbaPratica("Vendas", 50, [
+                new ColunaPratica("Código", "referencia", ["Produtos.Código"]),
+                new ColunaPratica("Quantidade", "inteiro", ["1", "5"]),
+                new ColunaPratica("Total", "calculada", ["[Quantidade] * [Produtos.Preço]"], Soma: true),
+            ]),
+            new AbaPratica("Produtos", 8, [
+                new ColunaPratica("Código", "sequencia", ["100"]),
+                new ColunaPratica("Preço", "moeda", ["5", "200"], Soma: false),
+            ]),
+        ]);
+        var dados = GeradorArquivoPratica.Gerar(arquivo, 5);
+        var preco = dados.Abas.Single(a => a.Aba.Nome == "Produtos").Linhas.ToDictionary(l => (int)l[0]!, l => (double)l[1]!);
+        Assert.All(dados.Abas.Single(a => a.Aba.Nome == "Vendas").Linhas,
+            l => Assert.Equal(Math.Round((int)l[1]! * preco[(int)l[0]!], 2), (double)l[2]!, 2));
+        var fatos = GeradorArquivoPratica.Fatos(arquivo, dados);
+        Assert.Contains(fatos, f => f.StartsWith("Vendas.Total") && f.Contains("R$"));
+        // A linha de exemplo traz o registro do cadastro (o resultado da busca).
+        var linha2 = dados.Abas.Single(a => a.Aba.Nome == "Vendas").Linhas[0];
+        Assert.Contains(fatos, f => f.StartsWith("Vendas, linha 2:")
+            && f.Contains($"(em Produtos: Preço = {preco[(int)linha2[0]!].ToString("C2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))})"));
+    }
+
+    [Fact]
+    public void Coluna_que_nao_se_soma_tem_media_e_nao_total()
+    {
+        var fatos = GeradorArquivoPratica.Fatos(Vendas, GeradorArquivoPratica.Gerar(Vendas, 3));
+        var preco = fatos.Single(f => f.StartsWith("Vendas.Preço unitário:"));
+        Assert.DoesNotContain("soma", preco);
+        Assert.Contains("média", preco);
+        Assert.DoesNotContain(fatos, f => f.StartsWith("Soma de Preço unitário"));
+        Assert.Contains(fatos, f => f.StartsWith("Média de Preço unitário por Região:"));
+        // Sem o campo (descrições antigas): somável, como antes.
+        Assert.Contains(fatos, f => f.StartsWith("Vendas.Quantidade: soma"));
     }
 
     [Fact]

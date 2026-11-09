@@ -140,6 +140,8 @@ Política central `PermissoesCurso` que responde, para `(usuário, curso)`, o qu
 | POST | `/api/aulas/{id}/concluir` | inscrito |
 | GET | `/api/aulas/{id}/audio` (gera na primeira vez) | inscrito |
 | GET | `/api/aulas/{id}/ouvir/{bloco}/{item}` (áudio da `leitura` de uma palavra ou fala) | inscrito |
+| GET | `/api/vozes` e `/api/vozes/{id}/amostra` (vozes da narração e amostra de cada) | logado |
+| PUT | `/api/cursos/{id}/voz` (voz da narração; ação `escolher_voz`, antes do primeiro áudio) | gestor |
 | POST | `/api/aulas/{id}/duvidas` (professor; "explicar de outro jeito") · `/marcacoes` | inscrito |
 | GET | `/api/cursos/{id}/caderno` | inscrito |
 | PATCH/DELETE | `/api/marcacoes/{id}` · PATCH `/api/duvidas/{id}` (guardar no caderno) | autor |

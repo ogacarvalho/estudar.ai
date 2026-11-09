@@ -11,8 +11,10 @@ namespace CourseAi.Geracao.ArquivoPratica;
 /// e listas da mesma aba ficam alinhadas, ex.: Produto e Categoria); inteiro / decimal / moeda → [mínimo, máximo]; data → [início, fim] (AAAA-MM-DD);
 /// sequencia → [primeiro número] (ex.: códigos); referencia → ["Aba.Coluna"]; calculada → [expressão com as colunas
 /// entre colchetes]. Calculadas não vão para o arquivo (é o aluno que as cria); servem para os fatos.
+/// <see cref="Soma"/>: se o total da coluna tem sentido (valor de cada venda sim; preço unitário, idade, nota não). Quem
+/// decide é o designer, que conhece o cenário; descrições antigas, sem o campo, são tratadas como somáveis.
 /// </summary>
-public sealed record ColunaPratica(string Nome, string Tipo, List<string>? Parametros = null)
+public sealed record ColunaPratica(string Nome, string Tipo, List<string>? Parametros = null, bool? Soma = null)
 {
     private string? P(int i) => Parametros is { } p && p.Count > i && !string.IsNullOrWhiteSpace(p[i]) ? p[i].Trim() : null;
     private static double? Numero(string? s) =>
@@ -66,17 +68,23 @@ public static class GeradorArquivoPratica
             for (var i = 0; i < aba.Linhas; i++)
             {
                 var linha = new object?[aba.Colunas.Count];
+                // Referências à mesma aba numa linha vêm do mesmo registro (Código e Preço do mesmo produto).
+                var registros = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 for (var c = 0; c < aba.Colunas.Count; c++)
-                    linha[c] = Valor(aba.Colunas[c], i, aba.Linhas, aleatorio, geradas);
+                    linha[c] = Valor(aba.Colunas[c], i, aba.Linhas, aleatorio, geradas, registros);
                 // Calculadas por último: dependem das outras colunas da mesma linha.
                 for (var c = 0; c < aba.Colunas.Count; c++)
                     if (aba.Colunas[c].Tipo == "calculada")
-                        linha[c] = Calcular(aba.Colunas[c].Expressao, aba.Colunas, linha);
+                        linha[c] = Calcular(aba.Colunas[c].Expressao, aba.Colunas, linha, registros, geradas);
                 linhas.Add(linha);
             }
             // Datas em ordem, como num relatório real (a primeira coluna de data manda na ordem das linhas).
             var data = aba.Colunas.FindIndex(c => c.Tipo == "data");
             if (data >= 0) linhas = linhas.OrderBy(l => l[data] as DateTime?).ToList();
+            // Sequências (nº do pedido) seguem a ordem final das linhas.
+            for (var c = 0; c < aba.Colunas.Count; c++)
+                if (aba.Colunas[c].Tipo == "sequencia")
+                    for (var i = 0; i < linhas.Count; i++) linhas[i][c] = (int)(aba.Colunas[c].Minimo ?? 1) + i;
             geradas[aba.Nome] = (aba, linhas);
         }
 
@@ -84,7 +92,7 @@ public static class GeradorArquivoPratica
     }
 
     private static object? Valor(ColunaPratica coluna, int indice, int linhasDaAba, Random aleatorio,
-        Dictionary<string, (AbaPratica Aba, List<object?[]> Linhas)> geradas)
+        Dictionary<string, (AbaPratica Aba, List<object?[]> Linhas)> geradas, Dictionary<string, int> registros)
     {
         double Entre(double padraoMin, double padraoMax)
         {
@@ -116,7 +124,12 @@ public static class GeradorArquivoPratica
                 if (partes.Length == 2 && geradas.TryGetValue(partes[0].Trim(), out var origem))
                 {
                     var c = origem.Aba.Colunas.FindIndex(x => x.Nome.Equals(partes[1].Trim(), StringComparison.OrdinalIgnoreCase));
-                    if (c >= 0 && origem.Linhas.Count > 0) return origem.Linhas[aleatorio.Next(origem.Linhas.Count)][c];
+                    if (c >= 0 && origem.Linhas.Count > 0)
+                    {
+                        if (!registros.TryGetValue(partes[0].Trim(), out var registro))
+                            registros[partes[0].Trim()] = registro = aleatorio.Next(origem.Linhas.Count);
+                        return origem.Linhas[registro][c];
+                    }
                 }
                 return null;
             default:
@@ -127,14 +140,26 @@ public static class GeradorArquivoPratica
     private static DateTime DataOu(string? texto, DateTime padrao) =>
         DateTime.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.Date : padrao;
 
-    /// <summary>Expressão com colunas entre colchetes: [Quantidade] * [Preço unitário]. Erro de expressão = vazio.</summary>
-    private static object? Calcular(string? expressao, List<ColunaPratica> colunas, object?[] linha)
+    /// <summary>
+    /// Expressão com colunas entre colchetes: [Quantidade] * [Preço unitário]. Pode usar colunas do cadastro que a linha
+    /// referencia ([Quantidade] * [Produtos.Preço]): o valor vem do mesmo registro do código da linha, como um PROCX.
+    /// Erro de expressão = vazio.
+    /// </summary>
+    private static object? Calcular(string? expressao, List<ColunaPratica> colunas, object?[] linha,
+        Dictionary<string, int> registros, Dictionary<string, (AbaPratica Aba, List<object?[]> Linhas)> geradas)
     {
         if (string.IsNullOrWhiteSpace(expressao)) return null;
         var valores = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-        for (var i = 0; i < colunas.Count; i++)
-            if (linha[i] is int n) valores[colunas[i].Nome] = n;
-            else if (linha[i] is double d) valores[colunas[i].Nome] = d;
+        void Guardar(string nome, object? valor)
+        {
+            if (valor is int n) valores[nome] = n;
+            else if (valor is double d) valores[nome] = d;
+        }
+        foreach (var (nomeAba, registro) in registros)
+            if (geradas.TryGetValue(nomeAba, out var origem))
+                for (var i = 0; i < origem.Aba.Colunas.Count; i++)
+                    Guardar($"{origem.Aba.Nome}.{origem.Aba.Colunas[i].Nome}", origem.Linhas[registro][i]);
+        for (var i = 0; i < colunas.Count; i++) Guardar(colunas[i].Nome, linha[i]);
         var resultado = ExpressaoPratica.Avaliar(expressao, valores);
         return resultado is { } r && double.IsFinite(r) ? Math.Round(r, 2) : null;
     }
@@ -151,10 +176,15 @@ public static class GeradorArquivoPratica
             var visiveis = aba.Colunas.Where(c => c.Tipo != "calculada").Select(c => c.Nome);
             fatos.Add($"Aba {aba.Nome}: {linhas.Count} linhas de dados (linha 1 é o cabeçalho; dados da linha 2 à {linhas.Count + 1}). Colunas: {string.Join(", ", visiveis)}.");
 
-            // Calculada em dinheiro quando a expressão usa alguma coluna em reais (ex.: [Quantidade] * [Preço unitário]).
-            var moeda = aba.Colunas.Select(c => c.Tipo == "moeda" || c.Tipo == "calculada" && aba.Colunas.Any(o =>
-                o.Tipo == "moeda" && (c.Expressao ?? "").Contains($"[{o.Nome}]", StringComparison.OrdinalIgnoreCase))).ToArray();
-            string F(object? v, int c) => Formatar(v, moeda[c]);
+            // Em reais: moeda, referência a uma coluna em reais (Preço vindo de Produtos) e calculada que usa alguma
+            // delas (ex.: [Quantidade] * [Preço unitário]).
+            bool Reais(ColunaPratica c) => c.Tipo == "moeda" || c.Tipo == "referencia" && Origem(c, dados) is { Tipo: "moeda" };
+            bool Usa(ColunaPratica calculada, string nome) =>
+                (calculada.Expressao ?? "").Contains($"[{nome}]", StringComparison.OrdinalIgnoreCase);
+            var moeda = aba.Colunas.Select(c => Reais(c) || c.Tipo == "calculada" && (
+                aba.Colunas.Any(o => Reais(o) && Usa(c, o.Nome))
+                || dados.Abas.Any(a => a.Aba.Colunas.Any(o => o.Tipo == "moeda" && Usa(c, $"{a.Aba.Nome}.{o.Nome}"))))).ToArray();
+            string F(object? v, int c) => aba.Colunas[c].Tipo == "sequencia" ? Texto(v) : Formatar(v, moeda[c]);
 
             var categorias = new List<int>();
             var numericas = new List<int>();
@@ -162,7 +192,9 @@ public static class GeradorArquivoPratica
             {
                 var coluna = aba.Colunas[c];
                 var distintos = linhas.Select(l => l[c]).Where(v => v is not null).Distinct().Count();
-                if (coluna.Tipo is "lista" or "referencia" && distintos is > 1 and <= 12) categorias.Add(c);
+                // Agrupa por colunas com poucos valores que se repetem (Região, Canal); num cadastro, em que cada valor
+                // aparece uma vez (Vendedor), agrupar não diz nada.
+                if (coluna.Tipo is "lista" or "referencia" && distintos is > 1 and <= 12 && distintos < linhas.Count) categorias.Add(c);
                 if (coluna.Tipo is "inteiro" or "decimal" or "moeda" or "calculada") numericas.Add(c);
                 if (coluna.Tipo == "data" && linhas.Count > 0)
                 {
@@ -184,21 +216,55 @@ public static class GeradorArquivoPratica
                 var valores = linhas.Select(l => Numero(l[n])).OfType<double>().ToList();
                 if (valores.Count == 0) continue;
                 var nome = coluna.Tipo == "calculada" ? $"{coluna.Nome} (calculada: {coluna.Expressao}; o aluno cria esta coluna)" : coluna.Nome;
-                fatos.Add($"{aba.Nome}.{nome}: soma {F(valores.Sum(), n)}; média {F(valores.Average(), n)}; mínimo {F(valores.Min(), n)}; máximo {F(valores.Max(), n)}.");
+                // Total só onde ele tem sentido; nas demais (preço unitário, idade), média, mínimo e máximo.
+                var somavel = coluna.Soma ?? true;
+                var soma = somavel ? $"soma {F(valores.Sum(), n)}; " : "";
+                fatos.Add($"{aba.Nome}.{nome}: {soma}média {F(valores.Average(), n)}; mínimo {F(valores.Min(), n)}; máximo {F(valores.Max(), n)}.");
 
                 foreach (var c in categorias.Take(3))
                 {
-                    var somas = linhas.GroupBy(l => Texto(l[c])).OrderBy(g => g.Key, StringComparer.Ordinal)
-                        .Select(g => $"{g.Key} {F(g.Select(l => Numero(l[n]) ?? 0).Sum(), n)}");
-                    fatos.Add($"Soma de {coluna.Nome} por {aba.Colunas[c].Nome}: {string.Join("; ", somas)}.");
+                    var grupos = linhas.GroupBy(l => Texto(l[c])).OrderBy(g => g.Key, StringComparer.Ordinal);
+                    var porCategoria = grupos.Select(g =>
+                    {
+                        var v = g.Select(l => Numero(l[n])).OfType<double>().ToList();
+                        return $"{g.Key} {F(v.Count == 0 ? 0 : somavel ? v.Sum() : v.Average(), n)}";
+                    });
+                    fatos.Add($"{(somavel ? "Soma" : "Média")} de {coluna.Nome} por {aba.Colunas[c].Nome}: {string.Join("; ", porCategoria)}.");
                 }
             }
 
             // As primeiras linhas, para exemplos e exercícios que citam uma linha específica.
+            // Com o registro do cadastro que a linha referencia, para o exemplo de busca citar o resultado certo.
             foreach (var (linha, i) in linhas.Take(3).Select((l, i) => (l, i)))
-                fatos.Add($"{aba.Nome}, linha {i + 2}: {string.Join("; ", aba.Colunas.Select((c, j) => $"{c.Nome} = {F(linha[j], j)}"))}.");
+                fatos.Add($"{aba.Nome}, linha {i + 2}: {string.Join("; ", aba.Colunas.Select((c, j) => $"{c.Nome} = {F(linha[j], j)}"))}"
+                          + string.Concat(aba.Colunas.Select((c, j) => Registro(c, linha[j], dados))) + ".");
         }
         return fatos;
+    }
+
+    /// <summary>" (em Produtos: Produto = Lápis; Preço = R$ 2,90)": o registro do cadastro que um código aponta.</summary>
+    private static string Registro(ColunaPratica coluna, object? valor, DadosPratica dados)
+    {
+        if (coluna.Tipo != "referencia" || valor is null) return "";
+        var partes = (coluna.Referencia ?? "").Split('.', 2);
+        if (partes.Length != 2) return "";
+        var (aba, linhas) = dados.Abas.FirstOrDefault(a => a.Aba.Nome.Equals(partes[0].Trim(), StringComparison.OrdinalIgnoreCase));
+        if (aba is null) return "";
+        var c = aba.Colunas.FindIndex(x => x.Nome.Equals(partes[1].Trim(), StringComparison.OrdinalIgnoreCase));
+        var registro = c < 0 ? null : linhas.FirstOrDefault(l => Equals(l[c], valor));
+        if (registro is null) return "";
+        var campos = aba.Colunas.Select((x, j) => (x, j)).Where(x => x.j != c && x.x.Tipo != "calculada")
+            .Select(x => $"{x.x.Nome} = {(x.x.Tipo == "sequencia" ? Texto(registro[x.j]) : Formatar(registro[x.j], x.x.Tipo == "moeda"))}");
+        return $" (em {aba.Nome}: {string.Join("; ", campos)})";
+    }
+
+    /// <summary>A coluna para onde uma referência aponta ("Produtos.Preço" → a coluna Preço da aba Produtos).</summary>
+    private static ColunaPratica? Origem(ColunaPratica referencia, DadosPratica dados)
+    {
+        var partes = (referencia.Referencia ?? "").Split('.', 2);
+        if (partes.Length != 2) return null;
+        var aba = dados.Abas.FirstOrDefault(a => a.Aba.Nome.Equals(partes[0].Trim(), StringComparison.OrdinalIgnoreCase)).Aba;
+        return aba?.Colunas.FirstOrDefault(c => c.Nome.Equals(partes[1].Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     private static string Texto(object? v) => v switch
@@ -245,7 +311,8 @@ public static class GeradorArquivoPratica
                         case DateTime d: celula.Value = d; celula.Style.DateFormat.Format = "dd/mm/yyyy"; break;
                         case string s: celula.Value = s; break;
                     }
-                    if (coluna.Tipo == "moeda") celula.Style.NumberFormat.Format = "\"R$\" #,##0.00";
+                    if (coluna.Tipo == "moeda" || coluna.Tipo == "referencia" && Origem(coluna, dados) is { Tipo: "moeda" })
+                        celula.Style.NumberFormat.Format = "\"R$\" #,##0.00";
                 }
             planilha.Columns().AdjustToContents();
         }

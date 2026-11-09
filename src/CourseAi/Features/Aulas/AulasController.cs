@@ -6,7 +6,9 @@ using CourseAi.Fila;
 using CourseAi.Geracao.Audio;
 using CourseAi.Geracao.Professor;
 using Dapper;
+using CourseAi.Infra.Tts;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace CourseAi.Features.Aulas;
@@ -23,12 +25,12 @@ public sealed record AulaResponse(
 [Route("api/aulas")]
 public sealed partial class AulasController(
     NpgsqlDataSource dataSource, RepositorioCursos cursos, RepositorioCaderno caderno, ServicoProfessor professor,
-    ServicoAudio audio, ILogger<AulasController> logger) : ControllerBase
+    ServicoAudio audio, IOptions<OpcoesTts> opcoesTts, ILogger<AulasController> logger) : ControllerBase
 {
     private sealed record LinhaAula(
         Guid Id, string Titulo, string Status, string? Conteudo, int MinutosEstimados, int VersaoConteudo,
         Guid CursoId, string CursoTitulo, int ModuloOrdem, string ModuloTitulo, Guid? AudioArquivoId, string? Objetivo, string? Erro, string? AudioMarcas,
-        Guid? ArquivoPraticaId);
+        Guid? ArquivoPraticaId, string? Voz);
 
     private sealed record LinhaOrdem(Guid Id, string Titulo, Guid ModuloId, string Status, int VersaoConteudo, bool Concluida);
 
@@ -113,7 +115,7 @@ public sealed partial class AulasController(
     }
 
     /// <summary>
-    /// "Ouvir" um item de vocabulário, pronúncia ou diálogo: a leitura do item na voz da aula (gerada na primeira vez e
+    /// "Ouvir" um item de vocabulário, pronúncia ou diálogo: a leitura do item na voz do curso (gerada na primeira vez e
     /// guardada). Só itens com "leitura"; o texto vem da aula, nunca do pedido.
     /// </summary>
     [HttpGet("{id:guid}/ouvir/{bloco:int}/{item:int}")]
@@ -126,9 +128,11 @@ public sealed partial class AulasController(
 
         try
         {
-            var caminho = await audio.AudioDaLeitura(leitura, ct);
-            Response.Headers.CacheControl = "private, max-age=86400";
-            return PhysicalFile(caminho, "audio/ogg");
+            var caminho = await audio.AudioDaLeitura(leitura, opcoesTts.Value.VozDoCurso(acesso.Aula.Voz), ct);
+            // Revalida sempre (a resposta é 304 enquanto for o mesmo arquivo): se o dono trocar a voz do curso, o
+            // navegador não fica com a voz antiga guardada.
+            Response.Headers.CacheControl = "private, no-cache";
+            return PhysicalFile(caminho, "audio/ogg", enableRangeProcessing: true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -213,7 +217,7 @@ public sealed partial class AulasController(
                 SELECT a.id, a.titulo, a.status, a.conteudo_json::text AS conteudo, a.minutos_estimados, a.versao_conteudo,
                        c.id AS curso_id, c.titulo AS curso_titulo, m.ordem AS modulo_ordem, m.titulo AS modulo_titulo,
                        a.audio_arquivo_id, a.plano_json->>'objetivo' AS objetivo, a.erro, a.audio_marcas::text AS audio_marcas,
-                       c.arquivo_pratica_id
+                       c.arquivo_pratica_id, c.voz
                 FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id JOIN courseai.curso c ON c.id = m.curso_id
                 WHERE a.id = @AulaId
                 """, new { AulaId = aulaId });

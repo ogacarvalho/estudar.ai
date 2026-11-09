@@ -69,13 +69,14 @@ public sealed class ServicoAudio(
     }
 
     /// <summary>
-    /// Áudio curto de uma leitura (botão "ouvir"), na mesma voz da aula. Fica guardado pelo conteúdo (voz, velocidade e
-    /// texto): a mesma palavra em outra aula ou curso reaproveita o arquivo. Custo: só o Kokoro local, na primeira vez.
+    /// Áudio curto de uma leitura (botão "ouvir" e amostra das vozes), na voz pedida. Fica guardado pelo conteúdo (voz,
+    /// velocidade e texto): a mesma palavra em outra aula ou curso reaproveita o arquivo. Custo: só o Kokoro local, na
+    /// primeira vez.
     /// </summary>
-    public async Task<string> AudioDaLeitura(string leitura, CancellationToken ct)
+    public async Task<string> AudioDaLeitura(string leitura, string voz, CancellationToken ct)
     {
         var tts = opcoesTts.Value;
-        var chave = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{tts.Voz}|{tts.Velocidade}|{leitura}")));
+        var chave = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{voz}|{tts.Velocidade}|{leitura}")));
         var caminho = $"leituras/{chave[..2]}/{chave}.ogg";
         var fisico = armazenamento.CaminhoFisico(caminho);
         if (File.Exists(fisico)) return fisico;
@@ -84,7 +85,7 @@ public sealed class ServicoAudio(
         try
         {
             var wav = Path.Combine(pasta.FullName, "leitura.wav");
-            await File.WriteAllBytesAsync(wav, await kokoro.Sintetizar(leitura, ct), ct);
+            await File.WriteAllBytesAsync(wav, await kokoro.Sintetizar(leitura, voz, ct), ct);
             var ogg = Path.Combine(pasta.FullName, "leitura.ogg");
             await ffmpeg.ConcatenarParaOpus([wav], ogg, ct);
             await using (var conteudo = File.OpenRead(ogg))
@@ -97,7 +98,7 @@ public sealed class ServicoAudio(
         }
     }
 
-    private sealed record AulaAudio(Guid Id, string Titulo, string? Conteudo, Guid? AudioArquivoId, Guid CursoId, string? IdiomaAlvo);
+    private sealed record AulaAudio(Guid Id, string Titulo, string? Conteudo, Guid? AudioArquivoId, Guid CursoId, string? IdiomaAlvo, string? Voz);
 
     /// <summary>Gera o áudio da aula se ainda não existir. Devolve o id do arquivo.</summary>
     public async Task<Guid> GarantirAudioAula(Guid aulaId, CancellationToken ct)
@@ -107,7 +108,7 @@ public sealed class ServicoAudio(
         {
             aula = await conexao.QuerySingleAsync<AulaAudio>("""
                 SELECT a.id, a.titulo, a.conteudo_json::text AS conteudo, a.audio_arquivo_id, m.curso_id,
-                       c.roteiro_json->>'idioma_alvo' AS idioma_alvo
+                       c.roteiro_json->>'idioma_alvo' AS idioma_alvo, c.voz
                 FROM courseai.aula a JOIN courseai.modulo m ON m.id = a.modulo_id JOIN courseai.curso c ON c.id = m.curso_id
                 WHERE a.id = @aulaId
                 """, new { aulaId });
@@ -119,6 +120,7 @@ public sealed class ServicoAudio(
             throw new InvalidOperationException("A aula ainda não tem conteúdo para narrar.");
 
         var trechos = await RoteiroFalado(aula, ct);
+        var voz = opcoesTts.Value.VozDoCurso(aula.Voz);
 
         var pasta = Directory.CreateTempSubdirectory("courseai-audio-");
         try
@@ -131,7 +133,7 @@ public sealed class ServicoAudio(
             for (var i = 0; i < trechos.Count; i++)
             {
                 var wav = Path.Combine(pasta.FullName, $"{i:D4}.wav");
-                var bytes = await kokoro.Sintetizar(trechos[i].Texto, ct);
+                var bytes = await kokoro.Sintetizar(trechos[i].Texto, voz, ct);
                 await File.WriteAllBytesAsync(wav, bytes, ct);
                 wavs.Add(wav);
                 if (marcas.Count == 0 || marcas[^1].Bloco != trechos[i].Bloco)

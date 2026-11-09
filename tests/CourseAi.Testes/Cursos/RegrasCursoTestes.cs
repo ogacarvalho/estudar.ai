@@ -6,8 +6,22 @@ public class PermissoesCursoTestes
 {
     private static ContextoCurso Contexto(
         bool dono = false, bool admin = false, bool inscrito = false, bool outros = false,
-        string status = StatusCurso.Pronto, string visibilidade = "privado", bool plataforma = false) =>
-        new(dono, admin, inscrito, outros, status, visibilidade, plataforma);
+        string status = StatusCurso.Pronto, string visibilidade = "privado", bool plataforma = false, bool vozLivre = false) =>
+        new(dono, admin, inscrito, outros, status, visibilidade, plataforma, vozLivre);
+
+    [Fact]
+    public void Voz_so_e_escolhida_pelo_gestor_antes_de_o_curso_comecar()
+    {
+        Assert.Contains(Acoes.EscolherVoz, PermissoesCurso.Calcular(Contexto(dono: true, inscrito: true, vozLivre: true)));
+        Assert.Contains(Acoes.EscolherVoz, PermissoesCurso.Calcular(Contexto(admin: true, plataforma: true, vozLivre: true)));
+        // Já há áudio ou aula concluída: o curso inteiro fica com a mesma voz.
+        Assert.DoesNotContain(Acoes.EscolherVoz, PermissoesCurso.Calcular(Contexto(dono: true, inscrito: true)));
+        // Aluno inscrito em curso de outra pessoa não escolhe.
+        Assert.DoesNotContain(Acoes.EscolherVoz,
+            PermissoesCurso.Calcular(Contexto(inscrito: true, visibilidade: "publico", status: StatusCurso.Completo, vozLivre: true)));
+        // Admin olhando curso privado de outra pessoa: somente leitura.
+        Assert.DoesNotContain(Acoes.EscolherVoz, PermissoesCurso.Calcular(Contexto(admin: true, vozLivre: true)));
+    }
 
     [Fact]
     public void Estranho_nao_ve_curso_privado()

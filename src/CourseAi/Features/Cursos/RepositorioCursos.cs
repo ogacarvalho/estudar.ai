@@ -23,7 +23,7 @@ public sealed record CursoDetalhe(
     int TotalAulas, int AulasGeradas, int MinutosEstimados, bool EhDono, string? CapaUrl, bool CapaPendente,
     string? PublicoAlvo, IReadOnlyList<string> Objetivos, IReadOnlyList<string> PreRequisitos,
     InscricaoInfo? Inscricao, IReadOnlyList<ModuloItem> Modulos, IReadOnlyList<string> Acoes, bool SomenteLeitura,
-    string? Aviso, ArquivoPraticaInfo? ArquivoPratica);
+    string? Aviso, ArquivoPraticaInfo? ArquivoPratica, string? Voz);
 
 /// <summary>O arquivo de dados do curso, para baixar (só existe em cursos que praticam numa planilha).</summary>
 public sealed record ArquivoPraticaInfo(string Url, string Nome, string? Descricao);
@@ -31,7 +31,8 @@ public sealed record ArquivoPraticaInfo(string Url, string Nome, string? Descric
 public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
 {
     private sealed record LinhaContexto(
-        Guid DonoId, string Status, string Visibilidade, string Origem, int VersaoRoteiro, Guid? InscricaoId, bool TemOutrosInscritos);
+        Guid DonoId, string Status, string Visibilidade, string Origem, int VersaoRoteiro, Guid? InscricaoId, bool TemOutrosInscritos,
+        bool VozLivre);
 
     /// <summary>Contexto de permissão de (usuário, curso). Null se o curso não existe.</summary>
     public async Task<(ContextoCurso Contexto, int VersaoRoteiro, Guid? InscricaoId)?> ObterContexto(
@@ -43,7 +44,11 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
                    (SELECT i.id FROM courseai.inscricao i
                     WHERE i.curso_id = c.id AND i.usuario_id = @UsuarioId AND i.cancelada_em IS NULL) AS inscricao_id,
                    EXISTS (SELECT 1 FROM courseai.inscricao i
-                           WHERE i.curso_id = c.id AND i.usuario_id <> @UsuarioId AND i.cancelada_em IS NULL) AS tem_outros_inscritos
+                           WHERE i.curso_id = c.id AND i.usuario_id <> @UsuarioId AND i.cancelada_em IS NULL) AS tem_outros_inscritos,
+                   NOT EXISTS (SELECT 1 FROM courseai.modulo m JOIN courseai.aula a ON a.modulo_id = m.id
+                               WHERE m.curso_id = c.id AND a.audio_arquivo_id IS NOT NULL)
+                   AND NOT EXISTS (SELECT 1 FROM courseai.inscricao i JOIN courseai.progresso_aula p ON p.inscricao_id = i.id
+                                   WHERE i.curso_id = c.id) AS voz_livre
             FROM courseai.curso c WHERE c.id = @CursoId
             """, new { CursoId = cursoId, UsuarioId = usuarioId });
         if (linha is null) return null;
@@ -51,8 +56,16 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
         var contexto = new ContextoCurso(
             EhDono: linha.DonoId == usuarioId, EhAdmin: ehAdmin, Inscrito: linha.InscricaoId is not null,
             TemOutrosInscritos: linha.TemOutrosInscritos, Status: linha.Status, Visibilidade: linha.Visibilidade,
-            DaPlataforma: linha.Origem == "plataforma");
+            DaPlataforma: linha.Origem == "plataforma", VozLivre: linha.VozLivre);
         return (contexto, linha.VersaoRoteiro, linha.InscricaoId);
+    }
+
+    /// <summary>Guarda a voz da narração do curso (a ação só é oferecida antes do primeiro áudio e da primeira aula concluída).</summary>
+    public async Task EscolherVoz(Guid cursoId, string voz, CancellationToken ct)
+    {
+        await using var conexao = await dataSource.OpenConnectionAsync(ct);
+        await conexao.ExecuteAsync("UPDATE courseai.curso SET voz = @Voz, atualizado_em = now() WHERE id = @CursoId",
+            new { CursoId = cursoId, Voz = voz });
     }
 
     public async Task<int> CursosCriadosNoMes(Guid usuarioId, CancellationToken ct)
@@ -271,7 +284,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
     private sealed record LinhaCurso(
         Guid Id, string Titulo, string Descricao, string Status, string Origem, string Visibilidade, string Genero,
         int TotalAulas, int AulasGeradas, int MinutosEstimados, string? RoteiroJson, string? CapaUrl, bool CapaPendente,
-        Guid? ArquivoPraticaId, string? ArquivoPraticaNome);
+        Guid? ArquivoPraticaId, string? ArquivoPraticaNome, string? Voz);
 
     private sealed record LinhaAula(
         Guid ModuloId, int ModuloOrdem, string ModuloTitulo, string ModuloObjetivo,
@@ -285,7 +298,7 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
                    c.total_aulas, c.aulas_geradas, c.minutos_estimados, c.roteiro_json::text AS roteiro_json,
                    CASE WHEN ca.status = 'pronto' THEN '/api/arquivos/' || ca.id END AS capa_url,
                    coalesce(ca.status IN ('pendente', 'processando'), false) AS capa_pendente,
-                   ap.id AS arquivo_pratica_id, ap.prompt AS arquivo_pratica_nome
+                   ap.id AS arquivo_pratica_id, ap.prompt AS arquivo_pratica_nome, c.voz
             FROM courseai.curso c
             JOIN courseai.genero g ON g.id = c.genero_id
             LEFT JOIN courseai.arquivo ca ON ca.id = c.capa_arquivo_id
@@ -338,7 +351,8 @@ public sealed class RepositorioCursos(NpgsqlDataSource dataSource)
             publicoAlvo, objetivos, preRequisitos, inscricao, modulos, PermissoesCurso.Calcular(contexto), contexto.SomenteLeitura, aviso,
             curso.ArquivoPraticaId is { } pratica
                 ? new ArquivoPraticaInfo($"/api/arquivos/{pratica}", curso.ArquivoPraticaNome ?? "arquivo-de-pratica.xlsx", descricaoArquivo)
-                : null);
+                : null,
+            curso.Voz);
     }
 
     private sealed class LinhaResumo

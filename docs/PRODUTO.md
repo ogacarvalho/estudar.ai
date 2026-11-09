@@ -157,6 +157,8 @@ aula para ser ouvida: números, siglas e símbolos por extenso, código descrito
 esse roteiro falado. Resolve a leitura errada sem regras de texto e destrava, depois, o **modo podcast**.
 Palavras estrangeiras (qualquer idioma) chegam reescritas para a voz em português ("Hello" → "Rélou"): uma voz só,
 sem depender das vozes estrangeiras do Kokoro. Cada palavra, sílaba e fala dos blocos de idioma tem um botão **ouvir**.
+O dono escolhe a **voz do curso** em Gerenciar → Voz da narração (Dora, Alex ou Santa, com amostra da mesma frase),
+até o curso começar: depois do primeiro áudio, todas as aulas seguem com a mesma voz.
 
 ### 6.7 Depois
 Cartão de conclusão compartilhável, PDF estilizado, modo podcast, preferências de leitura (tamanho da letra,
