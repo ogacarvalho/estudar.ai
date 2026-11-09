@@ -1,6 +1,6 @@
 # Frontend — CourseAI (MVP fase 2)
 
-Atualizado em: 2026-11-08
+Atualizado em: 2026-11-09
 
 Produto e regras: ver `../backend/docs/PRODUTO.md`.
 
@@ -130,5 +130,5 @@ Os valores acima são o ponto de partida e serão ajustados visualmente.
 
 ## 6. Modo leitura
 - Tela cheia, fundo liso, coluna de texto com no máximo ~68 caracteres por linha, `--fonte-leitura` em `--texto-leitura`.
-- Controles mínimos que somem após alguns segundos sem movimento: sair, ouvir/pausar, velocidade do áudio, próxima aula.
+- Controles mínimos, em símbolos (`shared/ui/icone.ts`): sair (Esc), tela cheia (F), ouvir/pausar (espaço), professor e, só enquanto ouve, a velocidade. A aula usa os mesmos símbolos: modo leitura, caderno, ouvir e professor.
 - Usa os **mesmos componentes de bloco** da aula, em variante "leitura".

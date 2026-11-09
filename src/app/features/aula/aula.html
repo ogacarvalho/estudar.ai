@@ -67,11 +67,15 @@
                   </svg>
                 </a>
               }
-              <button type="button" class="botao botao-neutro" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()">
+              <button type="button" class="icone" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()"
+                      [attr.aria-label]="player.rotulo()" [title]="player.rotulo()">
                 @if (player.estado() === 'preparando') { <span class="carregando"></span> }
-                {{ player.rotulo() }}
+                @else { <app-icone [nome]="player.icone()" /> }
               </button>
-              <button type="button" class="botao botao-neutro" [class.ativo]="professorAberto()" (click)="ferramentas()?.alternarProfessor()">Professor</button>
+              <button type="button" class="icone" [class.ativo]="professorAberto()" (click)="ferramentas()?.alternarProfessor()"
+                      aria-label="Perguntar ao professor" title="Professor">
+                <app-icone nome="professor" />
+              </button>
             </div>
           }
         </div>

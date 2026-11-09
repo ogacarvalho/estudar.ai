@@ -1,21 +1,25 @@
 <div class="tela-leitura" [class.visivel]="visivel()">
   <div class="coluna">
-    <nav class="dicas">
-      <button type="button" (click)="sair()">Modo leitura</button>
-      <span aria-hidden="true">·</span>
-      <button type="button" (click)="sair()">Esc para sair</button>
-      <span aria-hidden="true">·</span>
-      <button type="button" (click)="alternarTelaCheia()">{{ telaCheia() ? 'Sair da tela cheia (F)' : 'Tela cheia (F)' }}</button>
-      <span aria-hidden="true">·</span>
-      <button type="button" class="audio" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()">
-        @if (player.estado() === 'preparando') { <span class="carregando"></span> }
-        {{ textoAudio() }}
+    <!-- Só o essencial, em símbolos: sair, tela cheia, ouvir (espaço), professor e, ouvindo, a velocidade. -->
+    <nav class="controles" aria-label="Controles do modo leitura">
+      <button type="button" (click)="sair()" aria-label="Sair do modo leitura (Esc)" title="Sair (Esc)">
+        <app-icone nome="sair" />
       </button>
-      <span aria-hidden="true">·</span>
-      <button type="button" [class.ativo]="professorAberto()" (click)="ferramentas()?.alternarProfessor()">Professor</button>
+      <button type="button" (click)="alternarTelaCheia()" [attr.aria-label]="telaCheia() ? 'Sair da tela cheia (F)' : 'Tela cheia (F)'"
+              [title]="telaCheia() ? 'Sair da tela cheia (F)' : 'Tela cheia (F)'">
+        <app-icone [nome]="telaCheia() ? 'sair-tela-cheia' : 'tela-cheia'" />
+      </button>
+      <button type="button" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()" [attr.aria-label]="textoAudio()" [title]="textoAudio()">
+        @if (player.estado() === 'preparando') { <span class="carregando"></span> }
+        @else { <app-icone [nome]="player.icone()" /> }
+      </button>
+      <button type="button" [class.ativo]="professorAberto()" (click)="ferramentas()?.alternarProfessor()" aria-label="Perguntar ao professor" title="Professor">
+        <app-icone nome="professor" />
+      </button>
       @if (player.estado() !== 'parado') {
-        <span aria-hidden="true">·</span>
-        <button type="button" (click)="alternarVelocidade()">Velocidade {{ player.velocidade() }}×</button>
+        <button type="button" class="velocidade" (click)="alternarVelocidade()" aria-label="Velocidade do áudio" title="Velocidade do áudio">
+          {{ player.velocidade() }}×
+        </button>
       }
     </nav>
 

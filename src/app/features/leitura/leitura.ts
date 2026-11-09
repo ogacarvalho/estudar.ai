@@ -4,6 +4,7 @@ import { CursosApi } from '../../core/api/cursos.api';
 import { Blocos } from '../../shared/blocos/blocos';
 import { PlayerAula } from '../../shared/blocos/player-aula';
 import { FerramentasEstudo } from '../../shared/estudo/ferramentas-estudo';
+import { Icone } from '../../shared/ui/icone';
 import { EstadoAula } from '../aula/estado-aula';
 
 const VELOCIDADES = [0.8, 1, 1.25, 1.5];
@@ -14,7 +15,7 @@ const VELOCIDADES = [0.8, 1, 1.25, 1.5];
  */
 @Component({
   selector: 'app-leitura',
-  imports: [RouterLink, Blocos, FerramentasEstudo],
+  imports: [RouterLink, Blocos, FerramentasEstudo, Icone],
   templateUrl: './leitura.html',
   styleUrl: './leitura.css',
 })
@@ -37,10 +38,10 @@ export class Leitura {
   });
 
   readonly textoAudio = computed(() => ({
-    parado: 'Pressione espaço para ouvir',
+    parado: 'Ouvir (espaço)',
     preparando: 'Preparando áudio...',
-    tocando: 'Ouvindo (espaço pausa)',
-    pausado: 'Pausado (espaço continua)',
+    tocando: 'Pausar (espaço)',
+    pausado: 'Continuar (espaço)',
   })[this.player.estado()]);
 
   constructor() {

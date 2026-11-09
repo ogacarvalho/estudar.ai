@@ -19,12 +19,15 @@
 .tela-leitura.visivel .coluna { transform: none; }
 @media (min-width: 640px) { .coluna { padding-left: var(--esp-16); padding-right: var(--esp-16); } }
 
-/* Linha de dicas em caixa-alta, como no original. Cada item é clicável. */
-.dicas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3); margin-bottom: var(--esp-12); font-size: var(--texto-xs); font-weight: var(--peso-forte); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cor-texto-fraco); }
-.dicas button { display: inline-flex; align-items: center; gap: var(--esp-2); padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; transition: background-color var(--duracao-rapida), color var(--duracao-rapida); }
-.dicas button:hover { background: var(--cor-superficie-3); color: var(--cor-texto-2); }
-.dicas .ativo { color: var(--cor-acao-texto); }
-.dicas .carregando { width: 12px; height: 12px; }
+/* Controles em símbolos, discretos; o ativo (ouvindo, professor aberto) fica na cor de ação. */
+.controles { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-12); color: var(--cor-texto-fraco); }
+.controles button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 8px; border: 0; border-radius: var(--raio-sm); background: none; color: inherit; cursor: pointer; transition: background-color var(--duracao-rapida), color var(--duracao-rapida); }
+.controles button:hover { background: var(--cor-superficie-3); color: var(--cor-texto-2); }
+.controles app-icone { width: 20px; height: 20px; }
+.controles .ativo { color: var(--cor-acao-texto); }
+.controles .carregando { width: 16px; height: 16px; }
+.controles .velocidade { font-size: var(--texto-sm); font-weight: var(--peso-forte); font-variant-numeric: tabular-nums; animation: surgir-controle var(--duracao-padrao) var(--curva-padrao); }
+@keyframes surgir-controle { from { opacity: 0; transform: translateX(-4px); } }
 
 /* Texto ampliado 1,3× (zoom do original), coluna confortável de leitura. */
 .texto { max-width: var(--largura-leitura); margin: 0 auto; zoom: 1.3; font-family: var(--fonte-leitura); font-size: var(--texto-leitura); line-height: var(--altura-linha-leitura); color: var(--cor-texto-2); }

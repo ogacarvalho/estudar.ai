@@ -23,6 +23,8 @@ export class PlayerAula {
   /** Bloco sendo lido agora (índice em aula.conteudo.blocos); null quando nenhum. A tela desfoca os demais. */
   readonly blocoAtual = signal<number | null>(null);
   readonly rotulo = computed(() => ({ parado: 'Ouvir', preparando: 'Preparando áudio…', tocando: 'Pausar', pausado: 'Continuar' })[this.estado()]);
+  /** Símbolo do botão ouvir em cada estado ("preparando" mostra o indicador de carregamento). */
+  readonly icone = computed(() => ({ parado: 'ouvir', preparando: 'ouvir', tocando: 'pausar', pausado: 'continuar' } as const)[this.estado()]);
 
   constructor() {
     // A voz do navegador terminou de ler: volta ao estado parado (e tira o foco do último bloco).

@@ -7,11 +7,12 @@ import { Blocos } from '../../shared/blocos/blocos';
 import { PlayerAula } from '../../shared/blocos/player-aula';
 import { FerramentasEstudo } from '../../shared/estudo/ferramentas-estudo';
 import { NotificacaoService } from '../../shared/ui/notificacao';
+import { Icone } from '../../shared/ui/icone';
 import { EstadoAula } from './estado-aula';
 
 @Component({
   selector: 'app-aula',
-  imports: [RouterLink, Blocos, FerramentasEstudo],
+  imports: [RouterLink, Blocos, FerramentasEstudo, Icone],
   templateUrl: './aula.html',
   styleUrl: './aula.css',
 })
