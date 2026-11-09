@@ -14,7 +14,7 @@ let tocandoAgora: Ouvir | null = null;
     <button
       type="button"
       class="ouvir"
-      [class.carregando]="estado() === 'carregando'"
+      [class.aguardando]="estado() === 'carregando'"
       [class.tocando]="estado() === 'tocando'"
       [class.falhou]="estado() === 'falhou'"
       [attr.aria-label]="rotulo()"
@@ -42,8 +42,9 @@ let tocandoAgora: Ouvir | null = null;
     .corpo { fill: currentColor; stroke: none; }
     .onda { transition: opacity var(--duracao-padrao) var(--curva-padrao); }
 
-    /* Carregando: o ícone respira (o Kokoro leva ~1 s na primeira vez). */
-    .carregando svg { animation: respirar 1.1s ease-in-out infinite; }
+    /* Carregando: o ícone respira (o Kokoro leva ~1 s na primeira vez). A classe não se chama "carregando": esse é o
+       spinner global (styles.css), que transformava o botão numa bolinha girando. */
+    .aguardando svg { animation: respirar 1.1s ease-in-out infinite; }
     /* Tocando: verde, e as ondas pulsam em sequência. */
     .tocando { color: var(--cor-acao); background: color-mix(in srgb, var(--cor-acao) 12%, transparent); }
     .tocando:hover { color: var(--cor-acao); }
@@ -52,7 +53,7 @@ let tocandoAgora: Ouvir | null = null;
     .falhou { color: var(--cor-texto-fraco); }
     @keyframes respirar { 50% { opacity: 0.35; } }
     @keyframes onda { 50% { opacity: 0.25; } }
-    @media (prefers-reduced-motion: reduce) { .carregando svg, .tocando .onda { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .aguardando svg, .tocando .onda { animation: none; } }
   `,
 })
 export class Ouvir {
