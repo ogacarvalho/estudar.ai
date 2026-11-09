@@ -255,6 +255,12 @@
   </app-modal>
 }
 
+@if (escolhendoVoz()) {
+  @if (curso(); as c) {
+    <app-escolher-voz [cursoId]="c.id" [vozAtual]="c.voz" (fechar)="escolhendoVoz.set(false)" (escolhida)="vozEscolhida()" />
+  }
+}
+
 @if (pedindoNome()) {
   <app-modal titulo="Nome no certificado" (fechar)="pedindoNome.set(false)">
     <form class="form-nome" (ngSubmit)="nomeCompleto().trim().length >= 5 && emitirCertificado()">

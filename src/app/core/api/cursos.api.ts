@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   Acao, Aula, CertificadoVerificado, CursoDetalhe, CursoResumo, Derivados, EstadoAudio, EstadoCertificado, LimiteMensal,
-  ResultadoConclusao, ResultadoCriacao,
+  ResultadoConclusao, ResultadoCriacao, Voz,
 } from './modelos';
 
 const ROTA_ACAO: Partial<Record<Acao, string>> = {
@@ -25,6 +25,14 @@ export class CursosApi {
 
   limite(): Promise<LimiteMensal> {
     return firstValueFrom(this.http.get<LimiteMensal>('/api/cursos/limite'));
+  }
+
+  vozes(): Promise<Voz[]> {
+    return firstValueFrom(this.http.get<Voz[]>('/api/vozes'));
+  }
+
+  escolherVoz(id: string, voz: string): Promise<unknown> {
+    return firstValueFrom(this.http.put(`/api/cursos/${id}/voz`, { voz }));
   }
 
   obter(id: string): Promise<CursoDetalhe> {

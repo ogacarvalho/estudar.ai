@@ -26,7 +26,7 @@ src/app/
     entrar/         login e cadastro
     gerar/          campo central estilo Google + modal de cursos parecidos
     biblioteca/     Meus cursos · Comunidade
-    curso/          visão do curso: módulos, progresso, Iniciar/Continuar, gerenciar
+    curso/          visão do curso: módulos, progresso, Iniciar/Continuar, gerenciar (escolher-voz: voz da narração com amostras)
     aula/           aula com blocos, concluir, ouvir
     leitura/        modo leitura em tela cheia
     caderno/        caderno do curso: marcações, notas e respostas do professor

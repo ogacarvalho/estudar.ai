@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { CursosApi, formatarDuracao, rotuloOrigem } from '../../core/api/cursos.api';
 import { mensagensDeErro } from '../../core/api/erros';
 import { Acao, CursoDetalhe, Derivados, EstadoCertificado } from '../../core/api/modelos';
+import { EscolherVoz } from './escolher-voz';
 import { Modal } from '../../shared/ui/modal';
 
 interface ConfigAcao {
@@ -51,11 +52,12 @@ const ACOES: Record<Acao, ConfigAcao> = {
   baixar_pdf: { rotulo: 'PDF do curso' },
   baixar_audiolivro: { rotulo: 'Audiolivro' },
   inspecionar: { rotulo: 'Inspecionar' },
+  escolher_voz: { rotulo: 'Voz da narração' },
 };
 
 /** Ações que aparecem no menu "Gerenciar" (as demais têm botões próprios). */
 const ACOES_MENU = new Set<Acao>([
-  'desinscrever', 'publicar', 'despublicar', 'completar', 'arquivar', 'regerar_roteiro', 'regerar_conteudo', 'inspecionar',
+  'escolher_voz', 'desinscrever', 'publicar', 'despublicar', 'completar', 'arquivar', 'regerar_roteiro', 'regerar_conteudo', 'inspecionar',
 ]);
 
 /** Mesma duração do esmaecer de saída (--duracao-rapida). */
@@ -65,7 +67,7 @@ const STATUS_EM_ANDAMENTO = new Set(['gerando_roteiro', 'completando']);
 
 @Component({
   selector: 'app-curso',
-  imports: [RouterLink, FormsModule, NgTemplateOutlet, Modal],
+  imports: [RouterLink, FormsModule, NgTemplateOutlet, Modal, EscolherVoz],
   templateUrl: './curso.html',
   styleUrl: './curso.css',
 })
@@ -87,6 +89,9 @@ export class Curso {
   private temporizadorMenu: ReturnType<typeof setTimeout> | undefined;
   readonly confirmando = signal<Acao | null>(null);
   readonly ACOES = ACOES;
+
+  /** Voz da narração: lista com amostras, aberta pelo Gerenciar antes de o curso começar. */
+  readonly escolhendoVoz = signal(false);
 
   readonly derivados = signal<Derivados | null>(null);
   /** Mapa do curso (PRODUTO.md §6.5): visão do curso inteiro numa tela, montada da estrutura, sem IA. */
@@ -185,7 +190,7 @@ export class Curso {
 
   @HostListener('document:keydown.escape', ['$event'])
   fecharModulo(evento: Event): void {
-    if (this.confirmando() || this.pedindoNome()) return;
+    if (this.confirmando() || this.pedindoNome() || this.escolhendoVoz()) return;
     // O Esc fecha primeiro o menu, depois o módulo aberto; só então volta de tela.
     if (this.menuAberto() && !this.menuFechando()) {
       evento.preventDefault();
@@ -265,8 +270,17 @@ export class Curso {
       void this.router.navigate(['/curso', this.id(), 'inspecionar']);
       return;
     }
+    if (acao === 'escolher_voz') {
+      this.escolhendoVoz.set(true);
+      return;
+    }
     if (ACOES[acao].confirmacao) this.confirmando.set(acao);
     else void this.executar(acao);
+  }
+
+  async vozEscolhida(): Promise<void> {
+    this.escolhendoVoz.set(false);
+    await this.carregar(this.id());
   }
 
   async executar(acao: Acao): Promise<void> {

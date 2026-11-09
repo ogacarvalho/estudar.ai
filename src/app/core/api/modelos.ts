@@ -3,7 +3,7 @@
 export type StatusCurso = 'gerando_roteiro' | 'pronto' | 'completando' | 'completo' | 'falhou' | 'arquivado';
 export type Acao =
   | 'inscrever' | 'desinscrever' | 'publicar' | 'despublicar' | 'arquivar' | 'completar'
-  | 'regerar_roteiro' | 'regerar_conteudo' | 'baixar_pdf' | 'baixar_audiolivro' | 'inspecionar';
+  | 'regerar_roteiro' | 'regerar_conteudo' | 'baixar_pdf' | 'baixar_audiolivro' | 'inspecionar' | 'escolher_voz';
 
 export interface CursoResumo {
   id: string;
@@ -76,6 +76,17 @@ export interface CursoDetalhe {
   aviso: string | null;
   /** Planilha de dados que o curso usa nas aulas (gerada com o roteiro); null se o curso não pratica num arquivo. */
   arquivoPratica: { url: string; nome: string; descricao: string | null } | null;
+  /** Voz da narração escolhida (null = a padrão). */
+  voz: string | null;
+}
+
+/** Voz da narração que o dono pode escolher para o curso, com a amostra (a mesma frase para todas). */
+export interface Voz {
+  id: string;
+  nome: string;
+  descricao: string;
+  padrao: boolean;
+  amostraUrl: string;
 }
 
 export type ResultadoCriacao =
