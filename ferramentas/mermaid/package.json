@@ -1,0 +1,8 @@
+{
+  "name": "courseai-mermaid",
+  "private": true,
+  "description": "Desenha os diagramas (Mermaid) do PDF do curso. Usa o Chrome do sistema (puppeteer.json).",
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "^11.4.0"
+  }
+}

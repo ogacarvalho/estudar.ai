@@ -85,6 +85,37 @@ public sealed class Ffmpeg(IOptions<OpcoesTts> opcoes)
         }
     }
 
+    /// <summary>
+    /// Processa uma imagem em memória (PNG, JPEG ou WebP) e devolve a saída do ffmpeg. Usado pelo PDF: recortar e
+    /// comprimir as ilustrações e ler os pixels da capa para a cor do curso.
+    /// </summary>
+    public async Task<byte[]> ProcessarImagem(byte[] imagem, IReadOnlyList<string> argumentosSaida, CancellationToken ct)
+    {
+        var entrada = Path.Combine(Path.GetTempPath(), $"courseai-img-{Guid.NewGuid():N}");
+        await File.WriteAllBytesAsync(entrada, imagem, ct);
+        try
+        {
+            var info = new ProcessStartInfo(opcoes.Value.Ffmpeg)
+                { RedirectStandardError = true, RedirectStandardOutput = true, UseShellExecute = false };
+            foreach (var a in (string[])["-hide_banner", "-loglevel", "error", "-i", entrada]) info.ArgumentList.Add(a);
+            foreach (var a in argumentosSaida) info.ArgumentList.Add(a);
+            info.ArgumentList.Add("pipe:1");
+
+            using var processo = Process.Start(info) ?? throw new InvalidOperationException("Não foi possível iniciar o ffmpeg.");
+            using var saida = new MemoryStream();
+            var copia = processo.StandardOutput.BaseStream.CopyToAsync(saida, ct);
+            var erros = await processo.StandardError.ReadToEndAsync(ct);
+            await copia;
+            await processo.WaitForExitAsync(ct);
+            if (processo.ExitCode != 0) throw new InvalidOperationException($"ffmpeg falhou ({processo.ExitCode}): {erros}");
+            return saida.ToArray();
+        }
+        finally
+        {
+            File.Delete(entrada);
+        }
+    }
+
     private async Task Executar(IReadOnlyList<string> argumentos, CancellationToken ct)
     {
         var info = new ProcessStartInfo(opcoes.Value.Ffmpeg) { RedirectStandardError = true, UseShellExecute = false };

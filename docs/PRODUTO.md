@@ -70,7 +70,11 @@ Duas ações distintas, **só em cursos da plataforma ou do próprio admin, e s�
 - Admin pode arquivar qualquer curso.
 
 ## 4. Derivados (sempre em fila, só com o curso 100% gerado)
-- **PDF** do curso (assinante dono / admin).
+- **PDF** do curso (assinante dono / admin), com identidade própria (09/11/2026): a cor vem da capa (cálculo, sem
+  IA), capa de página inteira, sobre o curso e sumário clicável, abertura de cada módulo com imagem, cada aula em
+  página nova (rótulo "Aula 2.3", cabeçalho com curso e módulo), diagramas desenhados como no site, exercícios só com
+  a pergunta (linhas para escrever nas questões abertas) e gabarito no fim de cada módulo, contracapa. O arquivo
+  baixa com o título do curso no nome.
 - **Audiolivro** (junção dos áudios das aulas) (assinante dono / admin).
 - **Certificado** (qualquer usuário que concluiu o curso):
   - nome completo (pedido na emissão do primeiro certificado, não no cadastro);
@@ -161,7 +165,7 @@ O dono escolhe a **voz do curso** em Gerenciar → Voz da narração (Dora, Alex
 até o curso começar: depois do primeiro áudio, todas as aulas seguem com a mesma voz.
 
 ### 6.7 Depois
-Cartão de conclusão compartilhável, PDF estilizado, modo podcast, preferências de leitura (tamanho da letra,
+Cartão de conclusão compartilhável, modo podcast, preferências de leitura (tamanho da letra,
 espaçamento), busca no curso e no caderno, glossário inline.
 
 ### 6.8 Recursos por gênero (proposta de 08/11/2026)

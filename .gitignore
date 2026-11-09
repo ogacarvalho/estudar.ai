@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Arquivos gerados em desenvolvimento (imagens, áudios, PDFs)
 dados/
+
+# Ferramentas (mermaid-cli do PDF): instaladas com npm install
+ferramentas/**/node_modules/

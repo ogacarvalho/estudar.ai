@@ -43,7 +43,7 @@ Atualizado em: 2026-11-08
 | Validação | FluentValidation |
 | IA de texto | SDK oficial da Anthropic para C# |
 | IA de imagem | Cliente HTTP atrás de `IGeradorImagem` |
-| PDF / certificado | QuestPDF (licença gratuita para faturamento < US$ 1 mi/ano) |
+| PDF / certificado | QuestPDF (licença gratuita para faturamento < US$ 1 mi/ano); fontes Noto Serif e Noto Sans Mono em `fontes/`; diagramas do PDF pelo mermaid-cli (`ferramentas/mermaid`, usa o Chrome do sistema); ffmpeg recorta e comprime as imagens do PDF e lê as cores da capa |
 | Áudio | Kokoro via HTTP (`../TTS`) + ffmpeg (conversão para Opus e concatenação) |
 | Logs | `ILogger` com saída estruturada (JSON) |
 | Testes | xUnit, um projeto |
@@ -87,7 +87,7 @@ backend/
       Armazenamento/   IArmazenamento → ArmazenamentoLocal (depois ArmazenamentoS3)
       Imagem/          IGeradorImagem → GeradorImagemOpenAi (trocável)
       Tts/             ClienteKokoro, ffmpeg
-      Pdf/             documentos QuestPDF
+      Pdf/             documentos QuestPDF (PDF do curso: GeradorPdfCurso + PaletaCurso + DesenhistaMermaid)
   tests/CourseAi.Testes/
   db/migracoes/
   generos/             templates de gênero (seed)
@@ -148,7 +148,7 @@ Política central `PermissoesCurso` que responde, para `(usuário, curso)`, o qu
 | POST | `/api/cursos/{id}/pdf` · `/audiolivro` (enfileira) | dono / admin |
 | GET | `/api/certificados/{id}` (download) | dono do certificado |
 | GET | `/api/certificados/verificar/{codigo}` | público |
-| GET | `/api/arquivos/{id}` (imagens, áudios, PDFs) | conforme permissão |
+| GET | `/api/arquivos/{id}` (imagens, áudios, PDFs; PDF, audiolivro e certificado baixam com o título do curso no nome) | conforme permissão |
 | GET | `/api/admin/cursos/{id}/inspecao` · `/exportar` · `/pedido-roteiro` | admin (Inspecionar) |
 | GET | `/api/admin/chamadas-ia/{id}` · `/api/admin/aulas/{id}/pedido` | admin (Inspecionar) |
 
@@ -180,7 +180,7 @@ Repositório próprio. Detalhes em `frontend/docs/FRONTEND.md`.
 | PostgreSQL (Docker, volume persistente) | 5444 |
 | Kokoro | 8880 |
 
-Pré-requisitos a instalar: **.NET 10 SDK**, **Node 22 LTS** (o Node 18 instalado não é suportado pelo Angular atual), Docker e ffmpeg.
+Pré-requisitos a instalar: **.NET 10 SDK**, **Node 22 LTS** (o Node 18 instalado não é suportado pelo Angular atual), Docker e ffmpeg. Para os diagramas do PDF: `cd backend/ferramentas/mermaid && PUPPETEER_SKIP_DOWNLOAD=1 npm install` (o `puppeteer.json` aponta o Chrome/Chromium do sistema; sem isso, o PDF mostra só a legenda do diagrama). Para gerar o PDF de um curso direto num arquivo, sem fila: `dotnet run --project src/CourseAi -- pdf <cursoId> <saida.pdf>`.
 
 ## 6. Deploy (quando sair do local)
 

@@ -21,6 +21,7 @@
   <ItemGroup>
     <None Include="..\..\db\migracoes\*.sql" LinkBase="db\migracoes" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\generos\*.md" LinkBase="generos" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\fontes\*.ttf" LinkBase="fontes" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

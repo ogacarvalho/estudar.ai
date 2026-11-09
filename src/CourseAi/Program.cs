@@ -148,6 +148,8 @@ builder.Services.AddSingleton<IGeradorImagem>(sp =>
 });
 
 builder.Services.Configure<OpcoesAplicacao>(builder.Configuration.GetSection(OpcoesAplicacao.Secao));
+builder.Services.Configure<OpcoesPdf>(builder.Configuration.GetSection(OpcoesPdf.Secao));
+builder.Services.AddSingleton<DesenhistaMermaid>();
 builder.Services.AddSingleton<GeradorPdfCurso>();
 builder.Services.AddSingleton<GeradorPdfCertificado>();
 
@@ -179,6 +181,15 @@ await app.Services.GetRequiredService<SeedGeneros>().Executar(Path.Combine(pasta
 if (args.FirstOrDefault() == "experimento")
 {
     await app.Services.GetRequiredService<CourseAi.Geracao.Experimentos.ServicoExperimentos>().ExecutarCli(args[1..]);
+    return;
+}
+
+// Gera o PDF de um curso direto num arquivo, sem fila nem API (para ajustar o visual): pdf <cursoId> <saida.pdf>
+if (args.FirstOrDefault() == "pdf" && args.Length == 3)
+{
+    var bytes = await app.Services.GetRequiredService<GeradorPdfCurso>().Gerar(Guid.Parse(args[1]), CancellationToken.None);
+    await File.WriteAllBytesAsync(args[2], bytes);
+    Console.WriteLine($"PDF gerado: {args[2]} ({bytes.Length / 1024} KB)");
     return;
 }
 
