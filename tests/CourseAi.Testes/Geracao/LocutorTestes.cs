@@ -24,4 +24,18 @@ public class LocutorTestes
         Assert.Equal(0, trechos[1].Bloco);
         Assert.Equal(new TrechoFalado(2, "Hello!"), trechos[2]);   // bloco fora da aula fica no último
     }
+
+    [Fact]
+    public void Cada_bloco_chega_com_o_proprio_indice_escrito()
+    {
+        var blocos = JsonDocument.Parse("""
+            [ { "tipo": "imagem", "legenda": "" }, { "tipo": "texto", "markdown": "Ju é café" }, { "tipo": "dica", "texto": "Anote" } ]
+            """).RootElement;
+
+        var numerados = JsonDocument.Parse(PromptLocutor.BlocosNumerados(blocos)).RootElement;
+
+        Assert.Equal([0, 1, 2], numerados.EnumerateArray().Select(b => b.GetProperty("bloco").GetInt32()));
+        Assert.Equal("Ju é café", numerados[1].GetProperty("markdown").GetString());
+        Assert.Contains("Ju é café", PromptLocutor.BlocosNumerados(blocos));   // acentos legíveis para o modelo
+    }
 }

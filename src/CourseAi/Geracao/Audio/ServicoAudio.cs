@@ -176,7 +176,7 @@ public sealed class ServicoAudio(
         try
         {
             var resposta = await ia.GerarJson(PromptLocutor.Chamada(
-                aula.CursoId, aula.Id, aula.Titulo, blocos.GetRawText(), aula.IdiomaAlvo, opcoes.Value), ct);
+                aula.CursoId, aula.Id, aula.Titulo, PromptLocutor.BlocosNumerados(blocos), aula.IdiomaAlvo, opcoes.Value), ct);
             await orcamento.Registrar(aula.CursoId, Etapas.Locutor, resposta, ct);
             var falado = PromptLocutor.Ler(resposta.Json, blocos.GetArrayLength());
             if (falado.Count > 0)

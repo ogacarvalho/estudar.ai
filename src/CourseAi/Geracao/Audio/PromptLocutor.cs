@@ -45,9 +45,28 @@ public static class PromptLocutor
           Palavras estrangeiras que a voz já leria certo (ex.: "Pix", "show") ficam como estão.
 
         Formato: uma lista de trechos na ordem da aula. Cada trecho tem 1 a 3 frases (até uns 300 caracteres) e diz de
-        qual bloco veio ("bloco": o índice do bloco na lista; -1 para o título, que é o primeiro trecho). Todo bloco
-        com conteúdo gera pelo menos um trecho.
+        qual bloco veio: copie o campo "bloco" que o bloco de origem traz (-1 para o título, que é o primeiro trecho).
+        Nunca conte posições: alguns blocos (como a imagem de abertura, sem legenda) não geram fala, e o número de
+        cada bloco continua sendo o que ele traz. Todo bloco com conteúdo gera pelo menos um trecho.
         """;
+
+    /// <summary>
+    /// Os blocos da aula, cada um com o próprio índice escrito no campo "bloco". O modelo copia o número em vez de
+    /// contar posições: contando, ele pulava os blocos sem fala (a imagem de abertura) e atrasava o foco da narração.
+    /// </summary>
+    public static string BlocosNumerados(JsonElement blocos)
+    {
+        var lista = new System.Text.Json.Nodes.JsonArray();
+        var indice = 0;
+        foreach (var bloco in blocos.EnumerateArray())
+        {
+            var numerado = new System.Text.Json.Nodes.JsonObject { ["bloco"] = indice++ };
+            foreach (var campo in bloco.EnumerateObject())
+                if (campo.Name != "bloco") numerado[campo.Name] = System.Text.Json.Nodes.JsonNode.Parse(campo.Value.GetRawText());
+            lista.Add(numerado);
+        }
+        return lista.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    }
 
     public static ChamadaIa Chamada(
         Guid cursoId, Guid aulaId, string titulo, string conteudoJson, string? idiomaAlvo, OpcoesIa opcoes) => new()
@@ -58,7 +77,7 @@ public static class PromptLocutor
         Mensagem = $"""
             Título da aula (bloco -1): {titulo}
 
-            Blocos da aula, na ordem (o índice de cada bloco é a posição na lista, começando em 0):
+            Blocos da aula, na ordem (cada um traz o próprio número no campo "bloco"):
             {conteudoJson}
 
             Escreva o roteiro falado.
@@ -84,7 +103,7 @@ public static class PromptLocutor
                 "additionalProperties": false,
                 "required": ["bloco", "texto"],
                 "properties": {
-                  "bloco": { "type": "integer", "description": "Índice do bloco de origem; -1 para o título." },
+                  "bloco": { "type": "integer", "description": "O campo \"bloco\" do bloco de origem, copiado; -1 para o título." },
                   "texto": { "type": "string", "description": "O que a voz vai ler, escrito como se fala (palavras estrangeiras já reescritas para a voz brasileira)." }
                 }
               }
