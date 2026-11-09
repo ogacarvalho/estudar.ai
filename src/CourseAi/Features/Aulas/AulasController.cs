@@ -110,7 +110,9 @@ public sealed partial class AulasController(
         if (job is { Status: "falhou" } j && !tentarDeNovo)
             return Ok(new { status = "falhou", erro = j.Erro });
 
-        await FilaJobs.Enfileirar(conexao, TiposJob.GerarAudioAula, id, chave, Prioridades.Usuario, maxTentativas: 2);
+        // Aqui já se sabe que não há áudio pronto: um job "concluído" é de um áudio que deixou de valer (removido ou
+        // refeito), então volta para a fila. O handler é idempotente: se o áudio aparecer no meio-tempo, não faz nada.
+        await FilaJobs.Enfileirar(conexao, TiposJob.GerarAudioAula, id, chave, Prioridades.Usuario, maxTentativas: 2, reativarConcluido: true);
         return Ok(new { status = "gerando" });
     }
 
