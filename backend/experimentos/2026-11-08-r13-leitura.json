@@ -1,0 +1,9 @@
+{
+  "nome": "2026-11-08-r13-leitura",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 3,
+  "temas": [ "Alemão básico para se apresentar e pedir comida em Berlim" ],
+  "variantes": [
+    { "rotulo": "R13-leitura", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}
