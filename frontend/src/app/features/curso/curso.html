@@ -1,0 +1,335 @@
+<main class="pagina">
+  @if (curso(); as c) {
+    <div class="curso surgir">
+      <div class="focavel" [class.desfocado]="moduloAberto()">
+        <a class="voltar" routerLink="/biblioteca">← Voltar para biblioteca</a>
+      </div>
+
+      <header class="cartao cartao-interativo cabecalho focavel" [class.desfocado]="moduloAberto()">
+        <div class="cabecalho-texto">
+          <p class="sobretitulo">
+            {{ c.genero }} • {{ origem() }}
+            @if (c.ehDono || c.somenteLeitura) { • {{ c.visibilidade === 'publico' ? 'Público' : 'Privado' }} }
+          </p>
+          <h1>{{ c.titulo }} @if (concluido()) { <span class="selo selo-concluido selo-titulo">✓ Concluído</span> }</h1>
+
+          @switch (c.status) {
+            @case ('gerando_roteiro') {
+              <p class="gerando"><span class="carregando"></span> Estamos montando o roteiro do seu curso. Isso leva alguns minutos: pode continuar usando a plataforma, avisaremos quando estiver pronto.</p>
+            }
+            @case ('falhou') {
+              <p class="erro descricao">Não foi possível gerar este curso. Tente criar novamente.</p>
+            }
+            @default {
+              <p class="descricao">{{ c.descricao }}</p>
+              <p class="meta">
+                {{ c.modulos.length }} módulos • {{ c.totalAulas }} aulas • {{ duracao() }}
+                @if (c.status === 'completando') { • gerando todas as aulas ({{ c.aulasGeradas }}/{{ c.totalAulas }}) }
+              </p>
+            }
+          }
+
+          <!-- Ordem: Gerenciar → Começar/Continuar → aula atual. Fica fora do @switch para o admin
+               poder gerenciar (e inspecionar) também cursos com falha ou com o roteiro em geração. -->
+          <div class="acoes">
+            @if (acoesMenu().length > 0) {
+              <div class="menu-ancora" #ancoraMenu>
+                <button class="botao botao-neutro botao-md" type="button" [attr.aria-expanded]="menuAberto() && !menuFechando()" (click)="alternarMenu()">Gerenciar</button>
+                @if (menuAberto()) {
+                  <div class="menu cartao aparecer" [class.fechando]="menuFechando()">
+                    @for (acao of acoesMenu(); track acao) {
+                      <button type="button" [class.perigo]="acao === 'arquivar'" [class.ferramenta]="acao === 'inspecionar'" (click)="pedirAcao(acao)">{{ ACOES[acao].rotulo }}</button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            @if (c.status !== 'gerando_roteiro' && c.status !== 'falhou' && !c.somenteLeitura) {
+              @if (c.acoes.includes('inscrever')) {
+                <button class="botao botao-acao botao-md" type="button" [disabled]="ocupado()" (click)="executar('inscrever')">Inscrever-se</button>
+              } @else if (proximaAula(); as aula) {
+                <button class="botao botao-neutro botao-md" type="button" (click)="mapaAberto.set(true)">Mapa</button>
+                <a class="botao botao-neutro botao-md" [routerLink]="['/curso', c.id, 'caderno']">Caderno</a>
+                <a class="botao botao-acao botao-md" [routerLink]="['/curso', c.id, 'aula', concluido() ? c.modulos[0].aulas[0].id : aula.id]">
+                  {{ concluido() ? 'Revisar curso' : percentual() > 0 || c.inscricao?.ultimaAulaId ? 'Continuar' : 'Começar' }}
+                </a>
+              }
+
+              @if (!concluido() && !c.acoes.includes('inscrever') && rotuloProxima(); as rotulo) {
+                <span class="proxima-info" [title]="rotulo">{{ rotulo }}</span>
+              }
+            }
+          </div>
+
+          @if (c.somenteLeitura) {
+            <p class="somente-leitura">
+              <strong>Somente leitura.</strong> Este curso é de outra pessoa: você pode inspecionar e, se preciso, excluir por moderação,
+              mas não abre aulas nem gera conteúdo. Este acesso fica registrado.
+            </p>
+          }
+
+          @if (erro(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+        </div>
+
+        @if (c.capaUrl) {
+          <img class="capa" [src]="c.capaUrl" [alt]="c.titulo" />
+        }
+      </header>
+
+      @if (c.status === 'gerando_roteiro') {
+        <div class="modulos esqueleto-modulos" aria-hidden="true">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="cartao modulo-esqueleto" [style.animation-delay.ms]="i * 120">
+              <div class="linha-esqueleto curta"></div>
+              <div class="linha-esqueleto"></div>
+            </div>
+          }
+        </div>
+      }
+
+      @if (!c.inscricao && c.objetivos.length > 0) {
+        <ng-container *ngTemplateOutlet="sobre; context: { c: c }" />
+      }
+
+      @if (c.inscricao && c.totalAulas > 0) {
+        <div class="cartao cartao-interativo progresso focavel" [class.desfocado]="moduloAberto()">
+          <div class="progresso-linha">
+            <span class="progresso-titulo">Progresso do curso</span>
+            <span class="texto-suave">{{ aulasConcluidas() }}/{{ c.totalAulas }} aulas ({{ percentualAnimado() }}%)</span>
+          </div>
+          <div class="trilho"><div class="preenchimento" [style.width.%]="percentualAnimado()"></div></div>
+        </div>
+      }
+
+      @if (certificado(); as cert) {
+        @if (cert.disponivel) {
+          <div class="cartao painel painel-certificado focavel" [class.desfocado]="moduloAberto()">
+            <div>
+              <p class="painel-titulo">Certificado</p>
+              <p class="texto-suave painel-texto">
+                @switch (cert.status) {
+                  @case ('pronto') { Código de verificação: <strong>{{ cert.codigo }}</strong> }
+                  @case ('gerando') { Gerando seu certificado... }
+                  @default { Você concluiu o curso. Emita seu certificado. }
+                }
+              </p>
+            </div>
+            @if (cert.status === 'pronto') {
+              <div class="downloads">
+                <a class="botao botao-neutro botao-md" [routerLink]="['/certificado', cert.codigo]" target="_blank">Ver verificação</a>
+                <a class="botao botao-acao botao-md" [href]="cert.url" download>Baixar certificado</a>
+              </div>
+            } @else if (cert.status === 'nenhum') {
+              <button class="botao botao-acao botao-md" type="button" (click)="emitirCertificado()">Emitir certificado</button>
+            } @else {
+              <span class="carregando"></span>
+            }
+          </div>
+        }
+      }
+
+      @if (podeBaixar() && derivados(); as d) {
+        <div class="cartao cartao-interativo painel focavel" [class.desfocado]="moduloAberto()">
+          <div>
+            <p class="painel-titulo">Materiais para compartilhar</p>
+            <p class="texto-suave painel-texto">PDF com todas as aulas e audiolivro com a narração completa.</p>
+          </div>
+          <div class="downloads">
+            @for (item of [{ tipo: 'pdf', rotulo: 'PDF', estado: d.pdf }, { tipo: 'audiolivro', rotulo: 'audiolivro', estado: d.audiolivro }]; track item.tipo) {
+              @switch (item.estado.status) {
+                @case ('pronto') { <a class="botao botao-md" [href]="item.estado.url" download>Baixar {{ item.rotulo }}</a> }
+                @case ('falhou') { <button class="botao botao-md" type="button" (click)="pedirDerivado($any(item.tipo))">Tentar {{ item.rotulo }} de novo</button> }
+                @case ('nenhum') { <button class="botao botao-md" type="button" (click)="pedirDerivado($any(item.tipo))">Gerar {{ item.rotulo }}</button> }
+                @default { <button class="botao botao-md" type="button" disabled><span class="carregando"></span> Gerando {{ item.rotulo }}...</button> }
+              }
+            }
+          </div>
+        </div>
+      }
+
+      @if (c.arquivoPratica; as arquivo) {
+        <!-- Arquivo de prática: a mesma base que as aulas usam (os números das aulas vêm dela). -->
+        <div class="cartao cartao-interativo painel focavel" [class.desfocado]="moduloAberto()">
+          <div>
+            <p class="painel-titulo">Arquivo de prática</p>
+            <p class="texto-suave painel-texto">{{ arquivo.descricao || 'A planilha usada nas aulas, para você praticar junto.' }}</p>
+          </div>
+          <div class="downloads">
+            <a class="botao botao-md" [href]="arquivo.url" [attr.download]="arquivo.nome">Baixar {{ arquivo.nome }}</a>
+          </div>
+        </div>
+      }
+
+      <div class="modulos">
+        @for (modulo of c.modulos; track modulo.id) {
+          <section
+            class="modulo cartao focavel"
+            [class.ativo]="moduloAberto() === modulo.id"
+            [class.bloqueado]="!modulo.liberado"
+            [class.desfocado]="moduloAberto() && moduloAberto() !== modulo.id"
+          >
+            <button type="button" class="modulo-cabecalho" [attr.aria-expanded]="moduloAberto() === modulo.id" (click)="alternarModulo(modulo.id)">
+              <div>
+                <p class="sobretitulo">Módulo {{ modulo.ordem }}</p>
+                <h2>{{ modulo.titulo }}</h2>
+              </div>
+              <div class="modulo-direita">
+                @if (c.inscricao) {
+                  <span class="contagem" [class.completa]="concluidasNoModulo(modulo) === modulo.aulas.length">
+                    {{ concluidasNoModulo(modulo) }}/{{ modulo.aulas.length }} aulas
+                  </span>
+                }
+                <span class="selo" [class.selo-liberado]="modulo.liberado">{{ modulo.liberado ? 'Liberado' : 'Bloqueado' }}</span>
+                <span class="seta" [class.aberta]="moduloAberto() === modulo.id">›</span>
+              </div>
+            </button>
+
+            <div class="recolhivel" [class.aberto]="moduloAberto() === modulo.id">
+              <div class="recolhivel-interno">
+                @if (modulo.objetivo) { <p class="texto-suave objetivo">{{ modulo.objetivo }}</p> }
+                <ul class="aulas">
+                  @for (aula of modulo.aulas; track aula.id) {
+                    <li>
+                      @if (!modulo.liberado || (!c.inscricao && !c.ehDono)) {
+                        <div class="aula aula-bloqueada">
+                          <div>
+                            <p class="aula-titulo">{{ modulo.ordem }}.{{ aula.ordem }} {{ aula.titulo }}</p>
+                            <p class="aula-sub">{{ aula.minutosEstimados }} min</p>
+                          </div>
+                          <span class="aula-aviso">{{ c.somenteLeitura ? 'Somente leitura' : modulo.liberado ? 'Inscreva-se para acessar' : 'Conclua o módulo anterior' }}</span>
+                        </div>
+                      } @else if (aula.status === 'pronta') {
+                        <a class="aula aula-pronta" [class.concluida]="aula.concluida" [routerLink]="['/curso', c.id, 'aula', aula.id]">
+                          <p class="aula-titulo">{{ modulo.ordem }}.{{ aula.ordem }} {{ aula.titulo }}</p>
+                          @if (aula.concluida) {
+                            <span class="selo selo-concluido">Concluída</span>
+                          } @else {
+                            <span class="aula-sub">{{ aula.minutosEstimados }} min</span>
+                          }
+                        </a>
+                      } @else {
+                        <div class="aula aula-pendente">
+                          <div>
+                            <p class="aula-titulo">{{ modulo.ordem }}.{{ aula.ordem }} {{ aula.titulo }}</p>
+                            <p class="aula-sub">Conteúdo pendente</p>
+                          </div>
+                          <a class="botao botao-neutro botao-md" [routerLink]="['/curso', c.id, 'aula', aula.id]">Abrir</a>
+                        </div>
+                      }
+                    </li>
+                  }
+                </ul>
+              </div>
+            </div>
+          </section>
+        }
+      </div>
+
+      @if (c.inscricao && c.objetivos.length > 0) {
+        <div class="focavel" [class.desfocado]="moduloAberto()">
+          <ng-container *ngTemplateOutlet="sobre; context: { c: c }" />
+        </div>
+      }
+    </div>
+  } @else if (erro(); as mensagem) {
+    <div class="curso"><p class="erro">{{ mensagem }}</p></div>
+  } @else {
+    <div class="curso esqueleto">
+      <div class="cartao linha alta"></div>
+      <div class="cartao linha"></div>
+      <div class="cartao linha"></div>
+    </div>
+  }
+</main>
+
+@if (confirmando(); as acao) {
+  <app-modal [titulo]="ACOES[acao].confirmacao!.titulo" (fechar)="confirmando.set(null)">
+    <p class="texto-suave">{{ ACOES[acao].confirmacao!.texto }}</p>
+    <div class="botoes-modal">
+      <button class="botao botao-neutro botao-md" type="button" (click)="confirmando.set(null)">Cancelar</button>
+      <button class="botao botao-md" [class.botao-perigo]="acao === 'arquivar'" [class.botao-acao]="acao !== 'arquivar'" type="button" [disabled]="ocupado()" (click)="executar(acao)">
+        {{ ACOES[acao].confirmacao!.botao }}
+      </button>
+    </div>
+  </app-modal>
+}
+
+@if (escolhendoVoz()) {
+  @if (curso(); as c) {
+    <app-escolher-voz [cursoId]="c.id" [vozAtual]="c.voz" (fechar)="escolhendoVoz.set(false)" (escolhida)="vozEscolhida()" />
+  }
+}
+
+@if (pedindoNome()) {
+  <app-modal titulo="Nome no certificado" (fechar)="pedindoNome.set(false)">
+    <form class="form-nome" (ngSubmit)="nomeCompleto().trim().length >= 5 && emitirCertificado()">
+      <p class="texto-suave">Digite seu nome completo como deve aparecer no certificado. Ele não poderá ser alterado depois.</p>
+      <input class="campo" name="nome" placeholder="Nome e sobrenome" autocomplete="name" autofocus [ngModel]="nomeCompleto()" (ngModelChange)="nomeCompleto.set($event)" />
+      @if (erroCertificado(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+      <div class="botoes-modal">
+        <button class="botao botao-neutro botao-md" type="button" (click)="pedindoNome.set(false)">Cancelar</button>
+        <button class="botao botao-acao botao-md" type="submit" [disabled]="nomeCompleto().trim().length < 5">Emitir</button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+<!-- "Sobre este curso": o que se aprende, para quem é e o que é preciso saber antes. -->
+<ng-template #sobre let-c="c">
+  <section class="cartao sobre">
+    <div class="sobre-principal">
+      <p class="painel-titulo">O que você vai aprender</p>
+      <ul class="objetivos">
+        @for (o of c.objetivos; track $index) { <li>{{ o }}</li> }
+      </ul>
+    </div>
+    @if (c.publicoAlvo || c.preRequisitos.length > 0) {
+      <div class="sobre-lateral">
+        @if (c.publicoAlvo) {
+          <div>
+            <p class="sobretitulo">Para quem é</p>
+            <p class="sobre-texto">{{ c.publicoAlvo }}</p>
+          </div>
+        }
+        <div>
+          <p class="sobretitulo">Antes de começar</p>
+          <p class="sobre-texto">{{ c.preRequisitos.length > 0 ? c.preRequisitos.join(' • ') : 'Nenhum conhecimento prévio é necessário.' }}</p>
+        </div>
+        @if (c.aviso) {
+          <div>
+            <p class="sobretitulo">Importante</p>
+            <p class="sobre-texto">{{ c.aviso }}</p>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</ng-template>
+
+@if (mapaAberto() && curso(); as c) {
+  <app-modal titulo="Mapa do curso" [largura]="1040" (fechar)="mapaAberto.set(false)">
+    <p class="texto-suave mapa-sub">{{ c.titulo }}</p>
+    <div class="mapa">
+      @for (m of c.modulos; track m.id) {
+        <section class="mapa-modulo" [class.bloqueado]="!m.liberado">
+          <p class="sobretitulo">Módulo {{ m.ordem }}</p>
+          <h3>{{ m.titulo }}</h3>
+          <ol>
+            @for (a of m.aulas; track a.id) {
+              <li [class.feita]="a.concluida" [class.atual]="a.id === proximaAula()?.id">
+                @if (m.liberado && !c.somenteLeitura && !c.acoes.includes('inscrever')) {
+                  <a [routerLink]="['/curso', c.id, 'aula', a.id]" (click)="mapaAberto.set(false)">
+                    <span class="ponto">{{ a.concluida ? '✓' : '' }}</span><span>{{ a.titulo }}</span>
+                  </a>
+                } @else {
+                  <span class="item"><span class="ponto"></span><span>{{ a.titulo }}</span></span>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  </app-modal>
+}

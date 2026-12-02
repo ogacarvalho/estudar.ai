@@ -1,0 +1,124 @@
+.veu {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  /* Véu quase imperceptível: separa a aba do conteúdo sem escurecer a tela. */
+  background: rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(1.5px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* Abre e fecha esmaecendo; visibility só some depois do fade, para não cortar a saída. */
+  transition: opacity var(--duracao-padrao) ease-out, visibility 0s linear var(--duracao-padrao);
+}
+.veu.aberto { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--duracao-padrao) ease-out; }
+
+/* Alça vertical "CURSOS" presa ao canto superior direito. */
+.alca {
+  position: fixed;
+  top: 24px;
+  right: 0;
+  z-index: 50;
+  width: 26px;
+  height: 66px;
+  padding: 0;
+  border: 1px solid var(--cor-borda);
+  border-right: none;
+  border-radius: var(--raio-md) 0 0 var(--raio-md);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-sm);
+  color: var(--cor-texto-2);
+  cursor: pointer;
+  transition: right var(--duracao-padrao) var(--curva-padrao), color var(--duracao-rapida);
+  animation: aparecer 500ms ease-out 760ms both;
+}
+.alca:hover { color: var(--cor-texto); }
+.alca.aberta { right: var(--largura-aba); }
+.alca span {
+  display: inline-block;
+  writing-mode: vertical-rl;
+  font-size: 10px;
+  font-weight: var(--peso-medio);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.painel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  width: var(--largura-aba);
+  padding: var(--esp-3) var(--esp-3) var(--esp-2);
+  border-left: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+  transform: translateX(100%);
+  transition: transform var(--duracao-padrao) var(--curva-padrao);
+}
+.painel.aberto { transform: none; }
+
+.busca { padding: var(--esp-2); border: 1px solid var(--cor-borda); border-radius: var(--raio-md); background: var(--cor-superficie); }
+
+.lista { position: relative; flex: 1; min-height: 0; }
+.rolagem { height: 100%; overflow-y: auto; padding-right: var(--esp-1); }
+.degrade-topo, .degrade-base { position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; }
+.degrade-topo { top: 0; height: 20px; background: linear-gradient(var(--cor-superficie), transparent); }
+.degrade-base { bottom: 0; height: 40px; background: linear-gradient(transparent, var(--cor-superficie)); }
+
+.itens { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); padding: var(--esp-5) 0 var(--esp-8); }
+
+.item {
+  min-width: 0;
+  padding: var(--esp-4);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-lg);
+  background: var(--cor-superficie);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  transition: transform var(--duracao-rapida), border-color var(--duracao-rapida), box-shadow var(--duracao-rapida);
+}
+.item:hover { transform: translateY(-2px); border-color: var(--cor-borda-forte); box-shadow: var(--sombra-hover); }
+
+.item-cabecalho { display: flex; width: 100%; align-items: flex-start; justify-content: space-between; gap: var(--esp-4); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.item-texto { min-width: 0; flex: 1; }
+.item-titulo { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--texto-md); font-weight: var(--peso-forte); }
+.item-meta { margin-top: var(--esp-2); font-size: var(--texto-xs); color: var(--cor-texto-2); }
+.trilho { height: 6px; margin-top: var(--esp-2); overflow: hidden; border-radius: var(--raio-total); background: var(--cor-superficie-3); }
+.preenchimento { height: 100%; border-radius: inherit; background: var(--cor-acao); transition: width 1400ms ease-out; }
+
+.item-detalhe { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--duracao-padrao) ease-out, opacity var(--duracao-padrao) ease-out; }
+.item-detalhe.aberto { grid-template-rows: 1fr; opacity: 1; }
+.item-detalhe-interno { min-height: 0; overflow: hidden; }
+.descricao { margin-top: var(--esp-3); font-size: var(--texto-sm); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.item-acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-top: var(--esp-3); }
+.gerenciar-titulo { margin-top: var(--esp-4); padding-top: var(--esp-3); border-top: 1px solid var(--cor-borda); font-size: 11px; font-weight: var(--peso-forte); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cor-texto-fraco); }
+.gerenciar-titulo + .item-acoes { margin-top: var(--esp-2); }
+.botao.confirmar { border-color: var(--cor-acao); background: var(--cor-acao); color: #fff; }
+.botao-perigo.confirmar { border-color: #dc2626; background: #dc2626; color: #fff; }
+.erro-aba { padding: 0 var(--esp-2); font-size: var(--texto-xs); }
+
+.vazio { padding: var(--esp-4); border: 1px solid var(--cor-borda); border-radius: var(--raio-lg); box-shadow: var(--sombra-sm); font-size: var(--texto-sm); color: var(--cor-texto-suave); }
+
+.rodape {
+  display: grid;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-2);
+  padding: var(--esp-2);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.06);
+}
+.chave-linha { display: flex; align-items: center; justify-content: space-between; }
+.chave-linha span:first-child { font-size: 11px; font-weight: var(--peso-forte); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cor-texto-fraco); }
+
+/* Chave liga/desliga (emerald quando ligada). */
+.chave { position: relative; display: inline-flex; align-items: center; width: 44px; height: 24px; padding: 2px; border: 0; border-radius: var(--raio-total); background: var(--cor-borda-forte); cursor: pointer; transition: background-color var(--duracao-rapida); }
+.chave span { width: 20px; height: 20px; border-radius: var(--raio-total); background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); transition: transform var(--duracao-rapida); }
+.chave.ligada { background: var(--cor-acao); }
+.chave.ligada span { transform: translateX(20px); }
+
+.sair { width: 100%; }

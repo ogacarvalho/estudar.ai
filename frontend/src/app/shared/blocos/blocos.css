@@ -1,0 +1,130 @@
+/* Blocos da aula no estilo do original: cartões rounded-2xl com p-6 e fundo por tipo. */
+:host { display: grid; gap: var(--esp-8); font-size: var(--texto-md); line-height: var(--altura-linha-texto); color: var(--cor-texto-2); }
+
+/* Narração: o bloco lido fica nítido; o resto, levemente desfocado (mesmo desfoque leve do menu lateral). */
+.item { display: grid; min-width: 0; transition: filter var(--duracao-lenta) var(--curva-padrao), opacity var(--duracao-lenta) var(--curva-padrao); }
+:host(.lendo) .item:not(.em-foco) { filter: blur(1.5px); opacity: 0.45; cursor: pointer; }   /* tocar aqui para de ouvir */
+
+/* Surgir ao rolar: invisível até entrar na tela; depois um fade com leve subida. "backwards" (e não "both"): ao
+   terminar, a animação solta o bloco, e o desfoque da narração continua valendo. */
+.item:not(.revelado) { opacity: 0; }
+.item.revelado { animation: surgir-bloco 640ms var(--curva-padrao) var(--atraso, 0ms) backwards; }
+@keyframes surgir-bloco { from { opacity: 0; transform: translateY(14px); } }
+
+/* Imagem de abertura: a capa do capítulo, larga, colada ao título. */
+.bloco-abertura { padding: 0; }
+
+/* Passo a passo interativo: os passos entram em sequência e o aluno marca os que já fez. */
+.item.revelado .passos.interativos li { animation: surgir-bloco 520ms var(--curva-padrao) calc(var(--atraso, 0ms) + 160ms + var(--i, 0) * 90ms) backwards; }
+.passos.interativos li { cursor: pointer; border-radius: var(--raio-sm); transition: opacity var(--duracao-padrao); }
+.passos.interativos li::before { transition: background-color var(--duracao-padrao), color var(--duracao-padrao), transform var(--duracao-padrao) var(--curva-padrao); }
+.passos.interativos li:hover::before { transform: scale(1.08); }
+.passos.interativos li.feito { opacity: 0.6; }
+.passos.interativos li.feito::before { content: '✓'; background: var(--cor-acao); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .item:not(.revelado) { opacity: 1; }
+  .item.revelado, .item.revelado .passos.interativos li { animation: none; }
+}
+
+/* Blocos de texto puro fluem como texto corrido (só recuo lateral); os coloridos são cartões com p-6. */
+.bloco { display: grid; gap: var(--esp-3); min-width: 0; padding: 0 var(--esp-6); border-radius: var(--raio-lg); background: var(--cor-superficie); }
+.bloco-exemplo, .bloco-pratica, .bloco-dica, .bloco-alerta, .bloco-atencao { padding: var(--esp-6); }
+.bloco-exemplo { background: var(--bloco-exemplo); }
+.bloco-pratica { background: var(--bloco-pratica); }
+.bloco-dica { background: var(--bloco-dica); }
+.bloco-alerta { background: var(--bloco-alerta); }
+.bloco-atencao { background: var(--bloco-atencao); }
+.bloco-midia { padding: 0 var(--esp-3); }
+/* Interativos (calculadora, modelo): cartão neutro com borda, para não competir com dica e prática. */
+.bloco-interativo { padding: var(--esp-6); border: 1px solid var(--cor-borda); background: var(--cor-superficie-2); }
+.bloco-exemplo .texto-exemplo, .bloco-atencao :is(p, li) { color: var(--bloco-exemplo-texto); }
+.bloco-pratica :is(p, li, dd) { color: var(--bloco-pratica-texto); }
+.bloco-dica :is(p, li) { color: var(--bloco-dica-texto); }
+.bloco-alerta :is(p, li) { color: var(--bloco-alerta-texto); }
+
+.titulo-bloco, :host ::ng-deep .markdown :is(h1, h2, h3, h4) {
+  margin: 0;
+  font-size: var(--texto-lg);
+  font-weight: var(--peso-forte);
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  color: var(--cor-texto);
+}
+:host ::ng-deep .markdown { display: grid; gap: var(--esp-3); }
+:host ::ng-deep .markdown :is(h1, h2, h3, h4):not(:first-child) { margin-top: var(--esp-4); }
+:host ::ng-deep .markdown :is(p, ul, ol) { margin: 0; }
+:host ::ng-deep .markdown :is(ul, ol) { display: grid; gap: var(--esp-2); padding-left: var(--esp-5); }
+:host ::ng-deep .markdown strong { color: var(--cor-texto); font-weight: var(--peso-forte); }
+:host ::ng-deep .markdown code { padding: 1px 6px; border-radius: 6px; background: var(--cor-superficie-3); font-size: 0.9em; }
+
+.nota { font-size: 0.9em; color: var(--cor-texto-suave); }
+
+.passos { display: grid; gap: var(--esp-4); margin: 0; padding: 0; list-style: none; counter-reset: passo; }
+.passos li { position: relative; display: grid; gap: var(--esp-1); padding-left: 44px; counter-increment: passo; }
+.passos li::before {
+  content: counter(passo);
+  position: absolute; top: 0; left: 0;
+  display: grid; place-items: center;
+  width: 28px; height: 28px;
+  border-radius: var(--raio-total);
+  background: var(--cor-acao-fundo);
+  color: var(--cor-acao-texto);
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-forte);
+}
+.passos strong { color: var(--cor-texto); }
+.passos-simples { display: grid; gap: var(--esp-2); margin: 0; padding-left: var(--esp-5); }
+
+.lista { display: grid; gap: var(--esp-2); margin: 0; padding-left: var(--esp-5); list-style: disc; }
+
+.materiais { margin: 0; padding: 0; list-style: none; }
+.materiais li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-4); padding: var(--esp-3) 0; border-bottom: 1px solid var(--cor-borda); }
+.materiais li:last-child { border-bottom: 0; }
+.quantidade { font-weight: var(--peso-medio); color: var(--cor-acao-texto); }
+
+.bloco-codigo { gap: var(--esp-3); }
+
+.tabela-rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: var(--texto-sm); }
+th, td { padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--cor-borda); text-align: left; vertical-align: top; }
+th { font-size: var(--texto-xs); font-weight: var(--peso-medio); color: var(--cor-texto-suave); }
+kbd { padding: 1px 6px; border: 1px solid var(--cor-borda); border-radius: 6px; font-size: 0.85em; }
+
+.gancho { margin: var(--esp-3) 0 0; color: var(--cor-acao-texto); font-weight: var(--peso-medio); }
+.pronuncia { display: grid; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
+.pronuncia li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-2) var(--esp-3); }
+.pronuncia .palavra { font-weight: var(--peso-forte); color: var(--cor-texto); }
+.pronuncia .silabas { color: var(--cor-texto-suave); letter-spacing: 0.02em; }
+.pronuncia .tonica { color: var(--cor-acao-texto); font-weight: var(--peso-forte); }
+.pronuncia .separador { margin: 0 2px; color: var(--cor-texto-fraco); }
+.vocabulario { display: grid; gap: var(--esp-2); margin: 0; }
+.vocabulario div { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.vocabulario dt { font-weight: var(--peso-forte); color: var(--cor-texto); }
+.vocabulario dd { margin: 0; }
+
+.dialogo { display: grid; gap: var(--esp-2); padding-left: var(--esp-4); border-left: 2px solid var(--cor-borda); }
+
+figure { margin: 0; display: grid; gap: var(--esp-2); }
+figcaption { padding: 0 var(--esp-1); text-align: center; font-size: var(--texto-xs); color: var(--cor-texto-fraco); }
+
+.checklist { display: grid; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
+.checklist label { display: flex; align-items: baseline; gap: var(--esp-3); cursor: pointer; }
+.checklist input { accent-color: var(--cor-acao); }
+
+/* ── Modo leitura: sem caixas, rótulos em caixa-alta, texto ampliado (como o leitor do original) ── */
+:host(.leitura) { gap: var(--esp-10); font-family: var(--fonte-leitura); font-size: var(--texto-leitura); line-height: var(--altura-linha-leitura); color: var(--cor-texto-2); }
+:host(.leitura) .bloco { padding: var(--esp-2); border-radius: var(--raio-md); background: transparent; gap: var(--esp-4); }
+:host(.leitura) .bloco :is(p, li, dd) { color: var(--cor-texto-2); }
+:host(.leitura) .titulo-bloco,
+:host(.leitura) ::ng-deep .markdown :is(h1, h2, h3, h4) {
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-forte);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--cor-texto-fraco);
+}
+:host(.leitura) ::ng-deep .markdown :is(h1, h2, h3, h4):not(:first-child) { margin-top: var(--esp-6); }
+:host(.leitura) .nota { font-size: 0.85em; }
+/* Botão "ouvir" ao lado da palavra ou fala: alinhado ao texto, sem empurrar a linha. */
+.ouvir-item { margin: -4px 0 -4px var(--esp-1); }

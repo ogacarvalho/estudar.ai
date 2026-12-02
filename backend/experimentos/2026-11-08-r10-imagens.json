@@ -1,0 +1,9 @@
+{
+  "nome": "2026-11-08-r10-imagens",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 20,
+  "temas": [ "Fotos de produto com o celular para vender pelo Instagram" ],
+  "variantes": [
+    { "rotulo": "R10-visuais", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

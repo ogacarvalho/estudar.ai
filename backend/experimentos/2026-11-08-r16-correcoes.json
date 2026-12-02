@@ -1,0 +1,11 @@
+{
+  "nome": "2026-11-08-r16-correcoes",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 4,
+  "temas": [
+    "Excel para o trabalho: PROCX, SOMASE e tabela dinâmica com dados de vendas"
+  ],
+  "variantes": [
+    { "rotulo": "R16-padrao", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

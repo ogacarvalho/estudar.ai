@@ -1,0 +1,9 @@
+{
+  "nome": "2026-11-08-r2",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 3,
+  "temas": ["Excel para o trabalho", "Organizar as finanças pessoais"],
+  "variantes": [
+    { "rotulo": "R2-opus-medium", "modeloRoteiro": "claude-opus-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

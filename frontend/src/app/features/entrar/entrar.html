@@ -1,0 +1,55 @@
+<main class="pagina entrar">
+  <div class="conjunto">
+  <div class="marca aparecer">
+    <strong><span class="ponto" aria-hidden="true"></span>CourseAI</strong>
+    <span class="slogan">Cursos sob medida, criados por IA.</span>
+  </div>
+  <div class="cartao-entrar surgir-destaque">
+    <header class="cabecalho">
+      <h1>{{ modo() === 'entrar' ? 'Entrar' : 'Criar conta' }}</h1>
+      <p class="texto-suave">
+        {{ modo() === 'entrar' ? 'Bem-vindo de volta. Continue de onde parou.' : 'Crie sua conta para começar a aprender.' }}
+      </p>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      @if (modo() === 'cadastrar') {
+        <label class="grupo aparecer">
+          <span class="rotulo">Nome</span>
+          <div class="moldura-campo"><input formControlName="nome" autocomplete="name" placeholder="Como você quer ser chamado" /></div>
+        </label>
+      }
+
+      <label class="grupo">
+        <span class="rotulo">E-mail</span>
+        <div class="moldura-campo"><input type="email" formControlName="email" autocomplete="email" placeholder="voce@exemplo.com" /></div>
+      </label>
+
+      <label class="grupo">
+        <span class="rotulo">Senha</span>
+        <div class="moldura-campo">
+          <input
+            type="password"
+            formControlName="senha"
+            placeholder="Mínimo de 8 caracteres"
+            [attr.autocomplete]="modo() === 'entrar' ? 'current-password' : 'new-password'"
+          />
+        </div>
+      </label>
+
+      @for (erro of erros(); track erro) {
+        <p class="erro aparecer">{{ erro }}</p>
+      }
+
+      <button class="botao botao-acao botao-md enviar" type="submit" [disabled]="enviando()">
+        @if (enviando()) { <span class="carregando"></span> }
+        {{ modo() === 'entrar' ? 'Entrar' : 'Criar conta' }}
+      </button>
+    </form>
+
+    <button class="botao botao-texto alternar" type="button" (click)="alternarModo()">
+      {{ modo() === 'entrar' ? 'Não tem conta? Cadastre-se' : 'Já tem conta? Entrar' }}
+    </button>
+  </div>
+  </div>
+</main>

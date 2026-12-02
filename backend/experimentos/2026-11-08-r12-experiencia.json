@@ -1,0 +1,15 @@
+{
+  "nome": "2026-11-08-r12-experiencia",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 20,
+  "temas": [
+    "JavaScript do zero: deixe sua página web interativa",
+    "Espanhol para viajar pela América do Sul",
+    "Excel para o trabalho: fórmulas, tabelas e gráficos",
+    "Vender mais pelo Instagram e WhatsApp sendo um pequeno negócio",
+    "Treino em casa para iniciantes, sem equipamentos"
+  ],
+  "variantes": [
+    { "rotulo": "R12-padrao", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "nome": "2026-11-08-r4",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 20,
+  "temas": ["Pão de queijo mineiro", "Inglês para viagens"],
+  "variantes": [
+    { "rotulo": "R4-haiku-medium", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}
