@@ -1,0 +1,96 @@
+<section class="pagina gerar">
+  <div class="conjunto" [class.saindo]="saindo()">
+    <div class="cartao-com-pilula">
+    <form class="cartao-criar surgir-destaque" (ngSubmit)="gerar()">
+      <header class="cabecalho">
+        <h1>{{ preparando() ? 'Estamos preparando o seu curso...' : 'Criar curso' }}</h1>
+        @if (!preparando()) {
+          <a class="botao" routerLink="/biblioteca">Biblioteca</a>
+        }
+      </header>
+
+      <div class="area-campo">
+      <div class="recolhivel" [class.aberto]="!preparando()">
+        <div class="recolhivel-interno">
+          <div class="moldura-campo">
+            <input
+              name="pedido"
+              aria-label="Objetivo de estudo"
+              placeholder="Eu quero aprender sobre planadores!"
+              autocomplete="off"
+              maxlength="300"
+              [disabled]="preparando()"
+              [ngModel]="pedido()"
+              (ngModelChange)="pedido.set($event); erro.set(null)"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div class="recolhivel" [class.aberto]="preparando()">
+        <div class="recolhivel-interno">
+          <div class="trilho"><div class="preenchimento" [style.width.%]="percentual()"></div></div>
+        </div>
+      </div>
+      </div>
+    </form>
+
+    <div class="pilula-ancora" [class.oculta]="preparando()">
+      <div class="pilula aparecer-atrasado">
+        <button
+          type="button"
+          class="gerar-botao"
+          [class.digitando]="pedido().trim().length > 0"
+          [disabled]="pedido().trim().length < 5 || preparando()"
+          (click)="gerar()"
+        >
+          Gerar
+        </button>
+      </div>
+    </div>
+    </div>
+
+    @if (erro(); as mensagem) {
+      <p class="erro mensagem-erro surgir">{{ mensagem }}</p>
+    }
+    <div class="rodape-saida" [class.oculto]="preparando() || erro()" [attr.inert]="preparando() || erro() ? '' : null">
+      <div class="rodape-criar aparecer-atrasado">
+        <!-- Recolhe com o mesmo movimento do campo (altura + opacidade) quando o usuário começa a escrever. -->
+        <div class="sugestoes-saida" [class.aberto]="!pedido().trim()" [attr.inert]="pedido().trim() ? '' : null">
+          <div class="sugestoes-saida-interno">
+            <div class="sugestoes-rapidas">
+              @for (s of sugestoes; track s) {
+                <button type="button" class="sugestao-rapida" (click)="usarSugestao(s)">{{ s }}</button>
+              }
+            </div>
+          </div>
+        </div>
+        @if (limite(); as l) {
+          @if (!l.ilimitado) {
+            <p class="limite" [class.esgotado]="l.restantes === 0">
+              {{ l.restantes === 0 ? 'Você usou todos os ' + l.limite + ' cursos deste mês. O limite renova no dia 1º.'
+                : l.restantes === 1 ? 'Você ainda pode gerar 1 curso este mês.' : 'Você ainda pode gerar ' + l.restantes + ' cursos este mês.' }}
+            </p>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+@if (similares(); as cursos) {
+  <app-modal titulo="Já existe um curso assim" (fechar)="similares.set(null)">
+    <p class="texto-suave">Encontramos cursos que cobrem esse tema. Que tal começar por um deles?</p>
+    <div class="sugestoes">
+      @for (curso of cursos; track curso.id) {
+        <button type="button" class="sugestao" (click)="inscrever(curso.id)">
+          <strong>{{ curso.titulo }}</strong>
+          <span class="texto-suave">{{ curso.descricao }}</span>
+        </button>
+      }
+    </div>
+    <div class="acoes-modal">
+      <button type="button" class="botao botao-neutro" (click)="similares.set(null)">Voltar</button>
+    </div>
+  </app-modal>
+}

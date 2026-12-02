@@ -1,0 +1,80 @@
+.biblioteca {
+  display: grid;
+  gap: var(--esp-6);
+  max-width: var(--largura-catalogo);
+  margin: 0 auto;
+  padding: var(--esp-6) var(--esp-4);
+}
+
+.topo { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--esp-3); }
+.titulos { display: grid; gap: var(--esp-2); }
+.sobretitulo-largo { font-size: var(--texto-xs); font-weight: var(--peso-forte); letter-spacing: 0.18em; text-transform: uppercase; color: var(--cor-texto-fraco); }
+h1 { font-size: var(--texto-2xl); }
+.subtitulo { font-size: var(--texto-sm); color: var(--cor-texto-2); }
+.botao-topo { padding: 8px 12px; }
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  padding: var(--esp-4);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+/* Controle segmentado com destaque deslizante (duas colunas iguais: o indicador só translada). */
+.abas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-total);
+  background: var(--cor-superficie-2, var(--cor-superficie));
+}
+.indicador {
+  position: absolute;
+  top: 3px; bottom: 3px; left: 3px;
+  width: calc(50% - 3px);
+  border: 1px solid var(--cor-acao-borda);
+  border-radius: var(--raio-total);
+  background: var(--cor-acao-fundo);
+  transition: transform var(--duracao-padrao) var(--curva-padrao);
+}
+.abas.na-segunda .indicador { transform: translateX(100%); }
+.aba {
+  position: relative;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-medio);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--duracao-padrao);
+}
+.aba:hover { color: var(--cor-texto); }
+.aba.ativa { color: var(--cor-acao-texto); }
+
+/* Busca: sempre ocupa o espaço (o cartão não muda de altura); só aparece e desaparece. */
+.busca { flex: 1 1 240px; max-width: 520px; transition: opacity var(--duracao-padrao) ease-out, transform var(--duracao-padrao) var(--curva-padrao), visibility 0s linear var(--duracao-padrao); }
+.busca:not(.visivel) { opacity: 0; transform: translateX(8px); visibility: hidden; }
+.busca.visivel { transition: opacity var(--duracao-padrao) ease-out, transform var(--duracao-padrao) var(--curva-padrao); }
+.busca .campo { width: 100%; }
+
+/* Troca de aba: o conteúdo antigo esmaece, o novo entra subindo (mesmo movimento do .surgir). */
+.troca { display: grid; gap: var(--esp-2); transition: opacity var(--duracao-padrao) ease-out, transform var(--duracao-padrao) var(--curva-padrao); }
+.troca.trocando { opacity: 0; transform: translateY(6px); }
+.troca.atualizando { opacity: 0.55; }
+
+.grade { display: grid; gap: var(--esp-4); }
+@media (min-width: 768px) { .grade { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1280px) { .grade { grid-template-columns: repeat(3, 1fr); } }
+
+.aviso { padding: var(--esp-6); font-size: var(--texto-sm); color: var(--cor-texto-2); }
+.vazio { display: grid; justify-items: center; gap: var(--esp-2); padding: var(--esp-12) var(--esp-6); text-align: center; font-size: var(--texto-sm); }
+.vazio-titulo { font-size: var(--texto-lg); font-weight: var(--peso-forte); }
+.vazio-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); margin-top: var(--esp-3); }
+.esqueleto { height: 260px; animation: pulsar 1.4s ease-in-out infinite; }

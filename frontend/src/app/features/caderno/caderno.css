@@ -1,0 +1,33 @@
+.caderno { display: grid; gap: var(--esp-5); width: 100%; max-width: var(--largura-conteudo-aula); margin: 0 auto; }
+.voltar { font-size: var(--texto-sm); color: var(--cor-texto-suave); transition: color var(--duracao-rapida); }
+.voltar:hover { color: var(--cor-texto); }
+
+.cabecalho { display: grid; gap: var(--esp-2); }
+.cabecalho h1 { font-size: var(--texto-2xl); line-height: 1.2; letter-spacing: -0.01em; }
+.cabecalho .texto-suave { font-size: var(--texto-sm); }
+
+.vazio { display: grid; gap: var(--esp-2); padding: var(--esp-8) var(--esp-6); text-align: center; font-size: var(--texto-sm); }
+
+.aula { display: grid; gap: var(--esp-4); padding: var(--esp-5); }
+.aula-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-4); }
+.aula-topo h2 { margin-top: 2px; font-size: var(--texto-lg); }
+
+.item { display: grid; gap: var(--esp-2); padding-top: var(--esp-4); border-top: 1px solid var(--cor-borda); }
+.trecho { margin: 0; padding: 2px 0 2px var(--esp-3); border-left: 3px solid rgba(234, 179, 8, 0.7); font-size: var(--texto-md); line-height: var(--altura-linha-texto); color: var(--cor-texto); white-space: pre-wrap; }
+.nota { margin: 0; padding: var(--esp-3) var(--esp-4); border-radius: var(--raio-md); background: var(--cor-superficie-2); font-size: var(--texto-sm); line-height: 1.6; color: var(--cor-texto-2); white-space: pre-wrap; }
+.acoes { display: flex; gap: var(--esp-4); }
+.acoes .botao-texto { font-size: var(--texto-xs); }
+
+.duvida .quem { font-size: var(--texto-xs); color: var(--cor-acao-texto); font-weight: var(--peso-medio); }
+.duvida .trecho { font-size: var(--texto-sm); color: var(--cor-texto-2); }
+.pergunta { margin: 0; font-weight: var(--peso-medio); color: var(--cor-texto); font-size: var(--texto-sm); }
+.resposta { font-size: var(--texto-sm); line-height: 1.65; color: var(--cor-texto-2); }
+.resposta ::ng-deep .markdown { display: grid; gap: var(--esp-2); }
+.resposta ::ng-deep .markdown :is(p, ul, ol) { margin: 0; }
+.resposta ::ng-deep .markdown :is(ul, ol) { padding-left: var(--esp-5); }
+.resposta ::ng-deep .markdown strong { color: var(--cor-texto); }
+
+.editor { display: grid; gap: var(--esp-2); }
+.editor textarea { resize: vertical; font-size: var(--texto-sm); line-height: 1.5; }
+.botoes { display: flex; justify-content: flex-end; gap: var(--esp-2); }
+.carregando-texto { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--texto-sm); }
