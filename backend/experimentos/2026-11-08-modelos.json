@@ -1,0 +1,15 @@
+{
+  "nome": "2026-11-08-modelos",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 3,
+  "temas": [
+    "Excel para o trabalho",
+    "Organizar as finanças pessoais",
+    "Marketing no Instagram para pequenos negócios"
+  ],
+  "variantes": [
+    { "rotulo": "R-haiku-low",    "modeloRoteiro": "claude-haiku-5-5",  "esforcoRoteiro": "low",    "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" },
+    { "rotulo": "R-sonnet-medium", "modeloRoteiro": "claude-sonnet-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" },
+    { "rotulo": "R-opus-high",    "modeloRoteiro": "claude-opus-5-5",   "esforcoRoteiro": "high",   "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

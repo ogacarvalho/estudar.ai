@@ -1,0 +1,71 @@
+<main class="pagina">
+  <div class="caderno surgir">
+    <a class="voltar" [routerLink]="['/curso', id()]">← Voltar para o curso</a>
+
+    <header class="cabecalho">
+      <p class="sobretitulo">Caderno</p>
+      <h1>{{ titulo() || 'Caderno' }}</h1>
+      @if (aulas() && total() > 0) {
+        <p class="texto-suave">Seus trechos marcados, notas e respostas guardadas do professor, na ordem das aulas.</p>
+      }
+    </header>
+
+    @if (erro(); as mensagem) {
+      <p class="erro">{{ mensagem }}</p>
+    } @else if (aulas(); as lista) {
+      @if (lista.length === 0) {
+        <div class="cartao vazio aparecer">
+          <p><strong>Seu caderno ainda está vazio.</strong></p>
+          <p class="texto-suave">Nas aulas, selecione um trecho do texto para marcar, anotar ou perguntar ao professor. Tudo o que você guardar aparece aqui.</p>
+        </div>
+      }
+
+      @for (aula of lista; track aula.aulaId) {
+        <section class="cartao aula aparecer">
+          <header class="aula-topo">
+            <div>
+              <p class="sobretitulo">Módulo {{ aula.moduloOrdem }} • Aula {{ aula.aulaOrdem }}</p>
+              <h2>{{ aula.titulo }}</h2>
+            </div>
+            <a class="botao botao-neutro botao-md" [routerLink]="['/curso', id(), 'aula', aula.aulaId]">Abrir aula</a>
+          </header>
+
+          @for (m of aula.marcacoes; track m.id) {
+            <article class="item">
+              <blockquote class="trecho">{{ m.trecho }}</blockquote>
+              @if (editando() === m.id) {
+                <form class="editor" (submit)="$event.preventDefault(); salvarNota(m)">
+                  <textarea class="campo" rows="3" maxlength="2000" placeholder="Sua nota sobre este trecho..." [value]="textoNota()" (input)="textoNota.set($any($event.target).value)"></textarea>
+                  <div class="botoes">
+                    <button type="button" class="botao botao-neutro botao-md" (click)="editando.set(null)">Cancelar</button>
+                    <button type="submit" class="botao botao-acao botao-md">Salvar</button>
+                  </div>
+                </form>
+              } @else {
+                @if (m.nota) { <p class="nota">{{ m.nota }}</p> }
+                <div class="acoes">
+                  <button type="button" class="botao-texto" (click)="editar(m)">{{ m.nota ? 'Editar nota' : 'Anotar' }}</button>
+                  <button type="button" class="botao-texto" (click)="apagar(m)">Remover</button>
+                </div>
+              }
+            </article>
+          }
+
+          @for (d of aula.duvidas; track d.id) {
+            <article class="item duvida">
+              <p class="quem">Você perguntou ao professor</p>
+              @if (d.trecho) { <blockquote class="trecho">{{ d.trecho }}</blockquote> }
+              <p class="pergunta">{{ rotulo(d) }}</p>
+              <div class="resposta"><app-markdown [texto]="d.resposta" /></div>
+              <div class="acoes">
+                <button type="button" class="botao-texto" (click)="tirarDoCaderno(d)">Tirar do caderno</button>
+              </div>
+            </article>
+          }
+        </section>
+      }
+    } @else {
+      <p class="texto-suave carregando-texto"><span class="carregando"></span> Abrindo seu caderno...</p>
+    }
+  </div>
+</main>

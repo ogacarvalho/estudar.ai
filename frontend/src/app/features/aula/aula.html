@@ -1,0 +1,153 @@
+<main class="pagina">
+  @if (estado.aula(); as aula) {
+    <div class="aula surgir">
+      <!-- Cabeçalho compacto, na largura do conteúdo, recolhido por padrão. -->
+      <header class="cartao barra" [class.aberta]="cabecalhoAberto()">
+        <div class="barra-linha">
+          <a class="voltar" [routerLink]="['/curso', aula.cursoId]" [title]="aula.cursoTitulo">← <span>{{ aula.cursoTitulo }}</span></a>
+          <span class="local">
+            Módulo {{ aula.moduloOrdem }}
+            @if (posicao(); as p) { • Aula {{ p.atual }} de {{ p.total }} }
+          </span>
+          <div class="progresso" [title]="aula.percentual + '% do curso concluído'">
+            <div class="trilho"><div class="preenchimento" [style.width.%]="aula.percentual"></div></div>
+            <span>{{ aula.percentual }}%</span>
+          </div>
+          <button type="button" class="alternar" [attr.aria-expanded]="cabecalhoAberto()" [attr.aria-label]="cabecalhoAberto() ? 'Recolher aulas do módulo' : 'Ver aulas do módulo'" (click)="alternarCabecalho()">
+            <span class="seta" [class.aberta]="cabecalhoAberto()">›</span>
+          </button>
+        </div>
+
+        <div class="recolhivel" [class.aberto]="cabecalhoAberto()">
+          <div class="recolhivel-interno">
+            <p class="sobretitulo modulo-titulo">Módulo {{ aula.moduloOrdem }}: {{ aula.moduloTitulo }}</p>
+            @if (moduloAtual(); as modulo) {
+              <ol class="indice">
+                @for (item of modulo.aulas; track item.id) {
+                  <li>
+                    <a
+                      [routerLink]="['/curso', aula.cursoId, 'aula', item.id]"
+                      [class.atual]="item.id === aula.id"
+                      [class.feita]="item.concluida"
+                    >
+                      <span class="marca">{{ item.concluida ? '✓' : modulo.ordem + '.' + item.ordem }}</span>
+                      <span class="indice-titulo">{{ item.titulo }}</span>
+                      <span class="indice-minutos">{{ item.minutosEstimados }} min</span>
+                    </a>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="texto-suave carregando-indice">Carregando aulas...</p>
+            }
+          </div>
+        </div>
+      </header>
+
+      <article class="cartao conteudo">
+        <div class="conteudo-topo">
+          <p class="sobretitulo">Aula • {{ aula.minutosEstimados }} min @if (aula.concluida) { • <span class="feita-texto">concluída</span> }</p>
+          @if (aula.status === 'pronta') {
+            <div class="ferramentas">
+              <!-- Ordem: modo leitura, caderno, ouvir, professor. -->
+              <a class="oculos" [routerLink]="['leitura']" (click)="entrarEmTelaCheia()" aria-label="Abrir modo leitura" title="Modo leitura">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="6" cy="15" r="4" /><circle cx="18" cy="15" r="4" /><line x1="10" y1="15" x2="14" y2="15" />
+                </svg>
+              </a>
+              <a class="icone" [routerLink]="['/curso', aula.cursoId, 'caderno']" aria-label="Abrir caderno do curso" title="Caderno">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z" /><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5" /><line x1="9" y1="7" x2="15" y2="7" />
+                </svg>
+              </a>
+              @if (aula.arquivoPraticaUrl) {
+                <a class="icone" [href]="aula.arquivoPraticaUrl" download aria-label="Baixar o arquivo de prática do curso" title="Arquivo de prática">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="2" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="3" y1="15" x2="21" y2="15" /><line x1="9" y1="9" x2="9" y2="21" />
+                  </svg>
+                </a>
+              }
+              <button type="button" class="icone" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()"
+                      [attr.aria-label]="player.rotulo()" [title]="player.rotulo()">
+                @if (player.estado() === 'preparando') { <span class="carregando"></span> }
+                @else { <app-icone [nome]="player.icone()" /> }
+              </button>
+              <button type="button" class="icone" [class.ativo]="professorAberto()" (click)="ferramentas()?.alternarProfessor()"
+                      aria-label="Perguntar ao professor" title="Professor">
+                <app-icone nome="professor" />
+              </button>
+            </div>
+          }
+        </div>
+
+        <header class="leitor-cabecalho">
+          <h1>{{ aula.titulo }}</h1>
+          @if (aula.objetivo) { <p class="objetivo">{{ aula.objetivo }}</p> }
+        </header>
+
+        @switch (aula.status) {
+          @case ('pronta') {
+            <div class="leitor" #leitor>
+              <app-blocos [blocos]="aula.conteudo!.blocos" [aulaId]="aula.id" [ativo]="player.blocoAtual()" />
+            </div>
+
+            <footer class="rodape">
+              @if (cursoConcluido()) {
+                <div class="parabens aparecer">
+                  <h2>Parabéns, você concluiu o curso!</h2>
+                  <p class="texto-suave">Seu certificado já está disponível na página do curso.</p>
+                  <a class="botao botao-acao botao-md" [routerLink]="['/curso', aula.cursoId]">Emitir certificado</a>
+                </div>
+              } @else {
+                @if (aula.anterior; as anterior) {
+                  <a class="botao botao-neutro botao-md" [routerLink]="['/curso', aula.cursoId, 'aula', anterior.id]">← Anterior</a>
+                } @else {
+                  <span></span>
+                }
+                <button class="botao botao-acao botao-md" type="button" [disabled]="concluindo()" (click)="avancar()">
+                  @if (concluindo()) { <span class="carregando"></span> }
+                  {{ rotuloAvancar() }}
+                </button>
+              }
+            </footer>
+            @if (erroAcao(); as mensagem) { <p class="erro">{{ mensagem }}</p> }
+          }
+
+          @case ('gerando') {
+            <div class="escrevendo aparecer">
+              <p class="texto-suave"><span class="carregando"></span> Estamos escrevendo esta aula para você...</p>
+              <div class="linha larga"></div>
+              <div class="linha"></div>
+              <div class="linha curta"></div>
+              <div class="bloco-cinza"></div>
+              <div class="linha"></div>
+            </div>
+          }
+
+          @case ('falhou') {
+            <div class="falhou aparecer">
+              <p>{{ aula.erro || 'Não foi possível escrever esta aula agora.' }}</p>
+              <button class="botao botao-acao botao-md" type="button" (click)="estado.tentarDeNovo()">Tentar novamente</button>
+            </div>
+          }
+
+          @case ('indisponivel') {
+            <p class="texto-suave">Esta aula ainda não está disponível.</p>
+          }
+        }
+      </article>
+    </div>
+  } @else if (estado.erro(); as mensagem) {
+    <div class="aula">
+      <p class="erro">{{ mensagem }}</p>
+      <a class="botao botao-neutro botao-md" [routerLink]="['/curso', id()]">Voltar ao curso</a>
+    </div>
+  }
+</main>
+
+<!-- Fora de .pagina (que cria um contexto de empilhamento): o painel do professor fica acima da aba lateral. -->
+@if (estado.aula(); as aula) {
+  @if (leitor(); as l) {
+    <app-ferramentas-estudo [aulaId]="aula.id" [container]="l.nativeElement" />
+  }
+}

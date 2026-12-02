@@ -1,0 +1,9 @@
+{
+  "nome": "2026-11-08-r2",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 3,
+  "temas": ["Excel para o trabalho"],
+  "variantes": [
+    { "rotulo": "R2-opus-high", "modeloRoteiro": "claude-opus-5-5", "esforcoRoteiro": "high", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

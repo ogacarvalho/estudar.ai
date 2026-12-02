@@ -1,0 +1,11 @@
+{
+  "nome": "2026-11-08-r8-recursos",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 3,
+  "temas": [
+    "Juros compostos e primeiros investimentos"
+  ],
+  "variantes": [
+    { "rotulo": "R8-padrao", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

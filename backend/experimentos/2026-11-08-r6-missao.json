@@ -1,0 +1,9 @@
+{
+  "nome": "2026-11-08-r6",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 1,
+  "temas": ["Organizar as finanças pessoais", "Pão de queijo mineiro"],
+  "variantes": [
+    { "rotulo": "R6-haiku", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

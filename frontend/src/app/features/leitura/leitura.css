@@ -1,0 +1,42 @@
+.tela-leitura {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-y: auto;
+  background: var(--cor-fundo);
+  opacity: 0;
+  transition: opacity var(--duracao-rapida) ease-out;
+}
+.tela-leitura.visivel { opacity: 1; }
+
+.coluna {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: var(--esp-10) var(--esp-8);
+  transform: translateY(4px);
+  transition: transform var(--duracao-rapida) ease-out;
+}
+.tela-leitura.visivel .coluna { transform: none; }
+@media (min-width: 640px) { .coluna { padding-left: var(--esp-16); padding-right: var(--esp-16); } }
+
+/* Controles em símbolos, discretos; o ativo (ouvindo, professor aberto) fica na cor de ação. */
+.controles { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-12); color: var(--cor-texto-fraco); }
+.controles button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 8px; border: 0; border-radius: var(--raio-sm); background: none; color: inherit; cursor: pointer; transition: background-color var(--duracao-rapida), color var(--duracao-rapida); }
+.controles button:hover { background: var(--cor-superficie-3); color: var(--cor-texto-2); }
+.controles app-icone { width: 20px; height: 20px; }
+.controles .ativo { color: var(--cor-acao-texto); }
+.controles .carregando { width: 16px; height: 16px; }
+.controles .velocidade { font-size: var(--texto-sm); font-weight: var(--peso-forte); font-variant-numeric: tabular-nums; animation: surgir-controle var(--duracao-padrao) var(--curva-padrao); }
+@keyframes surgir-controle { from { opacity: 0; transform: translateX(-4px); } }
+
+/* Texto ampliado 1,3× (zoom do original), coluna confortável de leitura. */
+.texto { max-width: var(--largura-leitura); margin: 0 auto; zoom: 1.3; font-family: var(--fonte-leitura); font-size: var(--texto-leitura); line-height: var(--altura-linha-leitura); color: var(--cor-texto-2); }
+
+.cabecalho { display: grid; gap: var(--esp-4); margin-bottom: var(--esp-10); padding: 0 var(--esp-2); }
+h1 { font-size: var(--texto-2xl); line-height: 1.2; color: var(--cor-texto); }
+@media (min-width: 640px) { h1 { font-size: var(--texto-3xl); } }
+.objetivo { color: var(--cor-texto-2); }
+
+.proxima { display: grid; gap: var(--esp-1); margin-top: var(--esp-16); padding: var(--esp-6) var(--esp-2) 0; border-top: 1px solid var(--cor-borda); }
+.proxima span { font-size: var(--texto-xs); font-weight: var(--peso-forte); letter-spacing: 0.05em; text-transform: uppercase; color: var(--cor-texto-fraco); }
+.proxima strong { color: var(--cor-acao-texto); }

@@ -1,0 +1,10 @@
+/* Detalhe da aula na ferramenta Inspecionar. */
+.detalhe-aula { display: grid; gap: var(--esp-4); min-width: 0; }
+.detalhe-topo { display: flex; gap: var(--esp-4); align-items: flex-start; justify-content: space-between; }
+.detalhe-topo > div { display: grid; gap: 4px; min-width: 0; }
+.barra-chamadas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.rotulo-inline { font-size: var(--texto-xs); color: var(--cor-texto-suave); }
+.campo-pequeno { width: auto; max-width: 100%; padding: 6px 10px; font-size: var(--texto-xs); }
+.trechos { display: grid; gap: var(--esp-2); margin: 0; padding-left: var(--esp-6); font-size: var(--texto-sm); color: var(--cor-texto-2); }
+.trechos li::marker { color: var(--cor-texto-fraco); font-size: var(--texto-xs); }
+.esqueleto-bloco { height: 160px; border-radius: var(--raio-md); background: var(--cor-superficie-3); animation: pulsar 1.4s ease-in-out infinite; }

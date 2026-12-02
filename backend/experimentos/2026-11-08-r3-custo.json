@@ -1,0 +1,14 @@
+{
+  "nome": "2026-11-08-r3",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 20,
+  "temas": [
+    "Pão de queijo mineiro",
+    "Inglês para viagens",
+    "Organizar as finanças pessoais"
+  ],
+  "variantes": [
+    { "rotulo": "R3-sonnet-low",  "modeloRoteiro": "claude-sonnet-5-5", "esforcoRoteiro": "low",    "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" },
+    { "rotulo": "R3-haiku-medium", "modeloRoteiro": "claude-haiku-5-5",  "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

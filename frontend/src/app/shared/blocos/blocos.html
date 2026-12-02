@@ -1,0 +1,213 @@
+@for (bloco of blocos(); track $index) {
+  <!-- Imagem ainda sem arquivo não ocupa espaço (o bloco entra quando a imagem fica pronta).
+       No modo leitura, só texto: imagens, diagramas e blocos interativos não aparecem (os índices continuam os
+       mesmos, para marcações e narração). -->
+  @if ((bloco.tipo !== 'imagem' || bloco.url) && visivel(bloco)) {
+  <div class="item" [class.em-foco]="$index === ativo()" [attr.data-bloco]="$index">
+  @switch (bloco.tipo) {
+    @case ('texto') {
+      <section class="bloco"><app-markdown [texto]="bloco.markdown" /></section>
+    }
+
+    @case ('passo_a_passo') {
+      @let indiceBloco = $index;
+      <section class="bloco">
+        <h4 class="titulo-bloco">{{ bloco.titulo || 'Passo a passo' }}</h4>
+        <ol class="passos" [class.interativos]="!leitura()">
+          @for (passo of bloco.passos; track $index) {
+            <li
+              [style.--i]="$index"
+              [class.feito]="passoFeito(indiceBloco, $index)"
+              (click)="alternarPasso(indiceBloco, $index)"
+              [attr.title]="leitura() ? null : passoFeito(indiceBloco, $index) ? 'Desmarcar passo' : 'Marcar passo como feito'"
+            >
+              <strong>{{ passo.titulo }}</strong>
+              <app-markdown [texto]="passo.descricao" />
+              @if (passo.dica) { <p class="nota">Dica: {{ passo.dica }}</p> }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
+    @case ('lista_materiais') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">{{ bloco.titulo }}</h4>
+        <ul class="materiais">
+          @for (item of bloco.itens; track $index) {
+            <li>
+              <span>{{ item.nome }}@if (item.observacao) { <span class="nota"> — {{ item.observacao }}</span> }</span>
+              @if (item.quantidade) { <span class="quantidade">{{ item.quantidade }}</span> }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @case ('codigo') {
+      <section class="bloco bloco-codigo">
+        <app-codigo [texto]="bloco.codigo" [linguagem]="bloco.linguagem" [arquivo]="bloco.arquivo" [saida]="bloco.saida" />
+        @if (bloco.explicacao) { <app-markdown class="explicacao-codigo" [texto]="bloco.explicacao" /> }
+      </section>
+    }
+
+    @case ('formula') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Fórmula</h4>
+        <app-formula [latex]="bloco.latex" />
+        <app-markdown [texto]="bloco.explicacao" />
+      </section>
+    }
+
+    @case ('exemplo_resolvido') {
+      <section class="bloco bloco-exemplo">
+        <h4 class="titulo-bloco">Exemplo resolvido</h4>
+        <p class="texto-exemplo">{{ bloco.enunciado }}</p>
+        <ol class="passos-simples texto-exemplo">
+          @for (passo of bloco.passos; track $index) { <li><app-markdown [texto]="passo" /></li> }
+        </ol>
+        <p class="texto-exemplo"><strong>Resposta:</strong> {{ bloco.resposta }}</p>
+      </section>
+    }
+
+    @case ('exercicio') {
+      <section class="bloco bloco-pratica">
+        <app-exercicio [bloco]="bloco" />
+      </section>
+    }
+
+    @case ('tabela') {
+      <section class="bloco">
+        @if (bloco.titulo) { <h4 class="titulo-bloco">{{ bloco.titulo }}</h4> }
+        <div class="tabela-rolagem">
+          <table>
+            <thead><tr>@for (coluna of bloco.colunas; track $index) { <th>{{ coluna }}</th> }</tr></thead>
+            <tbody>
+              @for (linha of bloco.linhas; track $index) {
+                <tr>@for (celula of linha; track $index) { <td>{{ celula }}</td> }</tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @case ('atalhos') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Atalhos</h4>
+        <div class="tabela-rolagem">
+          <table>
+            <thead><tr><th>Ação</th><th>Windows</th><th>Mac</th></tr></thead>
+            <tbody>
+              @for (item of bloco.itens; track $index) {
+                <tr><td>{{ item.acao }}</td><td><kbd>{{ item.windows ?? '—' }}</kbd></td><td><kbd>{{ item.mac ?? '—' }}</kbd></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @case ('vocabulario') {
+      @let indiceVocabulario = $index;
+      <section class="bloco">
+        <h4 class="titulo-bloco">Vocabulário</h4>
+        <dl class="vocabulario">
+          @for (item of bloco.itens; track $index) {
+            <div>
+              <dt>{{ item.termo }}@if (item.leitura && aulaId()) {<app-ouvir class="ouvir-item" [url]="urlOuvir(indiceVocabulario, $index)" [texto]="item.termo" />}</dt>
+              <dd>{{ item.traducao }}@if (item.exemplo) { <span class="nota"> • {{ item.exemplo }}</span> }</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+
+    @case ('dialogo') {
+      @let indiceDialogo = $index;
+      <section class="bloco">
+        <h4 class="titulo-bloco">Diálogo</h4>
+        <div class="dialogo">
+          @for (fala of bloco.falas; track $index) {
+            <p><strong>{{ fala.personagem }}:</strong> {{ fala.texto }}@if (fala.leitura && aulaId()) {<app-ouvir class="ouvir-item" [url]="urlOuvir(indiceDialogo, $index)" [texto]="fala.texto" />}
+              @if (fala.traducao) { <span class="nota"><br />{{ fala.traducao }}</span> }
+            </p>
+          }
+        </div>
+      </section>
+    }
+
+    @case ('dica') {
+      <section class="bloco bloco-dica">
+        <h4 class="titulo-bloco">Dica</h4>
+        <app-markdown [texto]="bloco.texto" />
+      </section>
+    }
+
+    @case ('alerta') {
+      <section class="bloco" [class.bloco-alerta]="bloco.nivel === 'seguranca'" [class.bloco-atencao]="bloco.nivel !== 'seguranca'">
+        <h4 class="titulo-bloco">{{ bloco.nivel === 'seguranca' ? 'Segurança' : 'Atenção' }}</h4>
+        <app-markdown [texto]="bloco.texto" />
+      </section>
+    }
+
+    @case ('diagrama') {
+      <section class="bloco bloco-midia">
+        <figure>
+          <app-diagrama [codigo]="bloco.mermaid" />
+          <figcaption>{{ bloco.legenda }}</figcaption>
+        </figure>
+      </section>
+    }
+
+    @case ('imagem') {
+      <section class="bloco bloco-midia" [class.bloco-abertura]="bloco.papel === 'abertura'">
+        <app-imagem-aula [url]="bloco.url!" [alt]="bloco.alt" [legenda]="bloco.legenda" [abertura]="bloco.papel === 'abertura'" />
+      </section>
+    }
+
+    @case ('resumo') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Resumo</h4>
+        <ul class="lista">@for (ponto of bloco.pontos; track $index) { <li>{{ ponto }}</li> }</ul>
+        @if (bloco.gancho) { <p class="gancho">{{ bloco.gancho }}</p> }
+      </section>
+    }
+    @case ('pronuncia') {
+      @let indicePronuncia = $index;
+      <section class="bloco">
+        <h4 class="titulo-bloco">Pronúncia</h4>
+        <ul class="pronuncia">
+          @for (item of bloco.itens; track $index) {
+            <li>
+              <span class="palavra">{{ item.palavra }}@if (item.leitura && aulaId()) {<app-ouvir class="ouvir-item" [url]="urlOuvir(indicePronuncia, $index)" [texto]="item.palavra" />}</span>
+              <span class="silabas">@for (s of silabas(item.silabas); track $index; let ultima = $last) {<span [class.tonica]="s.tonica">{{ s.texto }}</span>@if (!ultima) {<span class="separador">·</span>}}</span>
+              @if (item.observacao) { <span class="nota">{{ item.observacao }}</span> }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @case ('calculadora') {
+      <section class="bloco bloco-interativo"><app-calculadora [bloco]="bloco" /></section>
+    }
+
+    @case ('modelo') {
+      <section class="bloco bloco-interativo"><app-modelo [bloco]="bloco" /></section>
+    }
+
+    @case ('checklist') {
+      <section class="bloco">
+        <h4 class="titulo-bloco">Checklist</h4>
+        <ul class="checklist">
+          @for (item of bloco.itens; track $index) {
+            <li><label><input type="checkbox" /> <span>{{ item }}</span></label></li>
+          }
+        </ul>
+      </section>
+    }
+  }
+  </div>
+  }
+}

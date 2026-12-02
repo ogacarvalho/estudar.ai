@@ -1,0 +1,15 @@
+{
+  "nome": "2026-11-08-r5",
+  "dono": "teste@exemplo.com",
+  "aulasIniciais": 20,
+  "temas": [
+    "Excel para o trabalho",
+    "Organizar as finanças pessoais",
+    "Gestão de um pequeno restaurante",
+    "Marketing no Instagram para pequenos negócios",
+    "Inglês para viagens"
+  ],
+  "variantes": [
+    { "rotulo": "R5-haiku", "modeloRoteiro": "claude-haiku-5-5", "esforcoRoteiro": "medium", "modeloAula": "claude-haiku-5-5", "esforcoAula": "low" }
+  ]
+}

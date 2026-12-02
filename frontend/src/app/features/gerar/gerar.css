@@ -1,0 +1,149 @@
+.gerar { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
+
+.conjunto {
+  position: relative;
+  width: min(578px, 100%);
+  padding-bottom: var(--esp-8);
+  transition: opacity var(--duracao-padrao) ease-out, transform var(--duracao-padrao) ease-out;
+}
+.conjunto.saindo { opacity: 0; transform: translateY(8px); }
+
+.cartao-criar {
+  display: grid;
+  gap: var(--esp-5);
+  padding: var(--esp-6);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-xl);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-destaque);
+  transition: transform var(--duracao-padrao), border-color var(--duracao-padrao), box-shadow var(--duracao-padrao);
+}
+.cartao-criar:hover { transform: translateY(-2px); border-color: var(--cor-borda-forte); box-shadow: var(--sombra-destaque-hover); }
+
+/* Título centralizado de verdade, com o botão encostado à direita. */
+.cabecalho { position: relative; display: flex; min-height: 36px; align-items: center; justify-content: flex-end; }
+.cabecalho h1 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  pointer-events: none;
+  text-align: center;
+  font-size: var(--texto-2xl);
+}
+
+/* Altura animada (grid-template-rows 0fr ↔ 1fr), como no original. */
+.recolhivel { display: grid; grid-template-rows: 0fr; opacity: 0; overflow: hidden; transition: grid-template-rows var(--duracao-lenta) ease-out, opacity var(--duracao-lenta) ease-out; }
+.recolhivel.aberto { grid-template-rows: 1fr; opacity: 1; }
+.recolhivel-interno { min-height: 0; padding: var(--esp-1); }
+.area-campo { display: grid; }
+
+.trilho { height: 8px; overflow: hidden; border-radius: var(--raio-total); background: var(--cor-superficie-3); }
+.preenchimento { height: 100%; border-radius: inherit; background: var(--cor-acao); transition: width var(--duracao-lenta) ease-out; }
+
+/* A pílula fica presa à borda de baixo do cartão (e não do conjunto inteiro). */
+.cartao-com-pilula { position: relative; }
+
+/* Pílula flutuante, metade para fora do cartão. */
+.pilula-ancora {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  transition: opacity var(--duracao-padrao), transform var(--duracao-padrao);
+}
+.pilula-ancora.oculta { opacity: 0; pointer-events: none; transform: translate(-50%, 70%); }
+
+.pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-1);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-total);
+  background: color-mix(in srgb, var(--cor-superficie) 90%, transparent);
+  box-shadow: var(--sombra-pilula);
+  backdrop-filter: blur(8px);
+}
+.aparecer-atrasado { animation: aparecer 520ms ease-out 420ms both; }
+
+.gerar-botao {
+  padding: 6px 16px;
+  border: 1px solid var(--cor-acao-borda);
+  border-radius: var(--raio-total);
+  background: color-mix(in srgb, var(--cor-acao-borda) 80%, transparent);
+  color: var(--verde-800);
+  font: inherit;
+  font-size: var(--texto-xs);
+  font-weight: var(--peso-medio);
+  cursor: pointer;
+  transition: background-color var(--duracao-rapida), border-color var(--duracao-rapida), color var(--duracao-rapida);
+}
+.gerar-botao.digitando { background: var(--cor-acao-fundo); color: var(--cor-acao-texto); }
+.gerar-botao:hover:not(:disabled) { border-color: var(--cor-acao); background: var(--cor-acao); color: #fff; }
+.gerar-botao:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.mensagem-erro { margin-top: var(--esp-10); text-align: center; }
+
+.sugestoes { display: grid; gap: var(--esp-2); margin: var(--esp-5) 0; }
+.sugestao {
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-3);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-md);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--duracao-rapida), border-color var(--duracao-rapida), box-shadow var(--duracao-rapida);
+}
+.sugestao:hover { transform: translateY(-2px); border-color: var(--cor-borda-forte); box-shadow: var(--sombra-md); }
+.sugestao strong { font-size: var(--texto-sm); }
+.sugestao span { font-size: var(--texto-xs); }
+.acoes-modal { display: flex; justify-content: flex-end; }
+
+/* Sugestões e limite, abaixo da pílula "Gerar". */
+.rodape-saida { transition: opacity var(--duracao-padrao) ease-out, transform var(--duracao-padrao) ease-out; }
+.rodape-saida.oculto { opacity: 0; transform: translateY(6px); pointer-events: none; }
+.erro ~ .rodape-saida.oculto { display: none; }
+.rodape-criar { display: grid; justify-items: center; gap: var(--esp-4); margin-top: var(--esp-12); }
+/* Sugestões rápidas: ao começar a escrever, somem em fade (com um leve deslize) e só então a altura recolhe;
+   ao apagar o texto, a altura abre primeiro e elas reaparecem em seguida. O espaço interno fica dentro do conteúdo
+   para a altura chegar a zero sem salto no fim. */
+.sugestoes-saida {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: opacity var(--duracao-rapida) ease-out, grid-template-rows var(--duracao-padrao) var(--curva-padrao) var(--duracao-rapida);
+}
+.sugestoes-saida.aberto {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows var(--duracao-padrao) var(--curva-padrao), opacity var(--duracao-padrao) ease-out var(--duracao-rapida);
+}
+.sugestoes-saida-interno { min-height: 0; overflow: hidden; }
+.sugestoes-rapidas { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2); padding: var(--esp-1); transform: translateY(-6px); transition: transform var(--duracao-padrao) var(--curva-padrao); }
+.sugestoes-saida.aberto .sugestoes-rapidas { transform: none; }
+.sugestao-rapida {
+  padding: 6px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-total);
+  background: color-mix(in srgb, var(--cor-superficie) 85%, transparent);
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-size: var(--texto-xs);
+  cursor: pointer;
+  transition: border-color var(--duracao-rapida), color var(--duracao-rapida), transform var(--duracao-rapida);
+}
+.sugestao-rapida:hover { transform: translateY(-1px); border-color: var(--cor-acao-borda); color: var(--cor-acao-texto); }
+.limite { font-size: var(--texto-xs); color: var(--cor-texto-fraco); }
+.limite.esgotado { color: #b45309; }
+
+/* Em telas estreitas, o título deixa de ser absoluto para não encostar no botão. */
+@media (max-width: 520px) {
+  .cabecalho { justify-content: space-between; gap: var(--esp-3); }
+  .cabecalho h1 { position: static; transform: none; width: auto; text-align: left; font-size: var(--texto-xl); }
+}

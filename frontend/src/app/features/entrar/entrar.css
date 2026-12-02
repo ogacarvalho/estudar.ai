@@ -1,0 +1,29 @@
+.entrar { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; }
+
+.conjunto { display: grid; justify-items: center; gap: var(--esp-6); width: min(440px, 100%); }
+.marca { display: grid; justify-items: center; gap: var(--esp-1); text-align: center; }
+.marca strong { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--texto-lg); letter-spacing: -0.01em; }
+.ponto { width: 10px; height: 10px; border-radius: var(--raio-total); background: var(--cor-acao); box-shadow: 0 0 0 4px var(--cor-acao-fundo); }
+.slogan { font-size: var(--texto-sm); color: var(--cor-texto-suave); }
+
+.cartao-entrar {
+  display: grid;
+  gap: var(--esp-5);
+  width: 100%;
+  padding: var(--esp-6);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-xl);
+  background: var(--cor-superficie);
+  box-shadow: var(--sombra-destaque);
+  transition: transform var(--duracao-padrao), border-color var(--duracao-padrao), box-shadow var(--duracao-padrao);
+}
+.cartao-entrar:hover { transform: translateY(-2px); border-color: var(--cor-borda-forte); box-shadow: var(--sombra-destaque-hover); }
+
+.cabecalho { display: grid; gap: var(--esp-2); text-align: center; }
+.cabecalho h1 { font-size: var(--texto-2xl); }
+.cabecalho p { font-size: var(--texto-sm); }
+
+form { display: grid; gap: var(--esp-3); }
+.grupo { display: block; }
+.enviar { width: 100%; margin-top: var(--esp-2); padding: 10px 16px; }
+.alternar { justify-self: center; font-size: var(--texto-sm); }

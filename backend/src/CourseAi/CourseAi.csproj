@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>297faf55-8280-413e-8d65-7e014bae7462</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.6.0" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="Dapper" Version="2.1.89" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="QuestPDF" Version="2026.9.1" />
+    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+  </ItemGroup>
+
+  <!-- Migrações SQL e templates de gênero são lidos do disco na subida. -->
+  <ItemGroup>
+    <None Include="..\..\db\migracoes\*.sql" LinkBase="db\migracoes" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\generos\*.md" LinkBase="generos" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\fontes\*.ttf" LinkBase="fontes" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

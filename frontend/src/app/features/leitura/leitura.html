@@ -1,0 +1,58 @@
+<div class="tela-leitura" [class.visivel]="visivel()">
+  <div class="coluna">
+    <!-- Só o essencial, em símbolos: sair, tela cheia, ouvir (espaço), professor e, ouvindo, a velocidade. -->
+    <nav class="controles" aria-label="Controles do modo leitura">
+      <button type="button" (click)="sair()" aria-label="Sair do modo leitura (Esc)" title="Sair (Esc)">
+        <app-icone nome="sair" />
+      </button>
+      <button type="button" (click)="alternarTelaCheia()" [attr.aria-label]="telaCheia() ? 'Sair da tela cheia (F)' : 'Tela cheia (F)'"
+              [title]="telaCheia() ? 'Sair da tela cheia (F)' : 'Tela cheia (F)'">
+        <app-icone [nome]="telaCheia() ? 'sair-tela-cheia' : 'tela-cheia'" />
+      </button>
+      <button type="button" [class.ativo]="player.estado() !== 'parado'" (click)="ouvir()" [attr.aria-label]="textoAudio()" [title]="textoAudio()">
+        @if (player.estado() === 'preparando') { <span class="carregando"></span> }
+        @else { <app-icone [nome]="player.icone()" /> }
+      </button>
+      <button type="button" [class.ativo]="professorAberto()" (click)="ferramentas()?.alternarProfessor()" aria-label="Perguntar ao professor" title="Professor">
+        <app-icone nome="professor" />
+      </button>
+      @if (player.estado() !== 'parado') {
+        <button type="button" class="velocidade" (click)="alternarVelocidade()" aria-label="Velocidade do áudio" title="Velocidade do áudio">
+          {{ player.velocidade() }}×
+        </button>
+      }
+    </nav>
+
+    <article class="texto">
+      @if (estado.aula(); as aula) {
+        <header class="cabecalho">
+          <h1>{{ aula.titulo }}</h1>
+          @if (aula.objetivo) { <p class="objetivo">{{ aula.objetivo }}</p> }
+        </header>
+
+        @if (aula.status === 'pronta') {
+          <div #texto>
+            <app-blocos [blocos]="aula.conteudo!.blocos" [aulaId]="aula.id" [leitura]="true" [ativo]="player.blocoAtual()" />
+          </div>
+
+          @if (aula.proxima; as proxima) {
+            <a class="proxima" [routerLink]="['/curso', aula.cursoId, 'aula', proxima.id, 'leitura']">
+              <span>Próxima aula</span>
+              <strong>{{ proxima.titulo }} →</strong>
+            </a>
+          }
+        } @else if (aula.status === 'falhou') {
+          <p class="objetivo">{{ aula.erro }} Volte para a aula e toque em "Tentar novamente".</p>
+        } @else {
+          <p class="objetivo">Escrevendo esta aula...</p>
+        }
+      } @else if (estado.erro(); as mensagem) {
+        <p class="erro">{{ mensagem }}</p>
+      }
+    </article>
+  </div>
+
+  @if (texto(); as t) {
+    <app-ferramentas-estudo [aulaId]="aulaId()" [container]="t.nativeElement" />
+  }
+</div>
