@@ -1,0 +1,41 @@
+name: gitflow-guard
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+    branches:
+      - main
+      - develop
+
+jobs:
+  validate-flow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR source and target
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          echo "Base: ${BASE_REF}"
+          echo "Head: ${HEAD_REF}"
+
+          if [[ "${BASE_REF}" == "develop" ]]; then
+            if [[ "${HEAD_REF}" =~ ^feature\/[a-z0-9._-]+$ ]]; then
+              echo "OK: feature/* -> develop"
+              exit 0
+            fi
+            echo "Fluxo invalido: PRs para develop devem vir de feature/*"
+            exit 1
+          fi
+
+          if [[ "${BASE_REF}" == "main" ]]; then
+            if [[ "${HEAD_REF}" == "develop" ]]; then
+              echo "OK: develop -> main"
+              exit 0
+            fi
+            echo "Fluxo invalido: PRs para main devem vir de develop"
+            exit 1
+          fi
+
+          echo "Base branch nao suportada por este fluxo."
+          exit 1
