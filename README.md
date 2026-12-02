@@ -12,7 +12,7 @@
 | **Frontend** | Angular 22 (standalone components, signals) · KaTeX · Mermaid · highlight.js |
 | **AI** | Claude (Haiku 5.5) with structured outputs and prompt caching · gpt-image-1-mini · Kokoro TTS (local) + ffmpeg |
 | **Docs** | QuestPDF (course PDF and certificate) · mermaid-cli for diagrams in the PDF |
-| **Quality** | 91 backend tests (xUnit) · 27 frontend tests · CLI for prompt experiments with a rubric |
+| **Quality** | 117 backend tests (xUnit) · 27 frontend tests · CLI for prompt experiments with a rubric |
 | **Size** | ~9.6k lines of C# · ~8.7k lines of TypeScript/HTML/CSS · 11 SQL migrations |
 
 > This repository used to hold the first MVP (Next.js + Prisma). That version is kept in the tag [`v1-mvp-nextjs`](../../tree/v1-mvp-nextjs). The current version is a full rewrite.

@@ -34,7 +34,7 @@ Plataforma full-stack que transforma uma frase ("quero aprender sobre motores a 
 
 **Stack:** C# / .NET 10, ASP.NET Core, PostgreSQL 16, Dapper, ASP.NET Identity, QuestPDF, Angular 22 (signals, standalone), TypeScript, KaTeX, Mermaid, highlight.js, Claude API (Haiku 5.5, structured outputs, prompt caching), OpenAI Images, Kokoro TTS, ffmpeg, Docker, xUnit.
 
-**Números:** ~9,6 mil linhas de C#, ~8,7 mil de TypeScript/HTML/CSS, 11 migrações SQL, 118 testes automatizados, 20 gêneros de curso e 20 tipos de bloco de aula.
+**Números:** ~9,6 mil linhas de C#, ~8,7 mil de TypeScript/HTML/CSS, 11 migrações SQL, 144 testes automatizados, 20 gêneros de curso e 20 tipos de bloco de aula.
 
 **Meu papel:** produto, arquitetura, backend, frontend, engenharia de prompts e UX, de ponta a ponta.
 
@@ -73,7 +73,7 @@ A full-stack platform that turns one sentence ("I want to learn how combustion e
 
 **Stack:** C# / .NET 10, ASP.NET Core, PostgreSQL 16, Dapper, ASP.NET Identity, QuestPDF, Angular 22 (signals, standalone), TypeScript, KaTeX, Mermaid, highlight.js, Claude API (Haiku 5.5, structured outputs, prompt caching), OpenAI Images, Kokoro TTS, ffmpeg, Docker, xUnit.
 
-**Numbers:** ~9.6k lines of C#, ~8.7k lines of TypeScript/HTML/CSS, 11 SQL migrations, 118 automated tests, 20 course genres and 20 lesson block types.
+**Numbers:** ~9.6k lines of C#, ~8.7k lines of TypeScript/HTML/CSS, 11 SQL migrations, 144 automated tests, 20 course genres and 20 lesson block types.
 
 **My role:** product, architecture, backend, frontend, prompt engineering and UX, end to end.
 
