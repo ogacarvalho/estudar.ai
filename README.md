@@ -28,34 +28,44 @@
 5. **Study tools.** An AI tutor answers questions about the current lesson (daily limit per plan). Students can select any passage to highlight it, annotate it, ask about it or get it explained another way, and everything goes into a per-course notebook. There is also a course map, a distraction-free reading mode and audio narration with a follow-along highlight.
 6. **Deliverables.** A styled course PDF (colors taken from the cover), an audiobook, and a certificate with a public verification page.
 
+## Screenshots
+
 <table>
 <tr>
-<td><img src="docs/screenshots/01-create-course.png" alt="Create a course"></td>
-<td><img src="docs/screenshots/03-course-page.png" alt="Course page"></td>
+<td width="50%"><img src="docs/screenshots/01-create-course.png" alt="Create a course from one sentence"><br><sub><b>Create a course from one sentence</b></sub></td>
+<td width="50%"><img src="docs/screenshots/03-course-page.png" alt="Course page: modules, progress, PDF and audiobook"><br><sub><b>Course page: modules, progress, PDF and audiobook</b></sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/04-lesson.png" alt="Lesson"></td>
-<td><img src="docs/screenshots/05-lesson-steps-diagram.png" alt="Step-by-step and diagram"></td>
+<td width="50%"><img src="docs/screenshots/04-lesson.png" alt="Lesson with an AI-generated opening image"><br><sub><b>Lesson with an AI-generated opening image</b></sub></td>
+<td width="50%"><img src="docs/screenshots/05-lesson-steps-diagram.png" alt="Step-by-step block and a self-drawing diagram"><br><sub><b>Step-by-step block and a self-drawing diagram</b></sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/14-ai-tutor.png" alt="AI tutor"></td>
-<td><img src="docs/screenshots/12-course-map.png" alt="Course map"></td>
+<td width="50%"><img src="docs/screenshots/06-lesson-diagram-checklist.png" alt="Diagram and an interactive checklist"><br><sub><b>Diagram and an interactive checklist</b></sub></td>
+<td width="50%"><img src="docs/screenshots/07-lesson-practice-summary.png" alt="Tip, practice with hidden answer, and summary"><br><sub><b>Tip, practice with hidden answer, and summary</b></sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/08-language-dialogue.png" alt="Language course dialogue"></td>
-<td><img src="docs/screenshots/10-comparison-table-diagram.png" alt="Comparison table"></td>
+<td width="50%"><img src="docs/screenshots/14-ai-tutor.png" alt="AI tutor answering a question about the lesson"><br><sub><b>AI tutor answering a question about the lesson</b></sub></td>
+<td width="50%"><img src="docs/screenshots/12-course-map.png" alt="Course map, one module per column"><br><sub><b>Course map, one module per column</b></sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/11-reading-mode.png" alt="Reading mode"></td>
-<td><img src="docs/screenshots/13-admin-inspect-costs.png" alt="Admin: AI calls and costs"></td>
+<td width="50%"><img src="docs/screenshots/08-language-dialogue.png" alt="Language course: dialogue with audio per line"><br><sub><b>Language course: dialogue with audio per line</b></sub></td>
+<td width="50%"><img src="docs/screenshots/09-language-vocabulary.png" alt="Vocabulary with pronunciation"><br><sub><b>Vocabulary with pronunciation</b></sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/15-course-page-light.png" alt="Light theme"></td>
-<td><img src="docs/screenshots/16-lesson-light.png" alt="Lesson in light theme"></td>
+<td width="50%"><img src="docs/screenshots/10-comparison-table-diagram.png" alt="Comparison table and diagram (3D printer course)"><br><sub><b>Comparison table and diagram (3D printer course)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/11-reading-mode.png" alt="Distraction-free reading mode"><br><sub><b>Distraction-free reading mode</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/13-admin-inspect-costs.png" alt="Admin “Inspect”: AI calls, cost per step, configuration"><br><sub><b>Admin “Inspect”: AI calls, cost per step, configuration</b></sub></td>
+<td width="50%"><img src="docs/screenshots/15-course-page-light.png" alt="Light theme"><br><sub><b>Light theme</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/16-lesson-light.png" alt="Lesson in the light theme"><br><sub><b>Lesson in the light theme</b></sub></td>
+<td width="50%" align="center"><img src="docs/screenshots/17-mobile-lesson.png" alt="Mobile" width="260"><br><sub><b>Responsive: lesson on a phone</b></sub></td>
 </tr>
 </table>
 
-All 17 screenshots are in [`docs/screenshots/`](docs/screenshots/).
+Full-resolution files (2x) are in [`docs/screenshots/`](docs/screenshots/).
 
 ---
 
