@@ -4,7 +4,7 @@
 
 ![Library](docs/screenshots/02-library.png)
 
-**estudar.ai** (codename *CourseAI*) is a full-stack platform that turns a single sentence such as *"I want to learn how combustion engines work"* into a structured course. The text is written by Claude, the illustrations come from an image model, and the narration is a local TTS voice. The UI and the generated content are in Brazilian Portuguese.
+**estudar.ai** (codename *CourseAI*) is a full-stack platform that turns a single sentence such as *"I want to learn how combustion engines work"* into a structured course. The text is written by Claude, the illustrations come from an image model, and the narration is a local TTS voice. The product targets Brazilian learners, so the UI and the generated courses are in Portuguese; the screenshots below were translated to English for this README.
 
 | | |
 |---|---|
@@ -29,6 +29,8 @@
 6. **Deliverables.** A styled course PDF (colors taken from the cover), an audiobook, and a certificate with a public verification page.
 
 ## Screenshots
+
+> The app runs in Brazilian Portuguese. These captures come from the real app with every text on the page (UI and AI-generated content) machine-translated to English, so the layout and data are exactly what a user sees.
 
 <table>
 <tr>
